@@ -55,13 +55,6 @@ export async function loginUser(email: string, password: string) {
   });
 }
 
-export async function resetPassword(email: string, newPassword: string): Promise<{ success: boolean; message: string }> {
-  return apiFetch('/api/auth/reset-password', {
-    method: 'POST',
-    body: JSON.stringify({ email, newPassword }),
-  });
-}
-
 export async function requestPasswordReset(email: string): Promise<{ success: boolean; message: string; token?: string; resetLink?: string }> {
   return apiFetch('/api/auth/forgot-password', {
     method: 'POST',
@@ -82,10 +75,19 @@ export async function resetPasswordWithToken(token: string, newPassword: string)
   });
 }
 
-export async function oauthLogin(email: string, name: string, provider: 'Google' | 'LinkedIn' | 'GitHub') {
+/** Exchange a Firebase ID token for a Mountech session. */
+export async function oauthLogin(idToken: string, name: string, provider: 'Google' | 'LinkedIn' | 'GitHub') {
   return apiFetch('/api/auth/oauth', {
     method: 'POST',
-    body: JSON.stringify({ email, name, provider }),
+    body: JSON.stringify({ idToken, name, provider }),
+  });
+}
+
+/** Local development only: the server accepts this when ENABLE_DEV_AUTH_SHORTCUTS=true. */
+export async function devOauthLogin(email: string, name: string) {
+  return apiFetch('/api/auth/oauth', {
+    method: 'POST',
+    body: JSON.stringify({ email, name, provider: 'Google' }),
   });
 }
 

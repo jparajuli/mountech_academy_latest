@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import db from "../../server/db/database.js";
+import { safeEqual } from "../../server/config/security.js";
 
 /**
  * Handles incoming Pipeline webhook events from GitLab, validates authentication,
@@ -12,7 +13,7 @@ export async function handleGitLabWebhook(req: Request, res: Response): Promise<
     const gitlabToken = req.headers["x-gitlab-token"];
     const webhookSecret = process.env.GITLAB_WEBHOOK_SECRET;
 
-    if (!gitlabToken || gitlabToken !== webhookSecret) {
+    if (!safeEqual(gitlabToken, webhookSecret)) {
       return res.status(403).json({ error: "Forbidden: Signature verification failed or missing token." });
     }
 

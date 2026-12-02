@@ -5,6 +5,7 @@ import * as UserRepository from "../repositories/UserRepository.js";
 import * as AuditRepository from "../repositories/AuditRepository.js";
 import { createToken } from "../middlewares/auth.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/email.js";
+import { devAuthShortcutsEnabled, getBootstrapRole, verifyFirebaseIdToken } from "../config/security.js";
 
 // Helper to determine base URL securely, with full support for local, Codespaces, and custom configurations without Host Header Injection vulnerabilities.
 export function getBaseUrl(): string {
@@ -24,38 +25,59 @@ export function logLoginEvent(email: string, name: string, status: string, detai
 
 // User OAuth registration & login controller (instantly pre-verified)
 export async function oauth(req: Request, res: Response) {
-  const { email, name, provider } = req.body;
-  const normalizedEmail = email.trim().toLowerCase();
+  const { idToken, provider } = req.body ?? {};
+
+  // The identity must be proven by the provider, never taken from the request body.
+  let normalizedEmail: string;
+  let displayName: string;
+  if (typeof idToken === "string" && idToken.length > 0) {
+    try {
+      const identity = await verifyFirebaseIdToken(idToken);
+      if (!identity.emailVerified) {
+        return res.status(401).json({ error: "Your sign-in provider has not verified this email address." });
+      }
+      normalizedEmail = identity.email;
+      displayName = (identity.name || req.body?.name || "Academic Scholar").toString().trim();
+    } catch (err: any) {
+      logLoginEvent(String(req.body?.email || "unknown"), "Unknown", "FAILED_OAUTH_TOKEN", err.message);
+      return res.status(401).json({ error: "Could not verify your sign-in with the identity provider." });
+    }
+  } else if (devAuthShortcutsEnabled() && typeof req.body?.email === "string" && req.body.email.includes("@")) {
+    // Local development only (ENABLE_DEV_AUTH_SHORTCUTS=true, never in production).
+    normalizedEmail = req.body.email.trim().toLowerCase();
+    displayName = (req.body?.name || "Dev Scholar").toString().trim();
+  } else {
+    return res.status(400).json({ error: "An identity provider token (idToken) is required." });
+  }
 
   try {
     let user = UserRepository.findByEmail(normalizedEmail);
 
     if (!user) {
-      // Register custom pre-verified user
+      // Random password: OAuth accounts sign in through their provider.
       const randomPassword = crypto.randomBytes(16).toString("hex");
-      // Pre-verified OAuth log is generated as bcrypt securely
       const passwordHash = await bcrypt.hash(randomPassword, 10);
-      
-      const role = (normalizedEmail === "jhanak.parajuli@gmail.com" || normalizedEmail === "admin@mountech.academy" || normalizedEmail === "developer@mountech.academy")
-        ? "admin"
-        : (normalizedEmail === "instructor@mountech.academy" ? "instructor" : "student");
+      const role = getBootstrapRole(normalizedEmail) ?? "student";
 
       UserRepository.createStudent({
         email: normalizedEmail,
-        name: name.trim(),
+        name: displayName,
         passwordHash,
         isVerified: 1,
         role
       });
-      
+
       user = {
         email: normalizedEmail,
-        name: name.trim(),
+        name: displayName,
         role,
         isVerified: 1,
       };
     } else if (user.isVerified === 0) {
-      // If user was previously registered but not verified, verify them since OAuth confirms email ownership
+      // The provider has confirmed ownership of this email address. Whoever set the
+      // pending password never proved ownership, so replace it with a random one.
+      const rotatedHash = await bcrypt.hash(crypto.randomBytes(16).toString("hex"), 10);
+      UserRepository.updatePassword(normalizedEmail, rotatedHash);
       UserRepository.verifyUser(normalizedEmail);
       user.isVerified = 1;
     }
@@ -89,28 +111,18 @@ export async function register(req: Request, res: Response) {
     const passwordHash = await bcrypt.hash(password, 10);
     const verificationToken = crypto.randomBytes(32).toString("hex");
 
-    const role = (normalizedEmail === "jhanak.parajuli@gmail.com" || normalizedEmail === "admin@mountech.academy" || normalizedEmail === "developer@mountech.academy")
-      ? "admin"
-      : (normalizedEmail === "instructor@mountech.academy" ? "instructor" : "student");
-
-    const isVerified = (role === "admin" || role === "instructor") ? 1 : 0;
+    // Every account, including configured admin/instructor emails, must prove
+    // ownership of its email address before it can sign in.
+    const role = getBootstrapRole(normalizedEmail) ?? "student";
 
     UserRepository.createStudent({
       email: normalizedEmail,
       name: name.trim(),
       passwordHash,
-      verificationToken: isVerified ? undefined : verificationToken,
-      isVerified,
+      verificationToken,
+      isVerified: 0,
       role
     });
-
-    if (isVerified) {
-      return res.status(201).json({
-        message: `Registration successful! As an authorized ${role}, your account has been pre-verified automatically. You can log in immediately.`,
-        needsVerification: false,
-        email: normalizedEmail,
-      });
-    }
 
     const baseUrl = getBaseUrl();
     const link = await sendVerificationEmail(
@@ -124,7 +136,7 @@ export async function register(req: Request, res: Response) {
       message: "Registration successful! A verification link has been sent to your email address.",
       needsVerification: true,
       email: normalizedEmail,
-      verificationLink: link
+      ...(devAuthShortcutsEnabled() ? { verificationLink: link } : {})
     });
   } catch (err: any) {
     console.error("[AUTH REGISTER ERR]", err);
@@ -163,7 +175,7 @@ export async function resend(req: Request, res: Response) {
 
     return res.json({
       message: "A fresh verification link has been distributed to your verified inbox.",
-      verificationLink: link
+      ...(devAuthShortcutsEnabled() ? { verificationLink: link } : {})
     });
   } catch (err: any) {
     console.error("[AUTH RESEND ERR]", err);
@@ -266,7 +278,7 @@ export async function login(req: Request, res: Response) {
         error: "unverified",
         message: "Please verify your email address before signing in.",
         email: normalizedEmail,
-        verificationLink: verifyTokenStr
+        verificationLink: devAuthShortcutsEnabled() && verifyTokenStr
           ? `${getBaseUrl()}/api/auth/verify?token=${verifyTokenStr}`
           : null
       });
@@ -303,42 +315,21 @@ export function logins(req: Request, res: Response) {
   }
 }
 
-// User Password Reset controller
-export async function resetPassword(req: Request, res: Response) {
-  const { email, newPassword } = req.body;
-  const normalizedEmail = email.trim().toLowerCase();
-
-  try {
-    const user = UserRepository.findByEmail(normalizedEmail);
-    if (!user) {
-      return res.status(404).json({ error: "No student account found with this email address." });
-    }
-
-    // Hash securely using bcrypt
-    const passwordHash = await bcrypt.hash(newPassword, 10);
-    UserRepository.updatePassword(normalizedEmail, passwordHash);
-
-    logLoginEvent(normalizedEmail, user.name, "PASSWORD_RESET", "Scholar changed password voluntarily");
-
-    return res.json({
-      success: true,
-      message: "Your password has been successfully reset. You can now log in."
-    });
-  } catch (err: any) {
-    console.error("[AUTH RESET PASSWORD ERR]", err);
-    return res.status(500).json({ error: "Failed to reset password: " + err.message });
-  }
-}
-
 // 1. Password Recovery Initiator (Generates resetToken)
 export async function forgotPassword(req: Request, res: Response) {
   const { email } = req.body;
   const normalizedEmail = email.trim().toLowerCase();
 
   try {
+    const genericResponse = {
+      success: true,
+      message: "If an account exists for this email address, a password reset link has been sent to it.",
+    };
+
     const user = UserRepository.findByEmail(normalizedEmail);
     if (!user) {
-      return res.status(404).json({ error: "No registered student account was found with this email address." });
+      // Same response whether or not the account exists, so emails can't be enumerated.
+      return res.json(genericResponse);
     }
 
     // Generate secure recovery token (expires in 1 hour)
@@ -352,12 +343,8 @@ export async function forgotPassword(req: Request, res: Response) {
 
     await sendPasswordResetEmail(normalizedEmail, user.name, token, appUrl);
 
-    return res.json({
-      success: true,
-      message: "A password verification link has been sent to your email address.",
-      token,
-      resetLink
-    });
+    // The token is only ever delivered by email (or echoed in local dev shortcut mode).
+    return res.json(devAuthShortcutsEnabled() ? { ...genericResponse, token, resetLink } : genericResponse);
   } catch (err: any) {
     console.error("[AUTH FORGOT PASSWORD ERR]", err);
     return res.status(500).json({ error: "Failed to request password recovery: " + err.message });

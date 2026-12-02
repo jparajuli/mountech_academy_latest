@@ -1,8 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import db from "../db/database.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "mountech_academy_secret_token_key_777";
+import { getJwtSecret, getBootstrapRole } from "../config/security.js";
 
 export type UserRole = "admin" | "instructor" | "student";
 
@@ -45,12 +44,12 @@ declare global {
 }
 
 export function createToken(payload: UserPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "30d" });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: "30d" });
 }
 
 export function verifyToken(token: string): UserPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as UserPayload;
+    return jwt.verify(token, getJwtSecret(), { algorithms: ["HS256"] }) as UserPayload;
   } catch {
     return null;
   }
@@ -73,18 +72,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     let dbUser = db.prepare("SELECT * FROM users WHERE email = ?").get(emailLower) as DbUser | undefined;
     
     // Resolve role hierarchy dynamically
-    let role: UserRole = "student";
-    if (
-      emailLower === "jhanak.parajuli@gmail.com" || 
-      emailLower === "admin@mountech.academy" || 
-      emailLower === "developer@mountech.academy"
-    ) {
-      role = "admin";
-    } else if (emailLower === "instructor@mountech.academy") {
-      role = "instructor";
-    } else if (dbUser) {
-      role = dbUser.role;
-    }
+    let role: UserRole = getBootstrapRole(emailLower) ?? dbUser?.role ?? "student";
 
     // Auto-bootstrap oauth/Google callback users safely to satisfy database constraints
     if (!dbUser) {

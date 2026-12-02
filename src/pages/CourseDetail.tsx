@@ -24,6 +24,9 @@ import MuxPlayer from '@mux/mux-player-react';
 import SecureDocumentViewer from '../components/SecureDocumentViewer';
 import { getLessonDocumentUrl, getLessonVideoToken, uploadLessonMedia, requestPresignedUrls, finalizeLessonMedia } from '../api';
 // @ts-ignore
+import { LiveSessionButton } from '../components/LiveSessionButton';
+import { courseSlidesMap, genericSlides } from '../data/courseSlides';
+import { parseMarkdownToSlides } from '../utils/slides';
 import brandLogo from '../assets/images/mountech_logo_1781293059155.jpg';
 
 interface CourseDetailProps {
@@ -39,139 +42,6 @@ interface CourseDetailProps {
   onRefreshEnrollments?: () => Promise<void>;
 }
 
-// Map of custom course slides to give context-aware simulation to the online lecture theater
-const courseSlidesMap: Record<string, Array<{ t: string; d: string; code: string; lang?: string }>> = {
-  'chatgpt-prompt-engineering': [
-    { 
-      t: "Principles of Clear & Specific Prompts", 
-      d: "Always supply clear context and define explicit output schemas. Never confuse direct instructions with verbose requests; use delimiters to separate instructions from variables.", 
-      code: "system_instruction = \"You are an API formatting assistant.\"\nprompt = \"Format the text inside <data> tags into valid clean JSON.\"" 
-    },
-    { 
-      t: "Iterative Prompt Prototyping Lifecycle", 
-      d: "Prompt creation is highly iterative. Write a prototype, test outputs, analyze discrepancies, and refine prompt constraints using temperature boundaries (e.g. 0.0 for deterministic classification).", 
-      code: "response = client.models.generate_content(\n    model='gemini-2.5-flash',\n    contents=prompt,\n    config=GenerateContentConfig(temperature=0.0)\n)" 
-    },
-    { 
-      t: "Few-Shot Classification Methods", 
-      d: "Seed semantic model memories by feeding a series of input-output exemplars. This teaches the transformer desired weights and context rules instantly.", 
-      code: "few_shot_prompt = \"\"\"\nTweet: 'I love this compiler!' -> Sentiment: Positive\nTweet: 'This vector index crashes.' -> Sentiment: Negative\nTweet: 'Code is okay.' -> Sentiment: Neutral\n\"\"\"" 
-    }
-  ],
-  'ai-agentic-design-patterns': [
-    { 
-      t: "Multi-Agent Conversation Paradigms", 
-      d: "Decouple a monolithic task into smaller routines operated by specialized, cooperative AI agent personas. Each agent possesses private prompt instructions, tools, and sandboxes.", 
-      code: "assistant = AssistantAgent(name=\"coder\", llm_config=llm_config)\nuser_proxy = UserProxyAgent(name=\"runner\", code_execution_config=True)" 
-    },
-    { 
-      t: "Autonomous Debugging Chains", 
-      d: "Enable agents to collaborate securely. If Coder output fails compilation, Executor agent captures stderr and pipes back to Coder to self-correct code autonomously.", 
-      code: "init_chat = user_proxy.initiate_chat(\n    assistant, \n    message=\"\"\"Write a Python script to fetch stock prices and save to spreadsheet.\"\"\"\n)" 
-    },
-    { 
-      t: "Human-in-the-Loop Safeguards", 
-      d: "Implement dynamic execution pauses when agents perform high-risk write tasks. The loop intercepts scripts, alerts the student console, and awaits physical approval keys.", 
-      code: "def confirm_action_middleware(action_payload):\n    # Pause loop, print payload, wait for physical input\n    return user_proxy.confirm_with_student(action_payload)" 
-    }
-  ],
-  'deep-learning-specialization': [
-    { 
-      t: "Mathematical Foundations of Artificial Neurones", 
-      d: "A neural node takes inputs X, multiplies by weight matrix W, adds a bias b, and runs through a non-linear activation metric σ (e.g. ReLU or Sigmoid) to map weights.", 
-      code: "Z = np.dot(W, X) + b\nA = 1 / (1 + np.exp(-Z)) # Sigmoid activation" 
-    },
-    { 
-      t: "Backpropagation via Gradient Descent", 
-      d: "Map error rates backwards through hidden layer dimensions using Matrix Calculus. Adjust W and b in opposition to gradient dimensions multiplied by learning rate α.", 
-      code: "dZ2 = A2 - Y\ndW2 = (1 / m) * np.dot(dZ2, A1.T)\ndb2 = (1 / m) * np.sum(dZ2, axis=1, keepdims=True)\nW2 = W2 - learning_rate * dW2" 
-    },
-    { 
-      t: "Self-Attention Mechanism & Transformers", 
-      d: "Eliminate sequential bottlenecks of RNN loops. The self-attention blueprint computes correlations between Query (Q), Key (K), and Value (V) word vectors in parallel.", 
-      code: "def self_attention(Q, K, V):\n    scores = np.dot(Q, K.T) / np.sqrt(d_k)\n    weights = softmax(scores)\n    return np.dot(weights, V)" 
-    }
-  ]
-};
-
-// Fallback slides for other courses
-const genericSlides: Array<{ t: string; d: string; code: string; lang?: string }> = [
-  {
-    t: "Foundational Lecture Overview",
-    d: "In this online lecture, we cover the core architectural pathways, file configurations, and container-level dependencies necessary to construct production grade pipelines.",
-    code: "import mountech.core as mnc\nprint(\"System ready. Syncing learning records...\")"
-  },
-  {
-    t: "Implementation Best Practices",
-    d: "Deploying enterprise models requires strict input sanitization, API key hidden environment variables, and localized database or vector caching loops.",
-    code: "api_key = os.getenv(\"GEMINI_API_KEY\")\nif not api_key:\n    raise SystemError(\"Secure secret variable missing!\")"
-  }
-];
-
-// Phase 3: Smart Button with dynamic live countdown and native Jitsi classroom routing
-export function LiveSessionButton({ session, onJoinClass }: { session: LiveSession; onJoinClass: () => void }) {
-  const [timeLeft, setTimeLeft] = useState<string>('');
-  const [isUnlocked, setIsUnlocked] = useState(false);
-
-  useEffect(() => {
-    const checkTime = () => {
-      const now = Date.now();
-      const start = new Date(session.start_time).getTime();
-      const end = new Date(session.end_time).getTime();
-      const unlockTime = start - 5 * 60 * 1000; // Unlocked 5 minutes early
-
-      if (now > end) {
-        setTimeLeft('Class Ended');
-        setIsUnlocked(false);
-        return;
-      }
-
-      if (now >= unlockTime) {
-        setIsUnlocked(true);
-        setTimeLeft('Enter Live Classroom');
-      } else {
-        setIsUnlocked(false);
-        const diffMs = unlockTime - now;
-        const totalSecs = Math.floor(diffMs / 1000);
-        
-        const days = Math.floor(totalSecs / 86400);
-        const hours = Math.floor((totalSecs % 86400) / 3600);
-        const mins = Math.floor((totalSecs % 3600) / 60);
-        const secs = totalSecs % 60;
-
-        let parts: string[] = [];
-        if (days > 0) parts.push(`${days}d`);
-        if (hours > 0 || days > 0) parts.push(`${hours}h`);
-        if (mins > 0 || hours > 0 || days > 0) parts.push(`${mins}m`);
-        parts.push(`${secs}s`);
-
-        setTimeLeft(`Opens in ${parts.join(' ')}`);
-      }
-    };
-
-    checkTime();
-    const interval = setInterval(checkTime, 1000);
-    return () => clearInterval(interval);
-  }, [session]);
-
-  return (
-    <div className="flex flex-col items-stretch sm:items-end">
-      <button
-        type="button"
-        onClick={() => isUnlocked && onJoinClass()}
-        disabled={!isUnlocked}
-        className={`px-4 py-2 font-mono text-[11px] font-bold rounded-lg border transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 select-none shadow-3xs ${
-          isUnlocked
-            ? 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500 animate-pulse'
-            : 'bg-gray-100 hover:bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
-        }`}
-      >
-        <Video className="w-3.5 h-3.5 shrink-0" />
-        {timeLeft}
-      </button>
-    </div>
-  );
-}
 
 export default function CourseDetail({ course, user, onBack, isEnrolled, onEnroll, isCompleted = false, onComplete, syncStatus, rawEnrollments = [], onRefreshEnrollments }: CourseDetailProps) {
   const hasEnrolledAccess = isEnrolled || (user && user.role === 'admin');
@@ -1014,59 +884,6 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
     }
   }, [activeSlide, socket, liveSyncEnabled, course?.id, user?.role]);
 
-  const parseMarkdownToSlides = (mdText: string): Array<{ t: string; d: string; code: string; lang?: string }> => {
-    let blocks: string[] = [];
-    const normalizedText = mdText.replace(/\r\n/g, '\n');
-    
-    if (normalizedText.includes('\n---')) {
-      blocks = normalizedText.split(/\n---\s*\n/);
-    } else if (normalizedText.includes('## ')) {
-      const parts = normalizedText.split(/\n(?=##\s)/);
-      blocks = parts.map(p => p.trim()).filter(Boolean);
-    } else {
-      blocks = [normalizedText];
-    }
-
-    const slidesList: Array<{ t: string; d: string; code: string; lang?: string }> = [];
-
-    for (let block of blocks) {
-      block = block.trim();
-      if (!block) continue;
-
-      const titleMatch = block.match(/^(?:#+\s*)(.*)$/m);
-      const title = titleMatch ? titleMatch[1].trim() : "Untitled Slide";
-
-      const codeMatch = block.match(/```([a-zA-Z0-9-]*)\n([\s\S]*?)```/);
-      const lang = codeMatch ? codeMatch[1].trim() : "";
-      const code = codeMatch ? codeMatch[2].trim() : "";
-
-      let description = block;
-      if (titleMatch) {
-        description = description.replace(titleMatch[0], "");
-      }
-      if (codeMatch) {
-        description = description.replace(codeMatch[0], "");
-      }
-
-      description = description
-        .replace(/\*\*([^*]+)\*\*/g, "$1")
-        .replace(/\*([^*]+)\*/g, "$1")
-        .replace(/_([^_]+)_/g, "$1")
-        .replace(/`([^`]+)`/g, "$1")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/^\s*[\r\n]/gm, "")
-        .trim();
-
-      slidesList.push({
-        t: title,
-        d: description || "No further details provided for this slide segment.",
-        code: code,
-        lang: lang
-      });
-    }
-
-    return slidesList;
-  };
 
   // Live Decoupled Preview Parsing Effect
   useEffect(() => {
