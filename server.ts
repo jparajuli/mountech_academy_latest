@@ -9,10 +9,14 @@ import { startLiveSessionReminderScheduler } from "./server/utils/reminderSchedu
 import http from "http";
 import { initWebSocketServer } from "./server/utils/websocket.js";
 import { initSocket } from "./server/utils/socketio.js";
+import { getJwtSecret } from "./server/config/security.js";
 
 const PORT = 3000;
 
 async function start() {
+  // Fail fast if the session-signing secret is missing in production.
+  getJwtSecret();
+
   // 1. Run database initialization and json-to-sqlite conversions on boot
   try {
     runMigration();

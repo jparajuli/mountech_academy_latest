@@ -2,13 +2,17 @@ import { Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import db from "../db/database.js";
+import { safeEqual } from "../config/security.js";
+
+// This value was published in .env.example; never accept it as a real key.
+const PUBLISHED_DEFAULT_KEY = "mountech-dev-default-key-2564";
 
 // Developer: Access system configuration / diagnostic state / debug logs
 export function getDeveloperLogs(req: Request, res: Response) {
   const devKey = req.headers["x-mountech-dev-key"];
   const expectedKey = process.env.DEV_API_KEY;
 
-  if (!devKey || !expectedKey || devKey !== expectedKey) {
+  if (!expectedKey || expectedKey.length < 24 || expectedKey === PUBLISHED_DEFAULT_KEY || !safeEqual(devKey, expectedKey)) {
     return res.status(403).json({ error: "Forbidden: Invalid or missing infrastructure DEV_API_KEY." });
   }
 

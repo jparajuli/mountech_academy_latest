@@ -5,7 +5,7 @@ import {
   GraduationCap, CheckCircle, RefreshCw, Smartphone, ChevronRight, Inbox
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { registerUser, loginUser, oauthLogin, setToken, resendVerification, resetPassword, requestPasswordReset, verifyResetToken, resetPasswordWithToken } from '../api';
+import { registerUser, loginUser, oauthLogin, devOauthLogin, setToken, resendVerification, requestPasswordReset, verifyResetToken, resetPasswordWithToken } from '../api';
 import { 
   isFirebaseConfigured, 
   getFirebaseConfig, 
@@ -276,10 +276,10 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
       const result = await signInWithPopup(firebaseAuth, firebaseProvider);
       const fbUser = result.user;
 
-      const emailVal = fbUser.email || `oauth-student-${provider.toLowerCase()}@mountech.academy`;
       const nameVal = fbUser.displayName || `${provider} Student`;
+      const idToken = await fbUser.getIdToken();
 
-      const res = await oauthLogin(emailVal, nameVal, provider);
+      const res = await oauthLogin(idToken, nameVal, provider);
       setToken(res.token);
       onSignInSuccess(res.user);
     } catch (err: any) {
@@ -588,7 +588,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
                         </button>
                       </div>
                     )}
-                    {(error.includes('unauthorized-domain') || error.includes('unauthorized domain') || error.includes('unauthorized')) && (
+                    {import.meta.env.DEV && (error.includes('unauthorized-domain') || error.includes('unauthorized domain') || error.includes('unauthorized')) && (
                       <div className="pt-3 border-t border-red-200/50 mt-2 space-y-2">
                         <p className="text-[10px] text-red-600 font-normal leading-normal font-sans">
                           Working from a Github Codespace or dynamic preview? Firebase Auth restricted this hostname (<code className="font-mono bg-red-100 px-1 py-0.5 rounded">{window.location.hostname}</code>) because it is not whitelisted under authorized domains. Use our simulator bypass to complete testing smoothly:
@@ -605,7 +605,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
                               const nameVal = `Codespace Scholar (${window.location.hostname.split('-')[0] || 'Remote'})`;
                               console.log(`[CODESPACE AUTH BYPASS] Initiating OAuth simulation:`, { emailVal, nameVal });
                               
-                              const res = await oauthLogin(emailVal, nameVal, providerName);
+                              const res = await devOauthLogin(emailVal, nameVal);
                               setToken(res.token);
                               onSignInSuccess(res.user);
                             } catch (fallbackErr: any) {
@@ -770,7 +770,8 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
                   </button>
                 </div>
 
-                {/* Codespaces Bypass Direct Link */}
+                {/* Codespaces Bypass Direct Link (local development only) */}
+                {import.meta.env.DEV && (
                 <div className="text-center mb-4">
                   <p className="text-[10px] text-gray-500 font-sans">
                     Working in Github Codespaces?{' '}
@@ -783,7 +784,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
                           const emailVal = email ? email.trim().toLowerCase() : `codespace-student@mountech.academy`;
                           const nameVal = `Codespace Scholar (${window.location.hostname.split('-')[0] || 'Remote'})`;
                           console.log(`[CODESPACE AUTH DIRECT BYPASS] initiating bypass:`, { emailVal, nameVal });
-                          const res = await oauthLogin(emailVal, nameVal, 'Google');
+                          const res = await devOauthLogin(emailVal, nameVal);
                           setToken(res.token);
                           onSignInSuccess(res.user);
                         } catch (fallbackErr: any) {
@@ -798,6 +799,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
                     </button>
                   </p>
                 </div>
+                )}
 
 
               </>

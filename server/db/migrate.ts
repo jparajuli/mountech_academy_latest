@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import db from "./database.js";
+import { getBootstrapRole } from "../config/security.js";
 
 const USERS_FILE = path.join(process.cwd(), "users.json");
 const ENROLLMENTS_FILE = path.join(process.cwd(), "enrollments.json");
@@ -10,10 +11,9 @@ const RATINGS_FILE = path.join(process.cwd(), "ratings.json");
 function getUserRole(userObj: any): "admin" | "instructor" | "student" {
   if (userObj.role && userObj.role !== "developer") return userObj.role;
   const email = (userObj.email || "").trim().toLowerCase();
-  if (email === "jhanak.parajuli@gmail.com" || email === "admin@mountech.academy" || email === "developer@mountech.academy") {
-    return "admin";
-  } else if (email === "instructor@mountech.academy") {
-    return "instructor";
+  const bootstrapRole = getBootstrapRole(email);
+  if (bootstrapRole) {
+    return bootstrapRole;
   }
   return "student";
 }
