@@ -1,9 +1,14 @@
 import Database from "better-sqlite3";
+import fs from "fs";
 import path from "path";
 import { courses } from "../../src/courses";
 import { EXAM_DATABASE } from "../../src/exams";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
+// Make sure the folder exists (e.g. a mounted volume path such as /data/mountech.db).
+if (dbPath !== ":memory:") {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+}
 const db = new Database(dbPath);
 
 // Enable foreign keys

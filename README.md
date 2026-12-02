@@ -50,7 +50,7 @@ npm run dev
 | `npm test` | Run the test suite (Vitest, uses an in-memory database) |
 | `npm run lint` | Type-check the whole project |
 | `npm run build` | Build the frontend to `dist/` and bundle the server to `dist/server.cjs` |
-| `npm start` | Run the production build (`NODE_ENV=production` and `JWT_SECRET` required) |
+| `npm start` | Run the production build in production mode (`JWT_SECRET` required) |
 
 ## Project layout
 
@@ -73,5 +73,10 @@ APP_SCRIPT.gs             Google Apps Script for the enrollment Google Sheet
 
 ## Deploying
 
-Build with `npm run build`, then run `npm start` with `NODE_ENV=production`, a strong `JWT_SECRET`,
-and the integration variables you use. The server refuses to start in production without `JWT_SECRET`.
+The app needs a host that runs a long-lived Node server with a persistent disk for the SQLite
+database. Static/serverless hosts such as Vercel only serve the website, so login and the API
+won't work there.
+
+- **Railway (recommended):** see [docs/DEPLOY_RAILWAY.md](docs/DEPLOY_RAILWAY.md). `railway.json` is already set up.
+- **Any other Node host:** run `npm run build`, then `npm start` (which sets production mode),
+  with `PORT`, `JWT_SECRET`, `DATABASE_PATH` on a persistent disk, and the integration variables you use.

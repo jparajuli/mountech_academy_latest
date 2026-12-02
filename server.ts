@@ -11,7 +11,8 @@ import { initWebSocketServer } from "./server/utils/websocket.js";
 import { initSocket } from "./server/utils/socketio.js";
 import { getJwtSecret } from "./server/config/security.js";
 
-const PORT = 3000;
+// Hosting platforms such as Railway provide the port to listen on.
+const PORT = Number(process.env.PORT) || 3000;
 
 async function start() {
   // Fail fast if the session-signing secret is missing in production.
