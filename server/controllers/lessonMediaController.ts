@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import db from "../db/database.js";
+import { canViewCourse } from "../utils/access.js";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getR2Client, getR2BucketName } from "../utils/r2.js";
@@ -20,12 +21,7 @@ export async function getLessonDocumentPreSignedUrl(req: Request, res: Response)
       return res.status(404).json({ error: "Lesson not found." });
     }
 
-    // Verify enrollment
-    const enrollment = db.prepare(`
-      SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-    `).get(email, lesson.course_id);
-
-    if (!enrollment && user.role !== "admin" && user.role !== "instructor") {
+    if (!canViewCourse(user, lesson.course_id)) {
       return res.status(403).json({ error: "Access Denied: You must be enrolled in this course to view lesson documents." });
     }
 
@@ -209,12 +205,7 @@ export async function getLessonVideoToken(req: Request, res: Response) {
       return res.status(404).json({ error: "Lesson not found." });
     }
 
-    // Verify enrollment
-    const enrollment = db.prepare(`
-      SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-    `).get(email, lesson.course_id);
-
-    if (!enrollment && user.role !== "admin" && user.role !== "instructor") {
+    if (!canViewCourse(user, lesson.course_id)) {
       return res.status(403).json({ error: "Access Denied: You must be enrolled in this course to view lesson videos." });
     }
 

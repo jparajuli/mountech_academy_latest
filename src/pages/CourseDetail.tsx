@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
 import { Course, User, LiveSession, InstructorProfile, Lesson } from '../types';
 import { 
@@ -39,12 +39,20 @@ interface CourseDetailProps {
   onComplete?: (courseId: string) => void;
   syncStatus?: { sheetsSynced: boolean; message?: string } | null;
   rawEnrollments?: any[];
+  teachingCourseIds?: string[];
   onRefreshEnrollments?: () => Promise<void>;
 }
 
 
-export default function CourseDetail({ course, user, onBack, isEnrolled, onEnroll, isCompleted = false, onComplete, syncStatus, rawEnrollments = [], onRefreshEnrollments }: CourseDetailProps) {
-  const hasEnrolledAccess = isEnrolled || (user && user.role === 'admin');
+export default function CourseDetail({ course, user: signedInUser, teachingCourseIds = [], onBack, isEnrolled, onEnroll, isCompleted = false, onComplete, syncStatus, rawEnrollments = [], onRefreshEnrollments }: CourseDetailProps) {
+  // An instructor has staff tools only on assigned courses; elsewhere they see
+  // the course the way a student would. Admins keep full access.
+  const isAssigned = signedInUser.role === 'instructor' && teachingCourseIds.includes(course.id);
+  const user = useMemo<User>(
+    () => (signedInUser.role === 'instructor' && !isAssigned ? { ...signedInUser, role: 'student' } : signedInUser),
+    [signedInUser, isAssigned]
+  );
+  const hasEnrolledAccess = isEnrolled || isAssigned || user.role === 'admin';
 
   // Course Sunset & Certificate Confirmation states
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
@@ -157,7 +165,7 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
       
       // If current logged-in user already rated, we pre-populate the rating form
       if (user?.email) {
-        const myRating = res.ratings?.find((r: any) => r.email.toLowerCase() === user.email.toLowerCase());
+        const myRating = res.ratings?.find((r: any) => r.isMine);
         if (myRating) {
           setUserRating(myRating.rating);
           setUserReview(myRating.review);
@@ -597,25 +605,12 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
   
   // Payment gateway checkout states
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvc, setCvc] = useState('');
-  const [cardName, setCardName] = useState('');
-  const [postalCode, setPostalCode] = useState('');
   const [payError, setPayError] = useState('');
-  const [payStep, setPayStep] = useState<'form' | 'secure' | 'otp' | 'success' | 'pending_verification'>('form');
+  const [payStep, setPayStep] = useState<'form' | 'pending_verification'>('form');
   const [paymentProcessLoading, setPaymentProcessLoading] = useState(false);
 
   // Nepalese Gateways States
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'esewa' | 'khalti' | 'manual_bank'>('card');
   const [bankInfo, setBankInfo] = useState<any>(null);
-  const [esewaID, setEsewaID] = useState('');
-  const [esewaPassword, setEsewaPassword] = useState('');
-  const [khaltiNumber, setKhaltiNumber] = useState('');
-  const [khaltiPIN, setKhaltiPIN] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [enteredOtp, setEnteredOtp] = useState('');
-  const [smsNotification, setSmsNotification] = useState('');
 
   // Terminal state for sandbox play
   const [terminalOutput, setTerminalOutput] = useState<string[]>([
@@ -1387,157 +1382,18 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
   // Fetch contextual slides for the current course (custom slide deck takes precedence)
   const slides = customCourseSlides[course.id] || courseSlidesMap[course.id] || genericSlides;
 
-  // Formatting credit card input automatically
-  const handleCardNumberChange = (val: string) => {
-    const cleaned = val.replace(/\D/g, '').slice(0, 16);
-    const matches = cleaned.match(/\d{1,4}/g);
-    setCardNumber(matches ? matches.join(' ') : cleaned);
-  };
-
-  const handleExpiryChange = (val: string) => {
-    const cleaned = val.replace(/\D/g, '').slice(0, 4);
-    if (cleaned.length >= 3) {
-      setExpiry(`${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}`);
-    } else {
-      setExpiry(cleaned);
-    }
-  };
-
-  // Submit payment checkout
+  // Paid courses: record a bank transfer order; an admin approves it.
   const handlePaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPayError('');
-    setSmsNotification('');
-
-    if (paymentMethod === 'card') {
-      const rawCard = cardNumber.replace(/\s+/g, '');
-      if (rawCard.length < 16) {
-        setPayError('Please enter a valid 16-digit credit card number.');
-        return;
-      }
-      if (!/^\d{2}\/\d{2}$/.test(expiry)) {
-        setPayError('Expiry date must match MM/YY format.');
-        return;
-      }
-      const [month, year] = expiry.split('/').map(Number);
-      if (month < 1 || month > 12) {
-        setPayError('Invalid month in expiry date.');
-        return;
-      }
-      if (cvc.length < 3) {
-        setPayError('Please provide a valid 3-digit CVC code.');
-        return;
-      }
-      if (!cardName.trim()) {
-        setPayError('Cardholder name is required.');
-        return;
-      }
-      if (!postalCode.trim()) {
-        setPayError('Billing Post Code or Zip is required.');
-        return;
-      }
-
-      setPaymentProcessLoading(true);
-      setPayStep('secure');
-
-      setTimeout(() => {
-        setPaymentProcessLoading(false);
-        setPayStep('success');
-
-        // Finalize enrollment after approved credit transaction
-        setTimeout(() => {
-          onEnroll(course.id);
-          setShowPaymentModal(false);
-          // Clear payment state
-          setCardNumber('');
-          setExpiry('');
-          setCvc('');
-          setCardName('');
-          setPostalCode('');
-          setPayStep('form');
-        }, 1500);
-      }, 2000);
-    } else if (paymentMethod === 'esewa') {
-      if (!esewaID.trim()) {
-        setPayError('Please enter your eSewa ID mobile number or email address.');
-        return;
-      }
-      if (!esewaPassword.trim()) {
-        setPayError('Please enter your secure eSewa Web Login Password or MPIN.');
-        return;
-      }
-
-      setPaymentProcessLoading(true);
-      const randomOTP = String(Math.floor(100000 + Math.random() * 900000));
-      setOtpCode(randomOTP);
-
-      setTimeout(() => {
-        setPaymentProcessLoading(false);
-        setPayStep('otp');
-        setSmsNotification(`eSewa Transaction SMS: Use OTP [ ${randomOTP} ] to authorize NPR ${(course.price * 133).toLocaleString()} payment to Mountech Academy.`);
-      }, 1500);
-    } else if (paymentMethod === 'khalti') {
-      const isNepMobile = khaltiNumber.trim().length === 10;
-      if (!isNepMobile) {
-        setPayError('Please enter a valid 10-digit Nepalese mobile number for Khalti ID.');
-        return;
-      }
-      if (khaltiPIN.length < 4) {
-        setPayError('Please enter your 4-digit Khalti Transaction PIN.');
-        return;
-      }
-
-      setPaymentProcessLoading(true);
-      const randomOTP = String(Math.floor(100000 + Math.random() * 900000));
-      setOtpCode(randomOTP);
-
-      setTimeout(() => {
-        setPaymentProcessLoading(false);
-        setPayStep('otp');
-        setSmsNotification(`Khalti Multi-Factor Authentication: Your OTP security pin is [ ${randomOTP} ] for booking Mountech Academy.`);
-      }, 1500);
-    } else if (paymentMethod === 'manual_bank') {
-      setPaymentProcessLoading(true);
-      checkoutManual(course.id, course.title)
-        .then((res: any) => {
-          setPaymentProcessLoading(false);
-          setBankInfo(res);
-          setPayStep('pending_verification');
-        })
-        .catch((err: any) => {
-          setPaymentProcessLoading(false);
-          setPayError(err.message || 'Failed to initiate bank transfer checkout request.');
-        });
-    }
-  };
-
-  const handleOtpVerify = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPayError('');
-    if (enteredOtp.trim() !== otpCode) {
-      setPayError('Invalid dynamic OTP code. Please enter the OTP code captured in the SMS banner above.');
-      return;
-    }
-
     setPaymentProcessLoading(true);
-    setPayStep('secure');
-    setSmsNotification('');
-
-    setTimeout(() => {
-      setPayStep('success');
-      setTimeout(() => {
-        setShowPaymentModal(false);
-        setEsewaID('');
-        setEsewaPassword('');
-        setKhaltiNumber('');
-        setKhaltiPIN('');
-        setEnteredOtp('');
-        setOtpCode('');
-        onEnroll(course.id);
-        setPayStep('form');
-        setPaymentProcessLoading(false);
-      }, 1500);
-    }, 2000);
+    checkoutManual(course.id, course.title)
+      .then((res: any) => {
+        setBankInfo(res);
+        setPayStep('pending_verification');
+      })
+      .catch((err: any) => setPayError(err.message || 'Failed to initiate bank transfer checkout request.'))
+      .finally(() => setPaymentProcessLoading(false));
   };
 
   const handleEnrollClick = () => {
@@ -4452,7 +4308,6 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
                     setShowPaymentModal(false);
                     setPayError('');
                     setPayStep('form');
-                    setSmsNotification('');
                   }}
                   className="text-gray-400 hover:text-gray-600 font-bold text-sm cursor-pointer"
                 >
@@ -4463,82 +4318,12 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
               {/* Form & Loader Container processes */}
               <div className="p-6">
 
-                {/* SMS incoming OTP notification preview */}
-                {smsNotification && (
-                  <div className="mb-4 p-4 bg-amber-500 text-neutral-950 rounded-xl border border-amber-600 shadow-md flex items-start gap-2 relative overflow-hidden animate-pulse">
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-700" />
-                    <Smartphone className="w-5 h-5 shrink-0 text-amber-950 mt-0.5" />
-                    <div className="space-y-0.5 flex-1">
-                      <strong className="text-[9px] font-mono uppercase tracking-widest text-amber-950 block">💬 Incoming Sandbox SMS</strong>
-                      <p className="text-[11px] leading-relaxed font-semibold font-mono">
-                        {smsNotification}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                
                 {payStep === 'form' && (
                   <form onSubmit={handlePaymentSubmit} className="space-y-4">
                     <div className="text-center pb-2 border-b border-gray-100">
                       <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest block">Purchasing Course</span>
                       <h3 className="text-base font-extrabold text-[#111827] line-clamp-1">{course.title}</h3>
                       <div className="text-2xl font-black text-blue-650 mt-1">${course.price} <span className="text-xs font-normal text-gray-500">(NPR {(course.price * 133).toLocaleString()})</span></div>
-                    </div>
-
-                    {/* Payment Method Selector Grid */}
-                    <div className="grid grid-cols-4 gap-1.5 py-1">
-                      <button
-                        type="button"
-                        onClick={() => { setPaymentMethod('card'); setPayError(''); }}
-                        className={`py-2.5 px-0.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
-                          paymentMethod === 'card'
-                            ? 'border-[#0070f3] bg-blue-50/50 text-[#0070f3] font-bold'
-                            : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                        }`}
-                      >
-                        <CreditCard className="w-4 h-4 text-blue-600" />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider font-mono">Card</span>
-                      </button>
-                      
-                      <button
-                        type="button"
-                        onClick={() => { setPaymentMethod('esewa'); setPayError(''); }}
-                        className={`py-2.5 px-0.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
-                          paymentMethod === 'esewa'
-                            ? 'border-emerald-600 bg-emerald-50 text-emerald-700 font-bold'
-                            : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                        }`}
-                      >
-                        <Smartphone className="w-4 h-4 text-emerald-600" />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider font-mono">eSewa</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => { setPaymentMethod('khalti'); setPayError(''); }}
-                        className={`py-2.5 px-0.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
-                          paymentMethod === 'khalti'
-                            ? 'border-purple-600 bg-purple-50 text-purple-700 font-bold'
-                            : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                        }`}
-                      >
-                        <Smartphone className="w-4 h-4 text-purple-600" />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider font-mono">Khalti</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => { setPaymentMethod('manual_bank'); setPayError(''); }}
-                        className={`py-2.5 px-0.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
-                          paymentMethod === 'manual_bank'
-                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold'
-                            : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                        }`}
-                        id="btn-manual-bank-select"
-                      >
-                        <Globe className="w-4 h-4 text-indigo-600" />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider font-mono">Bank</span>
-                      </button>
                     </div>
 
                     {payError && (
@@ -4548,143 +4333,6 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
                       </div>
                     )}
 
-                    {/* DYNAMIC FORMS BASED ON STRATEGY */}
-                    {paymentMethod === 'card' && (
-                      <div className="space-y-4">
-                        {/* Cardholder name input */}
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-gray-500 uppercase block">Cardholder Name</label>
-                          <input
-                            type="text"
-                            value={cardName}
-                            onChange={(e) => setCardName(e.target.value)}
-                            placeholder="e.g. Alexis Jordan"
-                            className="w-full px-3 py-2 border border-gray-200 hover:border-gray-300 focus:border-[#0070f3] focus:outline-none rounded text-xs"
-                          />
-                        </div>
-
-                        {/* Credit Card digits input wrapper */}
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-gray-500 uppercase block">Credit Card Number</label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              value={cardNumber}
-                              onChange={(e) => handleCardNumberChange(e.target.value)}
-                              placeholder="0000 0000 0000 0000"
-                              className="w-full pl-9 pr-3 py-2 border border-gray-200 hover:border-gray-300 focus:border-[#0070f3] focus:outline-none rounded text-xs font-mono"
-                            />
-                            <CreditCard className="w-4 h-4 text-gray-450 absolute left-3 top-2.5" />
-                          </div>
-                        </div>
-
-                        {/* Expiry and CVC grid */}
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-mono font-bold text-gray-500 uppercase block">Expiration</label>
-                            <input
-                              type="text"
-                              value={expiry}
-                              onChange={(e) => handleExpiryChange(e.target.value)}
-                              placeholder="MM/YY"
-                              className="w-full px-3 py-2 border border-gray-200 hover:border-gray-300 focus:border-[#0070f3] focus:outline-none rounded text-xs font-mono"
-                            />
-                          </div>
-
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-mono font-bold text-gray-500 uppercase block">CVC Security Code</label>
-                            <input
-                              type="password"
-                              value={cvc}
-                              onChange={(e) => setCvc(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                              placeholder="•••"
-                              maxLength={3}
-                              className="w-full px-3 py-2 border border-gray-200 hover:border-gray-300 focus:border-[#0070f3] focus:outline-none rounded text-xs font-mono"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Postal/Zip code input */}
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-gray-500 uppercase block">Billing Postal Code / Zip</label>
-                          <input
-                            type="text"
-                            value={postalCode}
-                            onChange={(e) => setPostalCode(e.target.value.slice(0, 10))}
-                            placeholder="e.g. 90210"
-                            className="w-full px-3 py-2 border border-gray-200 hover:border-gray-300 focus:border-[#0070f3] focus:outline-none rounded text-xs uppercase"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {paymentMethod === 'esewa' && (
-                      <div className="space-y-3">
-                        <div className="p-3 bg-emerald-50 rounded-lg flex items-center gap-2 text-emerald-800 text-[11px] border border-emerald-100">
-                          <Smartphone className="w-4 h-4 shrink-0 text-emerald-600 animate-bounce" />
-                          <span>Pay securely using your registered eSewa Nepalese digital wallet account.</span>
-                        </div>
-                        
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-emerald-700 uppercase block">eSewa ID (Mobile or Email)</label>
-                          <input
-                            type="text"
-                            value={esewaID}
-                            onChange={(e) => setEsewaID(e.target.value)}
-                            placeholder="98xxxxxxxx / scholar@esewa.np"
-                            required
-                            className="w-full px-3 py-2 border border-emerald-200 focus:border-emerald-500 focus:outline-none rounded text-xs font-mono"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-emerald-700 uppercase block">eSewa Web Password / MPIN</label>
-                          <input
-                            type="password"
-                            value={esewaPassword}
-                            onChange={(e) => setEsewaPassword(e.target.value)}
-                            placeholder="••••"
-                            required
-                            className="w-full px-3 py-2 border border-emerald-200 focus:border-emerald-500 focus:outline-none rounded text-xs font-mono"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {paymentMethod === 'khalti' && (
-                      <div className="space-y-3">
-                        <div className="p-3 bg-purple-50 rounded-lg flex items-center gap-2 text-purple-800 text-[11px] border border-purple-100">
-                          <Smartphone className="w-4 h-4 shrink-0 text-purple-600 animate-bounce" />
-                          <span>Direct instant charge to your Khalti Nepal mobile wallet credentials.</span>
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-purple-700 uppercase block">Khalti Nepal Mobile ID</label>
-                          <input
-                            type="text"
-                            value={khaltiNumber}
-                            onChange={(e) => setKhaltiNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                            placeholder="98xxxxxxxx / 97xxxxxxxx"
-                            required
-                            className="w-full px-3 py-2 border border-purple-200 focus:border-purple-500 focus:outline-none rounded text-xs font-mono"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-mono font-bold text-purple-700 uppercase block">4-Digit wallet PIN</label>
-                          <input
-                            type="password"
-                            value={khaltiPIN}
-                            onChange={(e) => setKhaltiPIN(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                            placeholder="••••"
-                            required
-                            className="w-full px-3 py-2 border border-purple-200 focus:border-purple-500 focus:outline-none rounded text-xs font-mono"
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {paymentMethod === 'manual_bank' && (
                       <div className="space-y-3" id="manual-checkout-preview-pane">
                         <div className="p-3 bg-indigo-50 rounded-lg flex items-start gap-2 text-indigo-800 text-[11px] border border-indigo-100">
                           <Globe className="w-4 h-4 shrink-0 text-indigo-600 mt-0.5 animate-pulse" />
@@ -4698,134 +4346,20 @@ export default function CourseDetail({ course, user, onBack, isEnrolled, onEnrol
                           <span className="text-[11px] font-semibold leading-normal font-sans">Our team will verify the payment within 24 hours.</span>
                         </div>
                       </div>
-                    )}
-
-                    {/* Disclaimer and secure seal */}
-                    <div className="flex items-center justify-between text-[10px] text-gray-450 pt-1">
-                      <span className="flex items-center gap-1">
-                        🔑 256-bit SSL secure encryption
-                      </span>
-                      <span>Mountech Gateway Approved</span>
-                    </div>
 
                     {/* Action trigger button */}
                     <button
                       type="submit"
                       disabled={paymentProcessLoading}
-                      className={`w-full py-3 text-white rounded-xl text-xs font-bold uppercase font-mono tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-1.5 transition-all ${
-                        paymentMethod === 'card' ? 'bg-[#0070f3] hover:bg-[#0051b3]' :
-                        paymentMethod === 'esewa' ? 'bg-emerald-600 hover:bg-emerald-700' :
-                        paymentMethod === 'khalti' ? 'bg-purple-600 hover:bg-purple-700' :
-                        'bg-indigo-600 hover:bg-indigo-700'
-                      }`}
+                      className="w-full py-3 text-white rounded-xl text-xs font-bold uppercase font-mono tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-1.5 transition-all bg-indigo-600 hover:bg-indigo-700"
                     >
                       {paymentProcessLoading ? (
                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       ) : (
-                        <span>{paymentMethod === 'manual_bank' ? 'Confirm Order' : `Authorize Payment ($${course.price})`}</span>
+                        <span>Confirm Order</span>
                       )}
                     </button>
                   </form>
-                )}
-
-                {/* STEP TWO: SECURING BANK 3D-SECURE SECURE LOOPS */}
-                {payStep === 'secure' && (
-                  <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="relative">
-                      {/* Animated gateway spinner */}
-                      <div className="w-16 h-16 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" />
-                    </div>
-                    <div className="space-y-1">
-                      <h4 className="text-sm font-bold text-[#111827]">Contacting Payment Gateway...</h4>
-                      <p className="text-xs text-gray-500 max-w-xs leading-relaxed">
-                        Establishing secure handshake protocols with core clearing servers. Checking balance thresholds and approving registration credentials...
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP THREE: SMS OTP ENTRY INTERACTION */}
-                {payStep === 'otp' && (
-                  <form onSubmit={handleOtpVerify} className="space-y-5">
-                    <div className="text-center pb-2">
-                      <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Smartphone className="w-6 h-6 animate-pulse text-amber-600" />
-                      </div>
-                      <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest block">Two-Factor Authentication</span>
-                      <h3 className="text-sm font-extrabold text-[#111827]">Enter Transaction OTP</h3>
-                      <p className="text-[11px] text-gray-500 mt-1 max-w-xs mx-auto">
-                        We dispatched a verification passcode via SMS. Simply enter it below to securely authorize the Nepalese gateway payment.
-                      </p>
-                    </div>
-
-                    {payError && (
-                      <div className="p-3 bg-red-50 border border-red-100 text-red-800 rounded-lg text-xs flex gap-2 items-center">
-                        <AlertCircle className="w-4 h-4 text-red-650 shrink-0" />
-                        <span className="font-semibold">{payError}</span>
-                      </div>
-                    )}
-
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-mono font-bold text-gray-500 uppercase block text-center">6-Digit Verification PIN</label>
-                      <input
-                        type="text"
-                        value={enteredOtp}
-                        onChange={(e) => setEnteredOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="••••••"
-                        required
-                        className="w-full text-center tracking-[0.5em] font-mono text-lg font-bold px-3 py-2.5 border border-gray-350 focus:border-[#0070f3] focus:ring-1 focus:ring-[#0070f3] focus:outline-none rounded-lg"
-                      />
-                    </div>
-
-                    <div className="space-y-2.5 pt-2">
-                      <button
-                        type="submit"
-                        disabled={paymentProcessLoading}
-                        className="w-full py-3 bg-[#0070f3] hover:bg-[#0051b3] text-white rounded-xl text-xs font-bold uppercase font-mono tracking-wider cursor-pointer shadow-sm flex items-center justify-center gap-1.5 transition-all"
-                      >
-                        {paymentProcessLoading ? (
-                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                          <span>Verify OTP & Authorize</span>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setEnteredOtp(otpCode)}
-                        className="w-full py-1.5 bg-[#f9fafb] hover:bg-gray-100 text-[#111827] rounded text-[10px] font-mono font-bold transition-all border border-gray-200 cursor-pointer"
-                      >
-                        ⚡ Autofill Sandbox OTP: {otpCode}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPayStep('form');
-                          setPayError('');
-                          setSmsNotification('');
-                        }}
-                        className="w-full text-center text-xs text-gray-500 hover:text-gray-800 font-semibold cursor-pointer"
-                      >
-                        ← Back to Payment Methods
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                {/* STEP FOUR: SECURE ENROLLMENT SUCCESS TRANSITIONS */}
-                {payStep === 'success' && (
-                  <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 animate-bounce">
-                      <CheckCircle className="w-8 h-8 text-emerald-600" />
-                    </div>
-                    <div className="space-y-1">
-                      <h4 className="text-base font-extrabold text-[#111827]">Payment Authorization Approved! 🟢</h4>
-                      <p className="text-xs text-gray-500 max-w-xs leading-relaxed">
-                        Charged successfully. Synchronizing student learning path credentials securely to Google Sheets Database. Loading course workspace layers...
-                      </p>
-                    </div>
-                  </div>
                 )}
 
                 {/* STEP FIVE: PENDING MANUAL BANK VERIFICATION SCREEN */}

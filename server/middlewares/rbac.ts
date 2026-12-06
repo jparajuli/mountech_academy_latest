@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import db from "../db/database.js";
+import { canManageCourse, canViewCourse, courseIdFromRef } from "../utils/access.js";
 
 export function requireCourseOwnership(
   req: Request,
@@ -79,3 +80,39 @@ export function forbidStudentUpload(
   }
   return next();
 }
+
+// For routes addressed by :courseId or :lessonId. Admins always pass.
+function courseGuard(allowed: typeof canViewCourse, denied: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized access." });
+    }
+    if (user.role === "admin") {
+      return next();
+    }
+    try {
+      const courseId = req.params.courseId || courseIdFromRef(req.params.lessonId);
+      if (!courseId) {
+        return res.status(404).json({ error: "Lesson not found." });
+      }
+      if (!allowed(user, courseId)) {
+        return res.status(403).json({ error: denied });
+      }
+      return next();
+    } catch (err: any) {
+      console.error("[COURSE ACCESS CHECK ERR]", err);
+      return res.status(500).json({ error: "Internal server error during authorization." });
+    }
+  };
+}
+
+export const requireCourseAccess = courseGuard(
+  canViewCourse,
+  "Access Denied: You must be enrolled in or assigned to this course."
+);
+
+export const requireCourseManage = courseGuard(
+  canManageCourse,
+  "Access Denied: You are not assigned to instruct/manage this course."
+);

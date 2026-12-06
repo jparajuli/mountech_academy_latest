@@ -362,6 +362,16 @@ try {
 } catch (_) {}
 
 try {
+  db.exec("ALTER TABLE exam_attempts ADD COLUMN question_ids TEXT;");
+} catch (_) {}
+try {
+  db.exec("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;");
+} catch (_) {}
+try {
+  db.exec("ALTER TABLE users ADD COLUMN invited_at TEXT;");
+} catch (_) {}
+
+try {
   db.exec(`
     CREATE TABLE IF NOT EXISTS gitlab_links (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

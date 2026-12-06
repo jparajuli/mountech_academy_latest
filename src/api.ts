@@ -107,6 +107,7 @@ export interface GetEnrollmentsResponse {
   enrollments: string[];
   completions: string[];
   rawEnrollments?: any[];
+  teaching?: string[];
   sheetsSynced: boolean;
   warning?: string;
 }
@@ -270,6 +271,27 @@ export interface ManagedUser {
   name: string;
   role: 'admin' | 'instructor' | 'student';
   isVerified: boolean;
+  status: 'active' | 'invited' | 'unverified' | 'deactivated';
+  roleLocked: boolean;
+  courseIds: string[];
+  completedCourseIds: string[];
+}
+
+export interface InviteResult {
+  emailSent: boolean;
+  inviteLink?: string;
+}
+
+export async function adminAddUser(input: { name: string; email: string; role: string; courseIds: string[] }): Promise<InviteResult> {
+  return apiFetch('/api/admin/users', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function adminUpdateUser(input: { email: string; role?: string; active?: boolean; courseIds?: string[] }): Promise<{ message: string }> {
+  return apiFetch('/api/admin/users', { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function adminResendInvite(email: string): Promise<InviteResult> {
+  return apiFetch('/api/admin/users/invite', { method: 'POST', body: JSON.stringify({ email }) });
 }
 
 export async function adminListUsers(): Promise<{ users: ManagedUser[] }> {

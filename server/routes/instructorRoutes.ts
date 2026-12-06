@@ -8,7 +8,7 @@ import {
 } from "../schemas/instructor.js";
 import { validateRequest } from "../middlewares/validate.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
-import { requireCourseOwnership, forbidStudentUpload } from "../middlewares/rbac.js";
+import { requireCourseOwnership, forbidStudentUpload, requireCourseAccess, requireCourseManage } from "../middlewares/rbac.js";
 import {
   listInstructors,
   getInstructorByEmail,
@@ -163,10 +163,11 @@ router.delete(
 
 // --- ENTERPRISE SLIDE STUDIO PORTAL ENDPOINTS ---
 
-// Retrieve slides for classroom (accessible to any authenticated student or staff)
+// Retrieve slides for classroom (enrolled students, assigned instructors, admins)
 router.get(
   "/lessons/:lessonId/slides",
   requireAuth,
+  requireCourseAccess,
   getCustomSlides
 );
 
@@ -175,6 +176,7 @@ router.get(
   "/lessons/:lessonId/slides/revisions",
   requireAuth,
   requireRole(["instructor", "admin"]),
+  requireCourseManage,
   getSlideRevisions
 );
 
@@ -183,6 +185,7 @@ router.post(
   "/lessons/:lessonId/slides",
   requireAuth,
   requireRole(["instructor", "admin"]),
+  requireCourseManage,
   saveCustomSlides
 );
 

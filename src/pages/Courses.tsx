@@ -4,6 +4,7 @@ import { courses } from '../courses';
 import CourseCard from '../components/CourseCard';
 import FilterBar from '../components/FilterBar';
 import ResourcePortal from '../components/ResourcePortal';
+import AdminUserAccess from '../components/AdminUserAccess';
 import ManageInstructors from '../components/ManageInstructors';
 import AdminPaymentApproval from '../components/AdminPaymentApproval';
 import AdminStudentMatrix from '../components/AdminStudentMatrix';
@@ -17,7 +18,7 @@ import {
   Plus, Trash2, BookOpen, Sparkles, DollarSign, Award, Compass, ChevronLeft, Video
 } from 'lucide-react';
 import { 
-  adminListUsers, adminUpdateUserRole, 
+  
   adminListEnrollments, fetchCoursesList, createNewCourse,
   fetchAdminCoursesList, updateCourseDetails, toggleCourseLockStatus, scheduleLiveSession,
   fetchInstructors
@@ -30,9 +31,10 @@ interface CoursesProps {
   onSignOut: () => void;
   onSelectCourse: (course: Course) => void;
   enrolledCourseIds: string[];
+  teachingCourseIds?: string[];
 }
 
-export default function Courses({ user, onSignOut, onSelectCourse, enrolledCourseIds }: CoursesProps) {
+export default function Courses({ user, onSignOut, onSelectCourse, enrolledCourseIds, teachingCourseIds = [] }: CoursesProps) {
   const [currentMenuTab, setCurrentMenuTab] = useState<'catalog' | 'resources' | 'admin' | 'instructor-profile' | 'grades'>(() => {
     const saved = localStorage.getItem("mountech_courses_tab");
     if (saved === 'resources' || saved === 'catalog' || saved === 'admin' || saved === 'instructor-profile' || saved === 'grades') {
@@ -41,17 +43,15 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     }
     return 'catalog';
   });
-  const [adminSubTab, setAdminSubTab] = useState<'users' | 'instructors' | 'payments' | 'matrix'>('users');
+  const [rbacMessage, setRbacMessage] = useState('');
+  const [usersError, setUsersError] = useState('');
+  const [adminSubTab, setAdminSubTab] = useState<'access' | 'users' | 'instructors' | 'payments' | 'matrix'>('access');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState('All');
   const [selectedTopic, setSelectedTopic] = useState('All');
 
   // Admin & Developer tab states
-  const [managedUsers, setManagedUsers] = useState<any[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
-  const [usersError, setUsersError] = useState('');
-  const [rbacMessage, setRbacMessage] = useState('');
 
   // Course registrations & payment fees states
   const [adminEnrollments, setAdminEnrollments] = useState<any[]>([]);
@@ -379,25 +379,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     }
   };
 
-  const filteredUsers = useMemo(() => {
-    return managedUsers;
-  }, [managedUsers]);
-
   const loadAdminData = () => {
     if (user.role === 'admin') {
-      setLoadingUsers(true);
-      setUsersError('');
-      adminListUsers()
-        .then((res) => {
-          setManagedUsers(res.users || []);
-        })
-        .catch((err) => {
-          setUsersError(err.message || 'Failed to sync users database panel.');
-        })
-        .finally(() => {
-          setLoadingUsers(false);
-        });
-
       setLoadingEnrollments(true);
       adminListEnrollments()
         .then((res) => {
@@ -417,25 +400,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
       loadAdminData();
     }
   }, [currentMenuTab, user.role]);
-
-  const handleRoleToggle = async (targetEmail: string, currentRole: string) => {
-    // Standard role cycling loop for testing: student -> instructor -> admin -> student
-    const roles: ('admin' | 'instructor' | 'student')[] = ['student', 'instructor', 'admin'];
-    const currentIndex = roles.indexOf(currentRole as any);
-    const nextIndex = (currentIndex + 1) % roles.length;
-    const nextRole = roles[nextIndex];
-
-    try {
-      setRbacMessage('');
-      const res = await adminUpdateUserRole(targetEmail, nextRole);
-      setRbacMessage(res.message);
-      loadAdminData();
-      setTimeout(() => setRbacMessage(''), 4000);
-    } catch (err: any) {
-      setUsersError(err.message || 'Could not update user role reservation.');
-    }
-  };
-
 
   // Compute unique lists for filter options
   const types = useMemo(() => {
@@ -490,7 +454,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               >
                 Catalog
               </button>
-              {enrolledCourseIds.length > 0 ? (
+              {user.role === 'admin' || enrolledCourseIds.length + teachingCourseIds.length > 0 ? (
                 <button
                   onClick={() => setCurrentMenuTab('resources')}
                   className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'resources' ? 'text-[#0070f3] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
@@ -600,7 +564,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         >
           Catalog
         </button>
-        {enrolledCourseIds.length > 0 ? (
+        {user.role === 'admin' || enrolledCourseIds.length + teachingCourseIds.length > 0 ? (
           <button 
             onClick={() => setCurrentMenuTab('resources')} 
             className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'resources' ? 'text-[#0070f3] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
@@ -682,7 +646,11 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         {currentMenuTab === 'instructor-profile' ? (
           <MyProfileSettings user={user} />
         ) : currentMenuTab === 'resources' ? (
-          <ResourcePortal courses={coursesList} user={user} enrolledCourseIds={enrolledCourseIds} />
+          <ResourcePortal
+            courses={coursesList}
+            user={user}
+            enrolledCourseIds={user.role === 'admin' ? coursesList.map((c) => c.id) : Array.from(new Set([...enrolledCourseIds, ...teachingCourseIds]))}
+          />
         ) : currentMenuTab === 'grades' ? (
           <StudentGradingDashboard
             enrolledCourseIds={enrolledCourseIds}
@@ -711,15 +679,15 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 <button
                   type="button"
                   onClick={loadAdminData}
-                  disabled={loadingUsers}
+                  disabled={loadingEnrollments}
                   className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-[#e5e7eb] hover:bg-gray-50 rounded-lg transition-all shadow-xs cursor-pointer select-none flex items-center gap-1.5"
                 >
-                  <Activity className={`w-3.5 h-3.5 ${loadingUsers ? 'animate-spin' : ''}`} />
+                  <Activity className={`w-3.5 h-3.5 ${loadingEnrollments ? 'animate-spin' : ''}`} />
                   Sync Database
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowCreateCourseSection(!showCreateCourseSection)}
+                  onClick={() => { setAdminSubTab('users'); setShowCreateCourseSection(!showCreateCourseSection); }}
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all shadow-xs cursor-pointer select-none flex items-center gap-1.5 border ${
                     showCreateCourseSection
                       ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600'
@@ -727,13 +695,24 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {showCreateCourseSection ? 'View Users Directory' : 'Provision New Course'}
+                  {showCreateCourseSection ? 'Back to Courses' : 'Provision New Course'}
                 </button>
               </div>
             </div>
 
             {/* Admin Sub-navigation Header Tabs */}
-            <div className="flex border-b border-gray-200 gap-1 select-none">
+            <div className="flex border-b border-gray-200 gap-1 select-none overflow-x-auto whitespace-nowrap [&>button]:shrink-0">
+              <button
+                type="button"
+                onClick={() => setAdminSubTab('access')}
+                className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+                  adminSubTab === 'access'
+                    ? 'border-[#163d63] text-[#163d63]'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Users & Access
+              </button>
               <button
                 type="button"
                 onClick={() => setAdminSubTab('users')}
@@ -743,7 +722,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Roles, System Metrics & Courses
+                Courses & Registrations
               </button>
               <button
                 type="button"
@@ -782,7 +761,9 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               </button>
             </div>
 
-            {adminSubTab === 'instructors' ? (
+            {adminSubTab === 'access' ? (
+              <AdminUserAccess currentEmail={user.email} />
+            ) : adminSubTab === 'instructors' ? (
               <ManageInstructors />
             ) : adminSubTab === 'payments' ? (
               <AdminPaymentApproval />
@@ -791,18 +772,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
             ) : (
               <>
                 {/* Alert Logs messages */}
-            {rbacMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg shadow-xs flex items-center gap-2">
-                <span className="text-emerald-500 font-bold font-mono">✓</span>
-                <span>{rbacMessage}</span>
-              </div>
-            )}
 
+
+            {rbacMessage && (
+              <div className="p-3 bg-emerald-50 border border-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg">{rbacMessage}</div>
+            )}
             {usersError && (
-              <div className="p-3 bg-red-50 border border-red-100 text-red-800 text-xs font-semibold rounded-lg shadow-xs flex items-center gap-2">
-                <span className="text-red-500 font-bold shrink-0">❌</span>
-                <span>{usersError}</span>
-              </div>
+              <div className="p-3 bg-red-50 border border-red-100 text-red-800 text-xs font-semibold rounded-lg">{usersError}</div>
             )}
 
             {/* Two Column Grid */}
@@ -1444,93 +1420,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                           </tbody>
                         </table>
                       </div>
-                    </div>
-
-                    <div className="bg-white border border-[#e5e7eb] rounded-2xl shadow-sm p-6 overflow-hidden">
-                      <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-3">
-                        <h2 className="text-sm font-bold text-[#111827] uppercase tracking-wider">
-                          Scholar Role Directory ({filteredUsers.length} Users)
-                        </h2>
-                        <span className="text-[10px] font-mono text-[#9ca3af] bg-gray-50 px-2 py-0.5 rounded border border-[#e5e7eb]">
-                          Live fallback db
-                        </span>
-                      </div>
-
-                      {loadingUsers ? (
-                        <div className="space-y-4 py-8">
-                          <div className="h-6 bg-gray-100 animate-pulse rounded w-1/3"></div>
-                          <div className="h-20 bg-gray-50 animate-pulse rounded"></div>
-                          <div className="h-20 bg-gray-50 animate-pulse rounded"></div>
-                        </div>
-                      ) : filteredUsers.length > 0 ? (
-                        <div className="overflow-x-auto">
-                          <table className="min-w-full divide-y divide-gray-100">
-                            <thead>
-                              <tr className="text-[10px] font-bold text-gray-400 font-mono text-left uppercase tracking-wider">
-                                <th className="pb-3 text-[#6b7280]">
-                                  Scholar & Email
-                                </th>
-                                <th className="pb-3 text-[#6b7280]">Role Registry</th>
-                                <th className="pb-3 text-right text-[#6b7280]">Action toggles</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100 font-sans">
-                              {filteredUsers.map((u: any) => {
-                                const isCurrentUser = u.email.trim().toLowerCase() === user.email.trim().toLowerCase();
-                                
-                                // Color scheme mapping
-                                let roleBadgeClass = "bg-gray-100 text-gray-700 border-gray-200";
-                                if (u.role === 'admin') roleBadgeClass = "bg-rose-50 text-rose-700 border-rose-200";
-                                else if (u.role === 'instructor') roleBadgeClass = "bg-indigo-50 text-indigo-700 border-indigo-200";
-                                else if (u.role === 'student') roleBadgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
-
-                                return (
-                                  <tr key={u.email} className="hover:bg-gray-50/50 transition-all text-xs">
-                                    <td className="py-4 pr-3">
-                                      <div className="font-semibold text-gray-900 flex items-center gap-1.5">
-                                        {u.name || 'Anonymous Scholar'}
-                                        {isCurrentUser && (
-                                          <span className="text-[9px] font-mono text-blue-600 bg-blue-50 border border-blue-100 px-1.5 py-0.2 rounded-full font-bold uppercase shrink-0">
-                                            You
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="text-[11px] font-mono text-gray-400">{u.email}</div>
-                                    </td>
-                                    
-                                    <td className="py-4">
-                                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold font-mono tracking-wider uppercase border ${roleBadgeClass}`}>
-                                        {u.role || 'student'}
-                                      </span>
-                                    </td>
-
-                                    <td className="py-4 text-right">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRoleToggle(u.email, u.role)}
-                                        disabled={isCurrentUser}
-                                        title={isCurrentUser ? "Self-role changes are disallowed to prevent security lockout." : "Cycle role state"}
-                                        className={`px-3 py-1.5 text-[11px] font-bold rounded-md transition-all select-none border cursor-pointer inline-flex items-center gap-1 ${
-                                          isCurrentUser 
-                                            ? 'bg-gray-50 text-gray-300 border-gray-150 cursor-not-allowed opacity-60' 
-                                            : 'bg-white text-[#0070f3] border-[#0070f3]/25 hover:bg-[#0070f3]/5 hover:border-[#0070f3]'
-                                        }`}
-                                      >
-                                        Cycle Role ⟳
-                                      </button>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : (
-                        <div className="text-center py-12 p-6 bg-gray-50 border border-dashed border-gray-200 rounded-xl">
-                          <Shield className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                          <p className="text-xs text-gray-500 font-mono">No records found in directory.</p>
-                        </div>
-                      )}
                     </div>
 
                     {/* INSTITUTIONAL COURSE REGISTRATIONS AND ACADEMIC FEES STATUS BOARD - FOR ADMIN ONLY */}

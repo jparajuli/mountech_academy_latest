@@ -14,6 +14,7 @@ export default function App() {
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([]);
   const [completedCourseIds, setCompletedCourseIds] = useState<string[]>([]);
   const [rawEnrollments, setRawEnrollments] = useState<any[]>([]);
+  const [teachingCourseIds, setTeachingCourseIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState<{ sheetsSynced: boolean; message?: string } | null>(null);
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -43,6 +44,7 @@ export default function App() {
         setEnrolledCourseIds(enrollmentsData.enrollments);
         setCompletedCourseIds(enrollmentsData.completions || []);
         setRawEnrollments(enrollmentsData.rawEnrollments || []);
+        setTeachingCourseIds(enrollmentsData.teaching || []);
         setSyncStatus({ 
           sheetsSynced: enrollmentsData.sheetsSynced,
           message: enrollmentsData.warning 
@@ -71,6 +73,7 @@ export default function App() {
       setEnrolledCourseIds(enrollmentsData.enrollments);
       setCompletedCourseIds(enrollmentsData.completions || []);
       setRawEnrollments(enrollmentsData.rawEnrollments || []);
+      setTeachingCourseIds(enrollmentsData.teaching || []);
       setSyncStatus({ 
         sheetsSynced: enrollmentsData.sheetsSynced,
         message: enrollmentsData.warning 
@@ -91,6 +94,7 @@ export default function App() {
     setEnrolledCourseIds([]);
     setCompletedCourseIds([]);
     setRawEnrollments([]);
+    setTeachingCourseIds([]);
     setSyncStatus(null);
   };
 
@@ -113,6 +117,7 @@ export default function App() {
       setEnrolledCourseIds(enrollmentsData.enrollments);
       setCompletedCourseIds(enrollmentsData.completions || []);
       setRawEnrollments(enrollmentsData.rawEnrollments || []);
+      setTeachingCourseIds(enrollmentsData.teaching || []);
     } catch (e) {
       // Ignored quiet logs
     }
@@ -130,6 +135,7 @@ export default function App() {
       setEnrolledCourseIds(enrollmentsData.enrollments);
       setCompletedCourseIds(enrollmentsData.completions || []);
       setRawEnrollments(enrollmentsData.rawEnrollments || []);
+      setTeachingCourseIds(enrollmentsData.teaching || []);
       
       setSyncStatus({
         sheetsSynced: enrollResponse.sheetsSynced,
@@ -137,21 +143,9 @@ export default function App() {
       });
     } catch (error: any) {
       console.error('Enrollment submission issue:', error);
-      // Local optimistic confirmation
-      setErrorSyncFallback(courseId);
+      // The server decides who is enrolled; never unlock a course locally.
+      alert(error.message || 'Enrollment failed. Please try again.');
     }
-  };
-
-  // Optimistic fallback if servers trigger custom bounds
-  const setErrorSyncFallback = (courseId: string) => {
-    if (!enrolledCourseIds.includes(courseId)) {
-      const updated = [...enrolledCourseIds, courseId];
-      setEnrolledCourseIds(updated);
-    }
-    setSyncStatus({
-      sheetsSynced: false,
-      message: "Synced to local container memory fallback. Verify service accounts."
-    });
   };
 
   // Submit completion securely to backend (syncs with Google Sheet status)
@@ -164,6 +158,7 @@ export default function App() {
       setEnrolledCourseIds(enrollmentsData.enrollments);
       setCompletedCourseIds(enrollmentsData.completions || []);
       setRawEnrollments(enrollmentsData.rawEnrollments || []);
+      setTeachingCourseIds(enrollmentsData.teaching || []);
 
       setSyncStatus({
         sheetsSynced: response.sheetsSynced,
@@ -222,12 +217,14 @@ export default function App() {
           onComplete={handleCompleteCourse}
           syncStatus={syncStatus}
           rawEnrollments={rawEnrollments}
+          teachingCourseIds={teachingCourseIds}
           onRefreshEnrollments={async () => {
             try {
               const enrollmentsData = await getEnrollments();
               setEnrolledCourseIds(enrollmentsData.enrollments);
               setCompletedCourseIds(enrollmentsData.completions || []);
               setRawEnrollments(enrollmentsData.rawEnrollments || []);
+              setTeachingCourseIds(enrollmentsData.teaching || []);
             } catch (e) {}
           }}
         />
@@ -237,6 +234,7 @@ export default function App() {
           onSignOut={handleSignOut}
           onSelectCourse={handleSelectCourse}
           enrolledCourseIds={enrolledCourseIds}
+          teachingCourseIds={teachingCourseIds}
         />
       )}
     </div>
