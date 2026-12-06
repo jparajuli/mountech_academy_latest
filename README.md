@@ -75,3 +75,16 @@ APP_SCRIPT.gs             Google Apps Script for the enrollment Google Sheet
 
 Build with `npm run build`, then run `npm start` with `NODE_ENV=production`, a strong `JWT_SECRET`,
 and the integration variables you use. The server refuses to start in production without `JWT_SECRET`.
+
+### Vercel
+
+`vercel.json` serves the frontend as static files and the REST API as one Vercel Function.
+
+1. Add a Turso database from the Vercel Marketplace and connect it to the project
+   (this sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`).
+2. Set `JWT_SECRET` (32+ characters), `APP_URL`, `ADMIN_EMAILS` and the `SMTP_*` variables.
+3. Redeploy.
+
+Not available on Vercel with this setup: the live classroom's real-time connections
+(WebSocket and Socket.IO), scheduled live-class reminder emails, and uploads through the
+server larger than Vercel's request limit.
