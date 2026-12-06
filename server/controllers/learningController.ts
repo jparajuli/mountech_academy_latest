@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import { canManageCourse, canViewCourse } from "../utils/access.js";
 
 // GET /api/courses/:courseId/student-exams - List published exams for student in a course
 export function getCourseExamsForStudent(req: Request, res: Response) {
@@ -8,12 +9,7 @@ export function getCourseExamsForStudent(req: Request, res: Response) {
   const email = user.email.trim().toLowerCase();
 
   try {
-    // Check enrollment
-    const enrollment = db.prepare(`
-      SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-    `).get(email, courseId);
-
-    if (!enrollment && user.role !== "admin") {
+    if (!canViewCourse(user, courseId)) {
       return res.status(403).json({ error: "Access Denied: You must be enrolled in this course to view exams." });
     }
 
@@ -111,12 +107,7 @@ export function getChapterAccessStatus(req: Request, res: Response) {
   const email = user.email.trim().toLowerCase();
 
   try {
-    // Check enrollment
-    const enrollment = db.prepare(`
-      SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-    `).get(email, courseId);
-
-    if (!enrollment && user.role !== "admin" && user.role !== "instructor") {
+    if (!canViewCourse(user, courseId)) {
       return res.status(403).json({ error: "Access Denied: You must be enrolled in this course to view chapters." });
     }
 
@@ -190,8 +181,7 @@ export function getChapterAccessStatus(req: Request, res: Response) {
           description: exam.description,
           duration_minutes: exam.duration_minutes,
           passing_score_percentage: exam.passing_score_percentage,
-          exam_type: exam.exam_type,
-          quiz_data: exam.quiz_data
+          exam_type: exam.exam_type
         } : null
       }
     });
@@ -209,12 +199,7 @@ export function getCourseLessonsForStudent(req: Request, res: Response) {
   const email = user.email.trim().toLowerCase();
 
   try {
-    // Check enrollment
-    const enrollment = db.prepare(`
-      SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-    `).get(email, courseId);
-
-    if (!enrollment && user.role !== "admin" && user.role !== "instructor") {
+    if (!canViewCourse(user, courseId)) {
       return res.status(403).json({ error: "Access Denied: You must be enrolled in this course to view syllabus progression." });
     }
 
@@ -274,12 +259,7 @@ export function startStudentExam(req: Request, res: Response) {
   const email = user.email.trim().toLowerCase();
 
   try {
-    // 1. Verify enrollment
-    const enrollment = db.prepare(`
-      SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-    `).get(email, courseId);
-
-    if (!enrollment && user.role !== "admin") {
+    if (!canViewCourse(user, courseId)) {
       return res.status(403).json({ error: "Access Denied: You must be enrolled in this course to take this exam." });
     }
 
@@ -294,13 +274,13 @@ export function startStudentExam(req: Request, res: Response) {
       return res.status(404).json({ error: "Exam not found or does not belong to this course." });
     }
 
-    if (exam.is_published !== 1 && user.role !== "admin") {
+    if (exam.is_published !== 1 && !canManageCourse(user, courseId)) {
       return res.status(403).json({ error: "Access Denied: This exam is not currently published." });
     }
 
     // A. 3-Hour Cooldown restriction for course final exams/generic exams (where chapter_id is null, empty string or 'final')
     const isFinalExam = !exam.chapter_id || exam.chapter_id === 'final' || exam.chapter_id === '';
-    if (isFinalExam && user.role !== "admin") {
+    if (isFinalExam && !canManageCourse(user, courseId)) {
       const lastAttempt = db.prepare(`
         SELECT started_at, completed_at 
         FROM exam_attempts 
@@ -349,7 +329,7 @@ export function startStudentExam(req: Request, res: Response) {
             }
           }
 
-          if (missingChapters.length > 0 && user.role !== "admin") {
+          if (missingChapters.length > 0 && !canManageCourse(user, courseId)) {
             return res.status(403).json({
               error: `Prerequisite Locked: In order to take this chapter assessment, you must first review and mark all preceding modules as completed. Missing: ${missingChapters.join(', ')}`
             });
@@ -373,7 +353,7 @@ export function startStudentExam(req: Request, res: Response) {
     let questions: any[] = [];
     if (exam.quiz_data) {
       try {
-        const allQuestions = JSON.parse(exam.quiz_data);
+        const allQuestions = JSON.parse(exam.quiz_data).map((q: any, idx: number) => ({ ...q, id: q.id ?? idx }));
         // Shuffle and take subset
         questions = allQuestions.sort(() => 0.5 - Math.random()).slice(0, limitCount);
       } catch (e) {
@@ -388,6 +368,9 @@ export function startStudentExam(req: Request, res: Response) {
         LIMIT ?
       `).all(Number(examId), limitCount) as any[];
     }
+
+    db.prepare("UPDATE exam_attempts SET question_ids = ? WHERE id = ?")
+      .run(JSON.stringify(questions.map((q) => q.id)), attemptId);
 
     // 5. Structure/Parse questions block (JSON options and stripping answer for security)
     const secureQuestions = questions.map((q, qIdx) => {
@@ -468,96 +451,63 @@ export function submitStudentExamResponse(req: Request, res: Response) {
     let totalPoints = 0;
     const gradedQuestions: any[] = [];
 
-    // Check if score is submitted pre-calculated from client
-    let percentage = req.body.score;
-    let passed = req.body.passed ? 1 : 0;
-
-    if (percentage !== undefined) {
-      percentage = Math.round(percentage);
-      passed = percentage >= (exam.passing_score_percentage || 70) ? 1 : 0;
+    // Grading happens here only, over every question this attempt was given,
+    // so a score sent by the browser or a skipped question can't raise it.
+    let allQuestions: any[] = [];
+    if (exam.quiz_data) {
+      try {
+        allQuestions = JSON.parse(exam.quiz_data).map((q: any, idx: number) => ({ ...q, id: q.id ?? idx }));
+      } catch (e) {
+        allQuestions = [];
+      }
     } else {
-      if (exam.quiz_data) {
-        let allQuestions = [];
-        try {
-          allQuestions = JSON.parse(exam.quiz_data);
-        } catch (e) {
-          allQuestions = [];
-        }
-
-        // Grade using quiz_data list
-        allQuestions.forEach((q: any, idx: number) => {
-          if (q.id === undefined) q.id = idx;
-        });
-
-        for (const ans of answersList) {
-          const qId = ans.questionId !== undefined ? ans.questionId : ans.question_id;
-          const submittedValue = (ans.answer !== undefined ? ans.answer : ans.submitted_answer || "").toString().trim();
-
-          const question = allQuestions.find((q: any) => q.id === Number(qId) || q.id === qId);
-          if (!question) continue;
-
-          const correctAnswer = (question.correct_answer || question.correctAnswer || "").toString().trim();
-          const isCorrect = submittedValue.toLowerCase() === correctAnswer.toLowerCase();
-          const qPoints = question.points !== undefined ? question.points : 1;
-
-          totalPoints += qPoints;
-          if (isCorrect) {
-            earnedPoints += qPoints;
-          }
-
-          gradedQuestions.push({
-            id: question.id,
-            question_text: question.question_text || question.questionText || "",
-            question_type: question.question_type || question.questionType || "multiple_choice",
-            submitted_answer: submittedValue,
-            correct_answer: correctAnswer,
-            is_correct: isCorrect,
-            points: qPoints
-          });
-        }
-      } else {
-        // Grade using legacy DB tables
-        for (const ans of answersList) {
-          const qId = ans.questionId !== undefined ? ans.questionId : ans.question_id;
-          const submittedValue = (ans.answer !== undefined ? ans.answer : ans.submitted_answer || "").toString().trim();
-
-          const question = db.prepare(`
-            SELECT id, question_text, question_type, correct_answer, points, options
-            FROM exam_questions
-            WHERE id = ? AND exam_id = ?
-          `).get(Number(qId), attempt.exam_id) as any;
-
-          if (!question) continue;
-
-          const isCorrect = submittedValue.toLowerCase() === question.correct_answer.toString().trim().toLowerCase();
-          totalPoints += question.points;
-          if (isCorrect) {
-            earnedPoints += question.points;
-          }
-
-          db.prepare(`
-            INSERT INTO student_answers (attempt_id, question_id, submitted_answer, is_correct)
-            VALUES (?, ?, ?, ?)
-          `).run(Number(attemptId), question.id, submittedValue, isCorrect ? 1 : 0);
-
-          gradedQuestions.push({
-            id: question.id,
-            question_text: question.question_text,
-            question_type: question.question_type,
-            submitted_answer: submittedValue,
-            correct_answer: question.correct_answer,
-            is_correct: isCorrect,
-            points: question.points
-          });
-        }
-      }
-
-      if (totalPoints === 0) {
-        totalPoints = 1;
-      }
-      percentage = Math.round((earnedPoints / totalPoints) * 100);
-      passed = percentage >= (exam.passing_score_percentage || 70) ? 1 : 0;
+      allQuestions = db.prepare(`
+        SELECT id, question_text, question_type, correct_answer, points, options
+        FROM exam_questions
+        WHERE exam_id = ?
+      `).all(attempt.exam_id) as any[];
     }
+
+    const servedIds: string[] | null = attempt.question_ids
+      ? JSON.parse(attempt.question_ids).map(String)
+      : null;
+    const served = servedIds ? allQuestions.filter((q) => servedIds.includes(String(q.id))) : allQuestions;
+
+    for (const question of served) {
+      const ans: any = answersList.find((a: any) => String(a.questionId ?? a.question_id) === String(question.id));
+      const submittedValue = String(ans?.answer ?? ans?.submitted_answer ?? "").trim();
+      const correctAnswer = String(question.correct_answer || question.correctAnswer || "").trim();
+      const isCorrect = submittedValue !== "" && submittedValue.toLowerCase() === correctAnswer.toLowerCase();
+      const qPoints = question.points ?? 1;
+
+      totalPoints += qPoints;
+      if (isCorrect) {
+        earnedPoints += qPoints;
+      }
+
+      if (!exam.quiz_data) {
+        db.prepare(`
+          INSERT INTO student_answers (attempt_id, question_id, submitted_answer, is_correct)
+          VALUES (?, ?, ?, ?)
+        `).run(Number(attemptId), question.id, submittedValue, isCorrect ? 1 : 0);
+      }
+
+      gradedQuestions.push({
+        id: question.id,
+        question_text: question.question_text || question.questionText || "",
+        question_type: question.question_type || question.questionType || "multiple_choice",
+        submitted_answer: submittedValue,
+        correct_answer: correctAnswer,
+        is_correct: isCorrect,
+        points: qPoints
+      });
+    }
+
+    if (totalPoints === 0) {
+      totalPoints = 1;
+    }
+    const percentage = Math.round((earnedPoints / totalPoints) * 100);
+    const passed = percentage >= (exam.passing_score_percentage || 70) ? 1 : 0;
 
     // 4. Update core attempt entry
     db.prepare(`

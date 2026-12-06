@@ -3,7 +3,7 @@ import crypto from "crypto";
 import bcrypt from "bcrypt";
 import * as UserRepository from "../repositories/UserRepository.js";
 import * as AuditRepository from "../repositories/AuditRepository.js";
-import { createToken } from "../middlewares/auth.js";
+import { createToken, DEACTIVATED_MESSAGE } from "../middlewares/auth.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/email.js";
 import { devAuthShortcutsEnabled, getBootstrapRole, verifyFirebaseIdToken } from "../config/security.js";
 
@@ -82,13 +82,19 @@ export async function oauth(req: Request, res: Response) {
       user.isVerified = 1;
     }
 
-    const token = createToken({ email: normalizedEmail, name: user.name, role: user.role });
+    if (user.is_active === 0) {
+      logLoginEvent(normalizedEmail, user.name, "BLOCKED_DEACTIVATED", "Account deactivated");
+      return res.status(403).json({ error: DEACTIVATED_MESSAGE });
+    }
+
+    const role = getBootstrapRole(normalizedEmail) ?? user.role;
+    const token = createToken({ email: normalizedEmail, name: user.name, role });
     logLoginEvent(normalizedEmail, user.name, "SUCCESS", `Authorized ${provider || "OAuth"} Session`);
 
     return res.json({
       message: "OAuth authorization successful.",
       token,
-      user: { email: normalizedEmail, name: user.name, role: user.role }
+      user: { email: normalizedEmail, name: user.name, role }
     });
   } catch (err: any) {
     console.error("[AUTH OAUTH ERR]", err);
@@ -104,7 +110,7 @@ export async function register(req: Request, res: Response) {
   try {
     const existing = UserRepository.findByEmail(normalizedEmail);
     if (existing) {
-      return res.status(400).json({ error: "An account with this email address already exists." });
+      return res.status(400).json({ error: "An account with this email address already exists. Sign in, or use Forgot password to set one." });
     }
 
     // Hash password securely with bcrypt for modern state of the art persistence
@@ -270,6 +276,11 @@ export async function login(req: Request, res: Response) {
       UserRepository.updatePassword(normalizedEmail, newBcryptHash, true);
     }
 
+    if (user.is_active === 0) {
+      logLoginEvent(normalizedEmail, user.name, "BLOCKED_DEACTIVATED", "Account deactivated");
+      return res.status(403).json({ error: DEACTIVATED_MESSAGE });
+    }
+
     // Block login for unverified accounts strictly
     if (user.isVerified === 0) {
       logLoginEvent(normalizedEmail, user.name, "BLOCKED_UNVERIFIED", "Authentication Safeguard Block");
@@ -285,13 +296,14 @@ export async function login(req: Request, res: Response) {
     }
 
     // Produce JWT with standard jsonwebtoken
-    const token = createToken({ email: normalizedEmail, name: user.name, role: user.role });
+    const role = getBootstrapRole(normalizedEmail) ?? user.role;
+    const token = createToken({ email: normalizedEmail, name: user.name, role });
     logLoginEvent(normalizedEmail, user.name, "SUCCESS", "Authorized Web Session");
 
     return res.json({
       message: "Login successful.",
       token,
-      user: { email: normalizedEmail, name: user.name, role: user.role }
+      user: { email: normalizedEmail, name: user.name, role }
     });
   } catch (err: any) {
     console.error("[AUTH LOGIN ERR]", err);
@@ -396,6 +408,7 @@ export async function resetPasswordWithToken(req: Request, res: Response) {
     const passwordHash = await bcrypt.hash(newPassword, 10);
     UserRepository.updatePassword(user.email, passwordHash);
     UserRepository.clearResetToken(user.email);
+    UserRepository.verifyUser(user.email);
 
     logLoginEvent(user.email, user.name, "PASSWORD_RECOVERED_SECURELY", "Scholar recovered account securely with token-based authentication");
 

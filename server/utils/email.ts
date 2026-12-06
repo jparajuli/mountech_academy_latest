@@ -249,3 +249,41 @@ export async function sendLiveClassReminderEmail(
   }
 }
 
+
+// Invitation for an account created by an admin. Returns false if it could not be sent.
+export async function sendInviteEmail(email: string, name: string, link: string, days: number): Promise<boolean> {
+  const host = process.env.SMTP_HOST;
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const from = process.env.SMTP_FROM || process.env.SMTP_FROM_EMAIL || `"Mountech Academy" <noreply@mountech.academy>`;
+
+  if (!host || !user || !pass) {
+    console.log("[INVITE EMAIL] SMTP is not configured, invite not sent.");
+    return false;
+  }
+
+  const safeName = name.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  try {
+    const transporter = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+    await transporter.sendMail({
+      from,
+      to: email,
+      subject: "You have been invited to Mountech Academy",
+      html: `
+        <div style="font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #111827;">
+          <h2 style="color: #163d63;">Mountech Academy</h2>
+          <p>Hello ${safeName},</p>
+          <p>An account has been created for you. Choose your password to start. The link works for ${days} days.</p>
+          <p><a href="${link}" style="background: #163d63; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none;">Set your password</a></p>
+          <p style="font-size: 12px; color: #6b7280; word-break: break-all;">${link}</p>
+        </div>
+      `,
+    });
+    console.log(`[INVITE EMAIL] Sent to ${email}`);
+    return true;
+  } catch (err: any) {
+    console.error("[INVITE EMAIL] SMTP delivery failed:", err.message);
+    return false;
+  }
+}

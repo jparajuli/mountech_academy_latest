@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import db from "../db/database.js";
+import { courseIdFromRef } from "../utils/access.js";
 import { getJwtSecret, getBootstrapRole } from "../config/security.js";
 
 export type UserRole = "admin" | "instructor" | "student";
@@ -19,6 +20,7 @@ export interface DbUser {
   passwordAlgorithm: string;
   role: UserRole;
   isVerified: number;
+  is_active: number;
   createdAt: string;
 }
 
@@ -42,6 +44,8 @@ declare global {
     }
   }
 }
+
+export const DEACTIVATED_MESSAGE = "This account has been deactivated. Contact your administrator.";
 
 export function createToken(payload: UserPayload): string {
   return jwt.sign(payload, getJwtSecret(), { expiresIn: "30d" });
@@ -71,6 +75,10 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     const emailLower = payload.email.trim().toLowerCase();
     let dbUser = db.prepare("SELECT * FROM users WHERE email = ?").get(emailLower) as DbUser | undefined;
     
+    if (dbUser?.is_active === 0) {
+      return res.status(403).json({ error: DEACTIVATED_MESSAGE });
+    }
+
     // Resolve role hierarchy dynamically
     let role: UserRole = getBootstrapRole(emailLower) ?? dbUser?.role ?? "student";
 
@@ -165,7 +173,7 @@ export function checkCourseSunset(req: Request, res: Response, next: NextFunctio
   }
 
   let courseId = req.params.courseId || req.body.courseId || req.query.courseId;
-  const { attemptId, sessionId } = req.params;
+  const { attemptId, sessionId, lessonId } = req.params;
 
   try {
     if (!courseId && attemptId) {
@@ -185,6 +193,10 @@ export function checkCourseSunset(req: Request, res: Response, next: NextFunctio
       if (sessionRow) {
         courseId = sessionRow.course_id;
       }
+    }
+
+    if (!courseId && lessonId) {
+      courseId = courseIdFromRef(lessonId);
     }
 
     if (!courseId) {

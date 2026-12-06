@@ -74,3 +74,14 @@ export const ResetPasswordWithTokenSchema = z.object({
     .min(6, { message: "New password must be at least 6 characters long." }),
 });
 
+
+export const AddUserSchema = UpdateRoleSchema.extend({
+  name: z.string().trim().min(2, { message: "Name must be at least 2 characters long." }),
+  courseIds: z.array(z.string()).optional(),
+});
+
+export const UpdateUserSchema = UpdateRoleSchema.extend({
+  role: UpdateRoleSchema.shape.role.optional(),
+  active: z.boolean().optional(),
+  courseIds: z.array(z.string()).optional(),
+});

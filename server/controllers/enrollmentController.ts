@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import db from "../db/database.js";
 import { verifyToken } from "../middlewares/auth.js";
+import { canManageCourse, isEnrolled, teachingCourseIds } from "../utils/access.js";
 import { sendEmail } from "../utils/mailer.js";
 import { generateCertificatePDF } from "../services/CertificateService.js";
 
@@ -41,6 +42,7 @@ export async function getEnrollments(req: Request, res: Response) {
       enrollments: Array.from(new Set(userLocalIDs)),
       completions: Array.from(new Set(userCompletedLocalIDs)),
       rawEnrollments: localEnrollments,
+      teaching: teachingCourseIds(user),
       sheetsSynced: false
     });
   } catch (error: any) {
@@ -61,6 +63,21 @@ export async function enroll(req: Request, res: Response) {
     `).get(normalizedEmail, courseId);
 
     if (!alreadyEnrolled) {
+      const course = db.prepare("SELECT isPaid, is_locked FROM courses WHERE id = ?").get(courseId) as
+        | { isPaid: number; is_locked: number }
+        | undefined;
+      if (!course) {
+        return res.status(404).json({ error: "Course not found." });
+      }
+      if (!canManageCourse(user, courseId)) {
+        if (course.is_locked) {
+          return res.status(403).json({ error: "This course is not open for enrollment." });
+        }
+        if (course.isPaid) {
+          return res.status(403).json({ error: "This is a paid course. Place a bank transfer order and an administrator will unlock it once payment is confirmed." });
+        }
+      }
+
       const insertStmt = db.prepare(`
         INSERT INTO enrollments (email, name, courseId, courseTitle, status, timestamp)
         VALUES (?, ?, ?, ?, 'Enrolled', ?)
@@ -122,6 +139,10 @@ export async function complete(req: Request, res: Response) {
     // 1. Mark in SQLite database
     const existing = db.prepare("SELECT id FROM enrollments WHERE email = ? AND courseId = ?").get(normalizedEmail, courseId);
 
+    if (!isEnrolled(user, courseId) && !canManageCourse(user, courseId)) {
+      return res.status(403).json({ error: "You must be enrolled in this course to complete it." });
+    }
+
     if (existing) {
       db.prepare("UPDATE enrollments SET status = 'Completed' WHERE email = ? AND courseId = ?").run(normalizedEmail, courseId);
     } else {
@@ -156,6 +177,11 @@ export async function certificateDownload(req: Request, res: Response) {
   const payload = verifyToken(token);
   if (!payload) {
     return res.status(401).send("<h1>Unauthorized</h1><p>Invalid or missing authentication credentials.</p>");
+  }
+
+  const account = db.prepare("SELECT is_active FROM users WHERE email = ?").get(payload.email.trim().toLowerCase()) as { is_active: number } | undefined;
+  if (account?.is_active === 0) {
+    return res.status(403).send("<h1>Account deactivated</h1><p>Contact your administrator.</p>");
   }
 
   const courseId = (req.params.courseId || req.query.courseId) as string;
@@ -242,8 +268,12 @@ export function getRatings(req: Request, res: Response) {
       ? Math.round((courseRatings.reduce((sum: number, r: any) => sum + r.rating, 0) / count) * 10) / 10
       : 0;
 
+    // Public endpoint: never expose reviewers' email addresses.
+    const header = req.headers.authorization;
+    const viewer = header?.startsWith("Bearer ") ? verifyToken(header.slice(7))?.email.trim().toLowerCase() : undefined;
+
     return res.json({
-      ratings: courseRatings,
+      ratings: courseRatings.map(({ email, ...r }) => ({ ...r, isMine: !!viewer && email === viewer })),
       average,
       count
     });

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import db from "../db/database.js";
+import { canManageCourse, canViewCourse, courseIdFromRef } from "../utils/access.js";
 
 // Phase 2: Live Session Controllers
 export function createLiveSession(req: Request, res: Response) {
@@ -67,7 +68,6 @@ export function listLiveSessions(req: Request, res: Response) {
 export function joinLiveSession(req: Request, res: Response) {
   const user = (req as any).user;
   const { sessionId } = req.params;
-  const normalizedEmail = user.email.trim().toLowerCase();
 
   try {
     const session = db.prepare("SELECT * FROM live_sessions WHERE id = ?").get(sessionId) as any;
@@ -75,14 +75,8 @@ export function joinLiveSession(req: Request, res: Response) {
       return res.status(404).json({ error: "Scheduled live session not found." });
     }
 
-    if (user.role !== "admin") {
-      const isEnrolled = db.prepare(`
-        SELECT 1 FROM enrollments WHERE email = ? AND courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-      `).get(normalizedEmail, session.course_id);
-
-      if (!isEnrolled) {
-        return res.status(403).json({ error: "Access Denied: You must be registered in this course to join the live session." });
-      }
+    if (!canViewCourse(user, session.course_id)) {
+      return res.status(403).json({ error: "Access Denied: You must be registered in this course to join the live session." });
     }
 
     const startEpoch = new Date(session.start_time).getTime();
@@ -149,13 +143,15 @@ export function getJaasToken(req: Request, res: Response) {
   }
 
   try {
-    const isModerator = user.role === "instructor" || user.role === "admin";
+    const courseId = courseIdFromRef(lessonId);
+    const isModerator = user.role === "admin" || (!!courseId && canManageCourse(user, courseId));
     
     const payload = {
       aud: "jitsi",
       iss: "chat",
       sub: appId,
-      room: "*",
+      // Valid for this classroom only (the room name the video components use).
+      room: `MountechAcademy-LiveClass-${lessonId}`,
       context: {
         user: {
           id: String(user.id),

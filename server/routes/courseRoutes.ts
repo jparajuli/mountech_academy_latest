@@ -3,6 +3,7 @@ import { EnrollSchema, CompleteSchema, RatingSchema, AdminCourseSchema, LiveSess
 import { UpdateSyllabusSchema } from "../schemas/instructor.js";
 import { validateRequest } from "../middlewares/validate.js";
 import { requireAuth, requireRole, requireSyllabusEditAuth, checkCourseSunset } from "../middlewares/auth.js";
+import { requireCourseAccess, requireCourseManage } from "../middlewares/rbac.js";
 import multer from "multer";
 import {
   getSyllabus,
@@ -66,9 +67,9 @@ router.post("/ratings", requireAuth, validateRequest(RatingSchema), submitRating
 
 // Live Sessions Phase 2 routes
 router.post("/admin/courses/:courseId/sessions", requireAuth, requireRole(["admin"]), validateRequest(LiveSessionSchema), createLiveSession);
-router.get("/courses/:courseId/sessions", requireAuth, checkCourseSunset, listLiveSessions);
+router.get("/courses/:courseId/sessions", requireAuth, requireCourseAccess, checkCourseSunset, listLiveSessions);
 router.get("/sessions/:sessionId/join", requireAuth, checkCourseSunset, joinLiveSession);
-router.get("/live-sessions/:lessonId/jaas-token", requireAuth, getJaasToken);
+router.get("/live-sessions/:lessonId/jaas-token", requireAuth, requireCourseAccess, getJaasToken);
 
 // Student Exams Phase 3 routes
 router.get("/courses/:courseId/student-exams", requireAuth, checkCourseSunset, getCourseExamsForStudent);
@@ -76,25 +77,26 @@ router.get("/courses/:courseId/chapters/:chapterId/access", requireAuth, checkCo
 router.post("/courses/:courseId/exams/:examId/start", requireAuth, checkCourseSunset, startStudentExam);
 router.post("/attempts/:attemptId/submit", requireAuth, checkCourseSunset, submitStudentExamResponse);
 router.get("/courses/:courseId/lessons", requireAuth, checkCourseSunset, getCourseLessonsForStudent);
-router.get("/lessons/:lessonId/problems", requireAuth, checkCourseSunset, getLessonProblems);
-router.get("/lessons/:lessonId", requireAuth, checkCourseSunset, getLessonDetail);
-router.patch("/admin/lessons/:lessonId/config", requireAuth, requireRole(["admin", "instructor"]), updateLessonConfig);
+router.get("/lessons/:lessonId/problems", requireAuth, requireCourseAccess, checkCourseSunset, getLessonProblems);
+router.get("/lessons/:lessonId", requireAuth, requireCourseAccess, checkCourseSunset, getLessonDetail);
+router.patch("/admin/lessons/:lessonId/config", requireAuth, requireRole(["admin", "instructor"]), requireCourseManage, updateLessonConfig);
 
 // Phase 5: R2 & Mux VOD Media Delivery routes
-router.get("/lessons/:lessonId/document", requireAuth, checkCourseSunset, getLessonDocumentPreSignedUrl);
+router.get("/lessons/:lessonId/document", requireAuth, requireCourseAccess, checkCourseSunset, getLessonDocumentPreSignedUrl);
 router.post(
   "/lessons/:lessonId/media",
   requireAuth,
   requireRole(["admin", "instructor"]),
+  requireCourseManage,
   upload.fields([
     { name: "document", maxCount: 1 },
     { name: "video", maxCount: 1 }
   ]),
   uploadLessonMedia
 );
-router.post("/lessons/:lessonId/presigned-urls", requireAuth, requireRole(["admin", "instructor"]), requestPresignedUrls);
-router.post("/lessons/:lessonId/finalize-media", requireAuth, requireRole(["admin", "instructor"]), finalizeLessonMedia);
-router.get("/lessons/:lessonId/video-token", requireAuth, checkCourseSunset, getLessonVideoToken);
+router.post("/lessons/:lessonId/presigned-urls", requireAuth, requireRole(["admin", "instructor"]), requireCourseManage, requestPresignedUrls);
+router.post("/lessons/:lessonId/finalize-media", requireAuth, requireRole(["admin", "instructor"]), requireCourseManage, finalizeLessonMedia);
+router.get("/lessons/:lessonId/video-token", requireAuth, requireCourseAccess, checkCourseSunset, getLessonVideoToken);
 
 // GitLab Webhook Integration Phase 4 route
 router.post("/gitlab/webhook", handleGitLabWebhook);

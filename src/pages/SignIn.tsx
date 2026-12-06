@@ -1,23 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
-import { 
-  Mail, Lock, User as UserIcon, ArrowRight, Eye, EyeOff, Sparkles, 
-  GraduationCap, CheckCircle, RefreshCw, Smartphone, ChevronRight, Inbox
+import {
+  Mail, Lock, User as UserIcon, ArrowRight, Eye, EyeOff, GraduationCap,
+  CheckCircle, RefreshCw, Inbox, BookOpen, ShieldCheck
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { registerUser, loginUser, oauthLogin, devOauthLogin, setToken, resendVerification, requestPasswordReset, verifyResetToken, resetPasswordWithToken } from '../api';
-import { 
-  isFirebaseConfigured, 
-  getFirebaseConfig, 
-  saveFirebaseConfig, 
-  clearFirebaseConfig,
-  auth as firebaseAuth,
-  GoogleAuthProvider,
-  OAuthProvider,
-  signInWithPopup
-} from '../firebase';
-// @ts-ignore
-import brandLogo from '../assets/images/mountech_logo_1781293059155.jpg';
+import { registerUser, loginUser, oauthLogin, setToken, resendVerification, requestPasswordReset, verifyResetToken, resetPasswordWithToken } from '../api';
+import { isFirebaseConfigured, auth as firebaseAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from '../firebase';
 
 interface SignInProps {
   onSignInSuccess: (user: User) => void;
@@ -50,6 +38,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
   // Token-based password recovery flow state layers
   const [recoveryStep, setRecoveryStep] = useState<'request' | 'reset'>('request');
   const [recoveryToken, setRecoveryToken] = useState('');
+  const [isInvite, setIsInvite] = useState(false);
   const [recoverySandboxLink, setRecoverySandboxLink] = useState('');
   const [recoverySandboxToken, setRecoverySandboxToken] = useState('');
 
@@ -64,36 +53,24 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
     const rToken = params.get('resetToken');
     if (rToken) {
       setError('');
-      setSuccessMsg('Contacting security servers to verify reset token...');
+      setIsInvite(params.get('invite') === '1');
       setIsResettingPassword(true);
       setRecoveryStep('reset');
       setRecoveryToken(rToken);
 
       verifyResetToken(rToken)
         .then((response) => {
-          setSuccessMsg(`Verification token approved! Define a new password for ${response.email}.`);
           setResetEmail(response.email);
           setEmail(response.email);
         })
         .catch((err) => {
-          setError(err.message || 'The password reset security token is invalid or has reached its expiration.');
+          setError(err.message || 'This link is invalid or has expired. Request a new one below.');
           setRecoveryStep('request');
         });
 
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
-
-  const DEMO_EMAIL = 'student@mountech.academy';
-  const DEMO_PASSWORD = 'password123';
-
-  const handleAutofill = () => {
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    setName('Mountech Scholar');
-    setError('');
-    setSuccessMsg('');
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,7 +220,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
         setTimeout(() => {
           setIsResettingPassword(false);
           setRecoveryStep('request');
-          setSuccessMsg('Credentials successfully updated. You can now login.');
+          setSuccessMsg('Password saved. You can sign in now.');
         }, 2000);
       } catch (err: any) {
         setError(err.message || 'The password reset request failed. Invalid or expired token.');
@@ -294,620 +271,245 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
     }
   };
 
+  const openRecovery = () => {
+    setIsResettingPassword(true);
+    setRecoveryStep('request');
+    setResetEmail(email);
+    setError('');
+    setSuccessMsg('');
+  };
+
+  const backToSignIn = () => {
+    setVerificationPending(false);
+    setIsResettingPassword(false);
+    setRecoveryStep('request');
+    setIsSignUp(false);
+    setIsInvite(false);
+    setSandboxVerifyUrl('');
+    setError('');
+    setSuccessMsg('');
+  };
+
+  const switchTab = (signUp: boolean) => {
+    setIsSignUp(signUp);
+    setError('');
+    setSuccessMsg('');
+  };
+
+  const label = 'block text-sm font-medium text-slate-700 mb-1.5';
+  const input = 'w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#163d63] focus:border-transparent';
+  const icon = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400';
+  const primary = 'w-full flex items-center justify-center gap-2 rounded-lg bg-[#163d63] py-2.5 text-sm font-semibold text-white hover:bg-[#0f2c49] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#163d63] disabled:opacity-50 cursor-pointer';
+  const secondary = 'w-full flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer';
+  const textLink = 'text-sm font-semibold text-[#163d63] hover:underline cursor-pointer';
+  const spinner = <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />;
+
+  const messages = (
+    <>
+      {error && (
+        <div id="auth-error-alert" role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
+      )}
+      {successMsg && (
+        <div id="auth-success-alert" role="status" className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">{successMsg}</div>
+      )}
+    </>
+  );
+
+  const roles = [
+    { icon: BookOpen, name: 'Students', text: 'Learn, take exams and earn certificates in your courses.' },
+    { icon: GraduationCap, name: 'Instructors', text: 'Teach and update the courses assigned to you.' },
+    { icon: ShieldCheck, name: 'Admins', text: 'Manage people, courses and payments.' },
+  ];
+
   return (
-    <div id="signin-root" className="min-h-screen bg-neutral-50 flex items-center justify-center p-4 md:p-8 font-sans">
-      
-      <div className="w-full max-w-5xl bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 min-h-[580px] relative">
-        
-        {/* Left Side: Auth Form */}
-        <div id="auth-form-column" className="p-8 md:p-12 flex flex-col justify-between">
-          <div>
-            {/* Logo */}
-            <div className="flex items-center text-[20px] font-extrabold tracking-tight mb-8">
-              <img src={brandLogo} alt="Mountech Academy Logo" className="w-8 h-8 rounded-lg object-cover mr-2 select-none border border-gray-150 shrink-0" referrerPolicy="no-referrer" />
-              <span className="text-[#0070f3]">Mountech</span>
-              <span className="text-[#111827] ml-0.5">Academy</span>
-            </div>
+    <div id="signin-root" className="min-h-screen grid lg:grid-cols-[1.05fr_1fr] bg-white font-sans">
+      {/* Brand panel */}
+      <aside id="auth-banner-column" className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#0f2c49] p-12 text-white">
+        <svg aria-hidden="true" viewBox="0 0 600 200" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-56 w-full text-white/5">
+          <path fill="currentColor" d="M0 200 L120 70 L180 125 L300 10 L420 135 L470 90 L600 200 Z" />
+        </svg>
+        <div className="flex items-center gap-3">
+          <img src="/apple-touch-icon.png" alt="" className="w-11 h-11 rounded-xl" />
+          <span className="text-lg font-bold tracking-tight">Mountech Academy</span>
+        </div>
+        <div className="relative max-w-md">
+          <h1 className="text-4xl font-bold leading-tight tracking-tight">Elevating Intelligence.<br />Empowering People.</h1>
+          <p className="mt-4 text-sky-100/80">Practical IT and AI training, with one sign-in for everyone.</p>
+          <ul className="mt-10 space-y-5">
+            {roles.map((r) => (
+              <li key={r.name} className="flex gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10"><r.icon className="w-5 h-5" /></span>
+                <span>
+                  <span className="block font-semibold">{r.name}</span>
+                  <span className="block text-sm text-sky-100/70">{r.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-xs text-sky-100/50">MounTech Solution · Kathmandu, Nepal</p>
+      </aside>
 
-            {verificationPending ? (
-              <div id="verification-pending-view" className="space-y-6">
-                <div className="w-12 h-12 bg-blue-50 text-[#0070f3] rounded-full flex items-center justify-center">
-                  <Inbox className="w-6 h-6 animate-bounce text-[#0070f3]" />
-                </div>
-                
-                <div>
-                  <h3 className="text-xl font-bold text-[#111827]">Check your email</h3>
-                  <p className="text-xs text-gray-550 mt-1 leading-relaxed">
-                    We've sent a verification link to <span className="font-bold text-[#111827]">{pendingEmail}</span>. Please verify your address to activate your scholar profile.
-                  </p>
-                </div>
-
-                {successMsg && (
-                  <div className="p-3 bg-blue-50 border border-blue-100 text-[#0070f3] rounded-lg text-xs font-semibold leading-relaxed">
-                    🔔 {successMsg}
-                  </div>
-                )}
-
-                {error && (
-                  <div className="p-3 bg-red-50 border border-red-100 text-red-700 rounded-lg text-xs font-semibold leading-relaxed">
-                    ❌ {error}
-                  </div>
-                )}
-
-                {/* Simulated Developer Sandbox Tool */}
-                {sandboxVerifyUrl && (
-                  <div className="p-4 bg-emerald-50/70 border border-emerald-100/80 rounded-xl space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-800">
-                      <Sparkles className="w-4 h-4 text-emerald-600 animate-pulse" />
-                      <span>DEVELOPER VERIFICATION HARNESS</span>
-                    </div>
-                    <p className="text-[10px] text-emerald-700 leading-normal">
-                      Local SMTP is unconfigured. The Mountech backend has automatically intercepted the real verification token in the developer sandbox. Click below to verify instantly.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={resendLoading}
-                      onClick={handleInstantVerify}
-                      className="w-full bg-[#111827] hover:bg-emerald-700 text-white py-2 px-3 rounded-lg text-[10px] font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer select-none"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>⚡ Instant Verify Account</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="space-y-3 pt-4">
-                  <button
-                    type="button"
-                    disabled={resendLoading}
-                    onClick={handleResend}
-                    className="w-full border border-gray-200 hover:bg-gray-50 text-gray-700 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer animate-none"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${resendLoading ? 'animate-spin' : ''}`} />
-                    <span>{resendLoading ? 'Sending link...' : 'Resend Verification Mail'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVerificationPending(false);
-                      setIsSignUp(false);
-                      setError('');
-                      setSuccessMsg('');
-                      setSandboxVerifyUrl('');
-                    }}
-                    className="w-full text-center text-xs text-gray-500 hover:text-gray-800 font-semibold cursor-pointer"
-                  >
-                    ← Back to Sign In
-                  </button>
-                </div>
-              </div>
-            ) : isResettingPassword ? (
-              <div id="password-reset-view" className="space-y-6 animate-fade-in text-left">
-                <div className="w-12 h-12 bg-blue-50 text-[#0070f3] rounded-full flex items-center justify-center">
-                  <RefreshCw className="w-5 h-5 text-[#0070f3] animate-spin" style={{ animationDuration: '4s' }} />
-                </div>
-                
-                <div>
-                  <h3 className="text-xl font-bold text-[#111827]">
-                    {recoveryStep === 'request' ? 'Recover your password' : 'Apply new credentials'}
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                    {recoveryStep === 'request'
-                      ? 'Type in your academic email address to receive a secure password recovery token link.'
-                      : 'Define a secure new password alongside your verified account token to regain entry.'}
-                  </p>
-                </div>
-
-                {successMsg && (
-                  <div className="p-3 bg-blue-50 border border-blue-100 text-[#0070f3] rounded-lg text-xs font-semibold leading-relaxed">
-                    🔔 {successMsg}
-                  </div>
-                )}
-
-                {error && (
-                  <div className="p-3 bg-red-50 border border-red-100 text-red-700 rounded-lg text-xs font-semibold leading-relaxed">
-                    ❌ {error}
-                  </div>
-                )}
-
-                {/* Simulated Web Sandbox Trigger helper */}
-                {recoveryStep === 'request' && recoverySandboxLink && (
-                  <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl space-y-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-amber-500">🛡️</span>
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-amber-800 font-bold block">Developer Sandbox Pipeline</span>
-                    </div>
-                    <p className="text-[11px] text-amber-700 leading-normal font-sans">
-                      SMTP delivery is disabled on this sandbox. We generated a valid token. Take action immediately to test the full loop:
-                    </p>
-                    <div className="space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRecoveryToken(recoverySandboxToken);
-                          setRecoveryStep('reset');
-                          setError('');
-                          setSuccessMsg(`Token automatically loaded! Welcome to credential reset.`);
-                        }}
-                        className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium px-3 py-2 rounded-lg text-[10px] uppercase font-mono tracking-widest transition-all shadow-sm cursor-pointer text-center"
-                      >
-                        ⚡ Simulate clicking verification link
-                      </button>
-                      <div className="p-2 bg-white/90 border border-amber-200 rounded-md font-mono text-[9px] text-amber-800 select-all overflow-x-auto break-all">
-                        {recoverySandboxLink}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <form onSubmit={handleResetSubmit} className="space-y-4">
-                  {recoveryStep === 'request' ? (
-                    <div>
-                      <label className="block text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1 font-semibold">Scholar Email Address</label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <input
-                          id="reset-input-email"
-                          type="email"
-                          required
-                          placeholder="student@mountech.academy"
-                          value={resetEmail}
-                          onChange={(e) => setResetEmail(e.target.value)}
-                          className="w-full bg-gray-50 border border-gray-200 text-sm text-[#111827] placeholder-gray-400 rounded-lg pl-10 pr-4 py-2.5 focus:outline-hidden focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] focus:bg-white transition-all shadow-2xs"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <label className="block text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1 font-semibold">Verification Reset Token</label>
-                        <div className="relative">
-                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                          <input
-                            id="reset-input-token"
-                            type="text"
-                            required
-                            placeholder="Enter 64-character hex token"
-                            value={recoveryToken}
-                            onChange={(e) => setRecoveryToken(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 text-sm text-[#111827] placeholder-gray-400 rounded-lg pl-10 pr-4 py-2.5 focus:outline-hidden focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] focus:bg-white transition-all shadow-2xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1 font-semibold">Enter New Password</label>
-                        <div className="relative">
-                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                          <input
-                            id="reset-input-password"
-                            type={showResetPassword ? 'text' : 'password'}
-                            required
-                            placeholder="••••••••••••"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 text-sm text-[#111827] placeholder-gray-400 rounded-lg pl-10 pr-10 py-2.5 focus:outline-hidden focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] focus:bg-white transition-all shadow-2xs"
-                          />
-                          <button
-                            id="toggle-reset-password-btn"
-                            type="button"
-                            onClick={() => setShowResetPassword(!showResetPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-650 transition-colors cursor-pointer"
-                          >
-                            {showResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  <button
-                    id="submit-reset-password-button"
-                    type="submit"
-                    disabled={resetLoading}
-                    className="w-full bg-[#0070f3] hover:bg-[#0051b3] text-white font-semibold rounded-lg text-sm transition-all duration-200 py-2.5 mt-2 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs"
-                  >
-                    {resetLoading ? (
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <span>{recoveryStep === 'request' ? 'Request Security Link' : 'Securely Update Password'}</span>
-                        <ArrowRight className="w-4 h-4 text-white" />
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                <div className="pt-4 flex flex-col items-center gap-2.5 text-center">
-                  {recoveryStep === 'reset' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRecoveryStep('request');
-                        setError('');
-                        setSuccessMsg('');
-                      }}
-                      className="text-xs text-gray-500 hover:text-gray-800 font-semibold cursor-pointer font-sans"
-                    >
-                      ← Back to Recovery Request
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsResettingPassword(false);
-                      setRecoveryStep('request');
-                      setError('');
-                      setSuccessMsg('');
-                    }}
-                    className="text-xs text-[#0070f3] hover:underline font-bold cursor-pointer font-sans"
-                  >
-                    ← Back to Sign In
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                {/* Headers */}
-                <h2 id="auth-welcome-header" className="text-2xl font-bold text-[#111827] tracking-tight mb-1.5">
-                  {isSignUp ? 'Create your account' : 'Welcome back, scholar'}
-                </h2>
-                <p className="text-gray-500 text-xs md:text-sm mb-6">
-                  {isSignUp 
-                    ? 'Join thousands of developers building the future of advanced software and AI.' 
-                    : 'Access 100+ short-courses and professional certifications.'}
-                </p>
-
-                {/* Error Message */}
-                {error && (
-                  <div id="auth-error-alert" className="p-4 mb-4 bg-red-50 border border-red-100 text-red-700 rounded-lg text-xs font-semibold space-y-3">
-                    <div className="flex items-start gap-1.5">
-                      <span className="text-red-500 font-bold shrink-0">❌</span>
-                      <div className="flex-1 leading-relaxed text-red-800">{error}</div>
-                    </div>
-                    {error.toLowerCase().includes('invalid email') && (
-                      <div className="pt-2.5 border-t border-red-200/50 mt-1 space-y-1">
-                        <p className="text-[11px] text-red-650 font-normal leading-normal font-sans text-left">
-                          Invalid email or password. Forgot your password, or need to change it? Set a new one instantly.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsResettingPassword(true);
-                            setRecoveryStep('request');
-                            setResetEmail(email);
-                            setError('');
-                            setSuccessMsg('');
-                          }}
-                          className="mt-1 inline-flex items-center text-[10px] font-bold tracking-wider uppercase text-[#0070f3] hover:underline cursor-pointer gap-1"
-                        >
-                          <RefreshCw className="w-3 h-3 text-[#0070f3] animate-spin" style={{ animationDuration: '3s' }} />
-                          <span>Change Password Now</span>
-                        </button>
-                      </div>
-                    )}
-                    {import.meta.env.DEV && (error.includes('unauthorized-domain') || error.includes('unauthorized domain') || error.includes('unauthorized')) && (
-                      <div className="pt-3 border-t border-red-200/50 mt-2 space-y-2">
-                        <p className="text-[10px] text-red-600 font-normal leading-normal font-sans">
-                          Working from a Github Codespace or dynamic preview? Firebase Auth restricted this hostname (<code className="font-mono bg-red-100 px-1 py-0.5 rounded">{window.location.hostname}</code>) because it is not whitelisted under authorized domains. Use our simulator bypass to complete testing smoothly:
-                        </p>
-                        <button
-                          id="btn-codespace-oauth-bypass"
-                          type="button"
-                          onClick={async () => {
-                            setError('');
-                            setLoading(true);
-                            try {
-                              const providerName = 'Google';
-                              const emailVal = email ? email.trim().toLowerCase() : `codespace-student@mountech.academy`;
-                              const nameVal = `Codespace Scholar (${window.location.hostname.split('-')[0] || 'Remote'})`;
-                              console.log(`[CODESPACE AUTH BYPASS] Initiating OAuth simulation:`, { emailVal, nameVal });
-                              
-                              const res = await devOauthLogin(emailVal, nameVal);
-                              setToken(res.token);
-                              onSignInSuccess(res.user);
-                            } catch (fallbackErr: any) {
-                              setError(fallbackErr.message || "Bypass simulation failed.");
-                            } finally {
-                              setLoading(false);
-                            }
-                          }}
-                          className="w-full bg-[#111827] hover:bg-emerald-700 text-white font-mono font-bold text-[10px] uppercase py-2 px-3 rounded-lg transition-colors cursor-pointer text-center block shadow-2xs"
-                        >
-                          ⚡ Bypass Restriction & Simulate OAuth Login
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Success Message */}
-                {successMsg && (
-                  <div id="auth-success-alert" className="p-3 mb-4 bg-blue-50 border border-blue-100 text-[#0070f3] rounded-lg text-xs font-semibold">
-                    {successMsg}
-                  </div>
-                )}
-
-                {/* Form */}
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <AnimatePresence mode="popLayout">
-                    {isSignUp && (
-                      <motion.div
-                        id="input-name-wrapper"
-                        initial={{ opacity: 0, y: -15 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -15 }}
-                        transition={{ duration: 0.15 }}
-                      >
-                        <label className="block text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1 font-semibold">Your Full Name</label>
-                        <div className="relative">
-                          <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                          <input
-                            id="input-name"
-                            type="text"
-                            required
-                            placeholder="Elizabeth Mountech"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 text-sm text-[#111827] placeholder-gray-405 rounded-lg pl-10 pr-4 py-2.5 focus:outline-hidden focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] focus:bg-white transition-all shadow-2xs"
-                          />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  <div>
-                    <label className="block text-[10px] font-mono text-[#6b7280] uppercase tracking-wider mb-1 font-semibold">Email Address</label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        id="input-email"
-                        type="email"
-                        required
-                        placeholder="student@mountech.academy"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full bg-gray-50 border border-gray-200 text-sm text-[#111827] placeholder-gray-405 rounded-lg pl-10 pr-4 py-2.5 focus:outline-hidden focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] focus:bg-white transition-all shadow-2xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <label className="block text-[10px] font-mono text-[#6b7280] uppercase tracking-wider font-semibold">Password</label>
-                      {!isSignUp && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsResettingPassword(true);
-                            setRecoveryStep('request');
-                            setResetEmail(email);
-                            setError('');
-                            setSuccessMsg('');
-                          }}
-                          className="text-[10px] font-mono font-bold text-[#0070f3] hover:underline cursor-pointer"
-                        >
-                          Change password?
-                        </button>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <input
-                        id="input-password"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        placeholder="••••••••••••"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-gray-50 border border-gray-200 text-sm text-[#111827] placeholder-gray-405 rounded-lg pl-10 pr-10 py-2.5 focus:outline-hidden focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] focus:bg-white transition-all shadow-2xs"
-                      />
-                      <button
-                        id="toggle-password-btn"
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-650 transition-colors cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    id="submit-auth-button"
-                    type="submit"
-                    disabled={loading}
-                    className="w-full bg-[#0070f3] hover:bg-[#0051b3] text-white font-semibold rounded-lg text-sm transition-all duration-200 py-2.5 mt-2 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs"
-                  >
-                    {loading ? (
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <span>{isSignUp ? 'Create Academy Account' : 'Sign In Now'}</span>
-                        <ArrowRight className="w-4 h-4 text-white" />
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                {/* Separator / OR */}
-                <div className="flex items-center my-6">
-                  <div className="flex-1 border-t border-gray-150" />
-                  <span className="px-3 text-[10px] font-mono text-gray-400 font-bold uppercase">Or continue with</span>
-                  <div className="flex-1 border-t border-gray-150" />
-                </div>
-
-                {/* OAuth Sign-Ins */}
-                <div className="grid grid-cols-2 gap-3 mb-3">
-                  <button
-                    id="oauth-google"
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleOAuthLogin('Google')}
-                    className="flex items-center justify-center gap-2 py-2 px-4 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-[#f9fafb] transition-all cursor-pointer shadow-3xs disabled:opacity-50"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
-                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
-                    </svg>
-                    <span>Google</span>
-                  </button>
-                  <button
-                    id="oauth-linkedin"
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleOAuthLogin('LinkedIn')}
-                    className="flex items-center justify-center gap-2 py-2 px-4 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-[#f9fafb] transition-all cursor-pointer shadow-3xs disabled:opacity-50"
-                  >
-                    <svg className="w-4 h-4 fill-[#0077b5]" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.73C24 .774 23.2 0 22.222 0h.003z"/>
-                    </svg>
-                    <span>LinkedIn</span>
-                  </button>
-                </div>
-
-                {/* Codespaces Bypass Direct Link (local development only) */}
-                {import.meta.env.DEV && (
-                <div className="text-center mb-4">
-                  <p className="text-[10px] text-gray-500 font-sans">
-                    Working in Github Codespaces?{' '}
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setError('');
-                        setLoading(true);
-                        try {
-                          const emailVal = email ? email.trim().toLowerCase() : `codespace-student@mountech.academy`;
-                          const nameVal = `Codespace Scholar (${window.location.hostname.split('-')[0] || 'Remote'})`;
-                          console.log(`[CODESPACE AUTH DIRECT BYPASS] initiating bypass:`, { emailVal, nameVal });
-                          const res = await devOauthLogin(emailVal, nameVal);
-                          setToken(res.token);
-                          onSignInSuccess(res.user);
-                        } catch (fallbackErr: any) {
-                          setError("Codespace OAuth Bypass failed: " + (fallbackErr.message || "Unknown error"));
-                        } finally {
-                          setLoading(false);
-                        }
-                      }}
-                      className="text-[#0070f3] hover:underline font-bold cursor-pointer"
-                    >
-                      ⚡ Use Codespace Sandbox OAuth Bypass
-                    </button>
-                  </p>
-                </div>
-                )}
-
-
-              </>
-            )}
+      {/* Form panel */}
+      <main id="auth-form-column" className="flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-sm">
+          <div className="flex lg:hidden items-center gap-3 mb-8">
+            <img src="/apple-touch-icon.png" alt="" className="w-10 h-10 rounded-xl border border-slate-200" />
+            <span className="text-lg font-bold text-slate-900">Mountech Academy</span>
           </div>
 
-          {/* Bottom toggle state */}
-          <div className="pt-6 border-t border-gray-150 flex flex-col gap-4 text-center">
-            {!verificationPending && (
-              <p className="text-xs text-gray-550">
-                {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+          {verificationPending ? (
+            <div id="verification-pending-view">
+              <Inbox className="w-10 h-10 text-[#163d63] mb-4" />
+              <h2 className="text-2xl font-bold text-slate-900">Check your email</h2>
+              <p className="mt-2 mb-6 text-sm text-slate-600">
+                We sent a verification link to <strong className="text-slate-900">{pendingEmail}</strong>. Open it to activate your account.
+              </p>
+              {messages}
+              <div className="space-y-3">
+                {/* Only returned by the server in local development */}
+                {sandboxVerifyUrl && (
+                  <button type="button" disabled={resendLoading} onClick={handleInstantVerify} className={secondary}>
+                    <CheckCircle className="w-4 h-4" /> Instant verify (development)
+                  </button>
+                )}
+                <button type="button" disabled={resendLoading} onClick={handleResend} className={secondary}>
+                  <RefreshCw className={`w-4 h-4 ${resendLoading ? 'animate-spin' : ''}`} />
+                  {resendLoading ? 'Sending…' : 'Resend email'}
+                </button>
+                <button type="button" onClick={backToSignIn} className={`${textLink} block mx-auto`}>Back to sign in</button>
+              </div>
+            </div>
+          ) : isResettingPassword ? (
+            <div id="password-reset-view">
+              <h2 className="text-2xl font-bold text-slate-900">
+                {recoveryStep === 'request' ? 'Reset your password' : isInvite ? 'Set your password' : 'Choose a new password'}
+              </h2>
+              <p className="mt-2 mb-6 text-sm text-slate-600">
+                {recoveryStep === 'request'
+                  ? "Enter your email and we'll send you a link."
+                  : isInvite ? 'Welcome! An account has been created for you. Choose a password to start.' : 'Use at least 6 characters.'}
+              </p>
+              {messages}
+              {recoveryStep === 'request' && recoverySandboxLink && (
                 <button
-                  id="toggle-auth-state-button"
                   type="button"
+                  className={`${secondary} mb-4`}
                   onClick={() => {
-                    setIsSignUp(!isSignUp);
+                    setRecoveryToken(recoverySandboxToken);
+                    setRecoveryStep('reset');
                     setError('');
                     setSuccessMsg('');
                   }}
-                  className="text-[#0070f3] font-bold hover:underline cursor-pointer"
                 >
-                  {isSignUp ? 'Sign in' : 'Start learning free'}
+                  Open reset link (development)
                 </button>
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Right Side: Informational Banner */}
-        <div id="auth-banner-column" className="bg-[#f9fafb] border-l border-gray-150 p-12 hidden md:flex flex-col justify-between relative">
-          
-          <div>
-            {/* Tagline */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0070f3]/10 rounded-full text-[10px] font-mono tracking-wider text-[#0070f3] font-bold uppercase mb-6">
-              <Sparkles className="w-3 h-3" />
-              <span>THE GLOBAL TECH FRONTIER</span>
+              )}
+              <form onSubmit={handleResetSubmit} className="space-y-4">
+                {recoveryStep === 'request' ? (
+                  <div>
+                    <label htmlFor="reset-input-email" className={label}>Email</label>
+                    <div className="relative">
+                      <Mail className={icon} />
+                      <input id="reset-input-email" type="email" autoComplete="email" required value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} className={input} />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="reset-input-password" className={label}>{resetEmail ? `Password for ${resetEmail}` : 'New password'}</label>
+                    <div className="relative">
+                      <Lock className={icon} />
+                      <input id="reset-input-password" type={showResetPassword ? 'text' : 'password'} autoComplete="new-password" required minLength={6} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={`${input} pr-10`} />
+                      <button id="toggle-reset-password-btn" type="button" aria-label={showResetPassword ? 'Hide password' : 'Show password'} onClick={() => setShowResetPassword(!showResetPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
+                        {showResetPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <button id="submit-reset-password-button" type="submit" disabled={resetLoading} className={primary}>
+                  {resetLoading ? spinner : recoveryStep === 'request' ? 'Send reset link' : 'Save password'}
+                </button>
+              </form>
+              <button type="button" onClick={backToSignIn} className={`${textLink} block mx-auto mt-5`}>Back to sign in</button>
             </div>
-
-            {/* Inspiration Quote */}
-            <div className="relative mt-4">
-              <span className="text-6xl font-serif text-gray-200 absolute -left-6 -top-6">“</span>
-              <p className="text-sm md:text-base text-[#4b5563] font-sans tracking-wide leading-relaxed relative z-10 font-bold italic">
-                Technology is not just a tool; it is the ultimate language of problem-solving. At Mountech Academy, we empower engineers and leaders to write code that scales, design modular intelligence, and pave trails in high-performance computing.
+          ) : (
+            <>
+              <h2 id="auth-welcome-header" className="text-2xl font-bold text-slate-900">
+                {isSignUp ? 'Create your account' : 'Welcome back'}
+              </h2>
+              <p className="mt-1 mb-6 text-sm text-slate-600">
+                {isSignUp ? 'New accounts start as students.' : 'Sign in to continue to your courses.'}
               </p>
-              <div className="mt-6 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#0070f3]/10 text-brand-blue flex items-center justify-center font-bold text-xl shrink-0">
-                  <GraduationCap className="w-5 h-5 text-[#0070f3]" />
+
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 mb-6">
+                {[false, true].map((signUp) => (
+                  <button
+                    key={String(signUp)}
+                    id={signUp ? 'tab-create-account' : 'tab-sign-in'}
+                    type="button"
+                    aria-pressed={isSignUp === signUp}
+                    onClick={() => switchTab(signUp)}
+                    className={`rounded-md py-2 text-sm font-semibold cursor-pointer ${isSignUp === signUp ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    {signUp ? 'Create account' : 'Sign in'}
+                  </button>
+                ))}
+              </div>
+
+              {messages}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {isSignUp && (
+                  <div>
+                    <label htmlFor="input-name" className={label}>Full name</label>
+                    <div className="relative">
+                      <UserIcon className={icon} />
+                      <input id="input-name" type="text" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={input} />
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="input-email" className={label}>Email</label>
+                  <div className="relative">
+                    <Mail className={icon} />
+                    <input id="input-email" type="email" autoComplete="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
+                  </div>
                 </div>
                 <div>
-                  <h4 className="text-[#111827] font-bold text-xs md:text-sm">Board of Trustees</h4>
-                  <p className="text-gray-400 text-[10px]">Mountech Academy</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            {/* Quick Features List */}
-            <div className="p-5 bg-white border border-gray-150 rounded-2xl space-y-4 shadow-3xs">
-              <span className="text-[10px] font-mono tracking-wider text-[#0070f3] font-bold uppercase block mb-1">Academy Platform Features</span>
-              
-              <div className="space-y-3.5">
-                <div className="flex items-start gap-3 text-left">
-                  <div className="w-7 h-7 rounded-lg bg-blue-50/70 flex items-center justify-center shrink-0 text-[#0070f3]">
-                    <CheckCircle className="w-4 h-4" />
+                  <div className="flex items-baseline justify-between">
+                    <label htmlFor="input-password" className={label}>Password</label>
+                    {!isSignUp && <button type="button" onClick={openRecovery} className="text-xs font-semibold text-[#163d63] hover:underline cursor-pointer">Forgot password?</button>}
                   </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-[#111827]">Secure Syllabus Viewer</h5>
-                    <p className="text-[11px] text-gray-500 leading-normal">Encrypted, watermarked browser-level protected reader mode.</p>
+                  <div className="relative">
+                    <Lock className={icon} />
+                    <input id="input-password" type={showPassword ? 'text' : 'password'} autoComplete={isSignUp ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} className={`${input} pr-10`} />
+                    <button id="toggle-password-btn" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
+                <button id="submit-auth-button" type="submit" disabled={loading} className={primary}>
+                  {loading ? spinner : <>{isSignUp ? 'Create account' : 'Sign in'} <ArrowRight className="w-4 h-4" /></>}
+                </button>
+              </form>
 
-                <div className="flex items-start gap-3 text-left">
-                  <div className="w-7 h-7 rounded-lg bg-blue-50/70 flex items-center justify-center shrink-0 text-[#0070f3]">
-                    <CheckCircle className="w-4 h-4" />
+              {isFirebaseConfigured() && (
+                <>
+                  <div className="flex items-center gap-3 my-6 text-xs text-slate-400">
+                    <span className="flex-1 border-t border-slate-200" /> or continue with <span className="flex-1 border-t border-slate-200" />
                   </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-[#111827]">Next-Gen Media Pipeline</h5>
-                    <p className="text-[11px] text-gray-500 leading-normal">Direct cloud bucket uploads and high-fidelity video processing.</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button id="oauth-google" type="button" disabled={loading} onClick={() => handleOAuthLogin('Google')} className={secondary}>Google</button>
+                    <button id="oauth-linkedin" type="button" disabled={loading} onClick={() => handleOAuthLogin('LinkedIn')} className={secondary}>LinkedIn</button>
                   </div>
-                </div>
+                </>
+              )}
 
-                <div className="flex items-start gap-3 text-left">
-                  <div className="w-7 h-7 rounded-lg bg-blue-50/70 flex items-center justify-center shrink-0 text-[#0070f3]">
-                    <CheckCircle className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-[#111827]">Academic Certifications</h5>
-                    <p className="text-[11px] text-gray-500 leading-normal">Simulated interactive exams and instant credit scores.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Trusted by label */}
-            <div className="mt-8">
-              <span className="text-[9px] font-mono text-gray-400 tracking-widest font-bold block uppercase mb-3">Partner Infrastructure</span>
-              <div className="grid grid-cols-4 gap-4 items-center text-gray-450 text-center text-[10px] font-mono font-semibold">
-                <span>OPENAI</span>
-                <span>MICROSOFT</span>
-                <span>AWS</span>
-                <span>PINECONE</span>
-              </div>
-            </div>
-          </div>
+              <p className="mt-8 text-center text-xs text-slate-500">Need instructor or admin access? Ask your administrator.</p>
+            </>
+          )}
         </div>
-
-      </div>
+      </main>
     </div>
   );
 }
