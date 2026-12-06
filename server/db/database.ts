@@ -1,14 +1,25 @@
 import Database from "better-sqlite3";
+import Libsql from "libsql";
 import path from "path";
 import { courses } from "../../src/courses";
 import { EXAM_DATABASE } from "../../src/exams";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
-const db = new Database(dbPath);
+const tursoUrl = process.env.TURSO_DATABASE_URL;
+
+// Vercel Functions keep no local files, so a SQLite file there would lose all data.
+if (!tursoUrl && process.env.VERCEL) {
+  throw new Error("TURSO_DATABASE_URL is not set. Connect a Turso database to this Vercel project.");
+}
+
+// Turso (hosted SQLite) when configured, otherwise a local file. libsql follows the better-sqlite3 API.
+const db: Database.Database = tursoUrl
+  ? (new Libsql(tursoUrl, { authToken: process.env.TURSO_AUTH_TOKEN } as any) as unknown as Database.Database)
+  : new Database(dbPath);
 
 // Enable foreign keys
 db.pragma("foreign_keys = ON");
-db.pragma("journal_mode = WAL");
+if (!tursoUrl) db.pragma("journal_mode = WAL");
 
 // Setup core SQLite database schema
 db.exec(`
