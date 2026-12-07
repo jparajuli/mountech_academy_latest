@@ -35,7 +35,7 @@ export default function AdminPaymentApproval() {
     try {
       const res = await adminApprovePayment(id);
       if (res.success) {
-        setSuccessMessage(`Approved payment successfully! Course access is now unlocked for ${email}.`);
+        setSuccessMessage(res.message || `Course unlocked for ${email}.`);
         await loadPayments();
       }
     } catch (err: any) {
@@ -55,7 +55,7 @@ export default function AdminPaymentApproval() {
             <span>Validate Student Bank Deposits</span>
           </h2>
           <p className="text-[11px] text-[#6b7280] mt-0.5 leading-relaxed">
-            Verify manual swift/bank deposits. Compare reference memos with your bank statement, then click Approve to unlock student classrooms.
+            Registrations waiting for payment. Approve only after you have confirmed the money was received.
           </p>
         </div>
 

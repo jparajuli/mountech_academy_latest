@@ -4,6 +4,7 @@ import db from "../db/database.js";
 import { verifyToken } from "../middlewares/auth.js";
 import { canManageCourse, isEnrolled, teachingCourseIds } from "../utils/access.js";
 import { sendEmail } from "../utils/mailer.js";
+import { escapeHtml } from "../utils/html.js";
 import { generateCertificatePDF } from "../services/CertificateService.js";
 
 function getCourseTitle(courseId: string): string {
@@ -53,7 +54,7 @@ export async function getEnrollments(req: Request, res: Response) {
 // Enroll in a Course request
 export async function enroll(req: Request, res: Response) {
   const user = (req as any).user;
-  const { courseId, courseTitle } = req.body;
+  const { courseId } = req.body;
   const normalizedEmail = user.email.trim().toLowerCase();
 
   try {
@@ -63,8 +64,8 @@ export async function enroll(req: Request, res: Response) {
     `).get(normalizedEmail, courseId);
 
     if (!alreadyEnrolled) {
-      const course = db.prepare("SELECT isPaid, is_locked FROM courses WHERE id = ?").get(courseId) as
-        | { isPaid: number; is_locked: number }
+      const course = db.prepare("SELECT title, isPaid, is_locked FROM courses WHERE id = ?").get(courseId) as
+        | { title: string; isPaid: number; is_locked: number }
         | undefined;
       if (!course) {
         return res.status(404).json({ error: "Course not found." });
@@ -74,10 +75,11 @@ export async function enroll(req: Request, res: Response) {
           return res.status(403).json({ error: "This course is not open for enrollment." });
         }
         if (course.isPaid) {
-          return res.status(403).json({ error: "This is a paid course. Place a bank transfer order and an administrator will unlock it once payment is confirmed." });
+          return res.status(403).json({ error: "This is a paid course. Register for it and an administrator will unlock it once payment is confirmed." });
         }
       }
 
+      const courseTitle = course.title;
       const insertStmt = db.prepare(`
         INSERT INTO enrollments (email, name, courseId, courseTitle, status, timestamp)
         VALUES (?, ?, ?, ?, 'Enrolled', ?)
@@ -85,7 +87,7 @@ export async function enroll(req: Request, res: Response) {
       insertStmt.run(normalizedEmail, user.name, courseId, courseTitle, new Date().toISOString());
 
       // Dispatch automated confirmation email securely using nodemailer helper
-      sendEmail(
+      await sendEmail(
         normalizedEmail,
         `Enrollment Confirmed: ${courseTitle} 🎓`,
         `
@@ -96,12 +98,12 @@ export async function enroll(req: Request, res: Response) {
             </div>
             <hr style="border: 0; border-top: 1px solid #f3f4f6; margin-bottom: 20px;" />
             <h2 style="font-size: 18px; font-weight: 700; color: #111827; margin-top: 0;">Enrollment Registration Success!</h2>
-            <p>Dear <strong>${user.name}</strong>,</p>
+            <p>Dear <strong>${escapeHtml(user.name)}</strong>,</p>
             <p>Congratulations! Your academic registration has been received successfully. You have unlocked live access to the following classroom:</p>
             
             <div style="background: #f0f7ff; border-left: 4px solid #0070f3; border-radius: 4px; padding: 15px; margin: 20px 0;">
-              <strong style="font-size: 15px; color: #0050b3;">${courseTitle}</strong><br/>
-              <span style="font-size: 11px; color: #6b7280; font-family: monospace; font-weight: 600;">Track Code: ${courseId}</span>
+              <strong style="font-size: 15px; color: #0050b3;">${escapeHtml(courseTitle)}</strong><br/>
+              <span style="font-size: 11px; color: #6b7280; font-family: monospace; font-weight: 600;">Track Code: ${escapeHtml(courseId)}</span>
             </div>
 
             <p style="font-size: 13px; color: #4b5563;">

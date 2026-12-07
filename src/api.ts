@@ -314,14 +314,7 @@ export async function adminListEnrollments(): Promise<{ enrollments: AdminEnroll
 export interface ManualCheckoutResponse {
   success: boolean;
   payment_reference: string;
-  bankDetails: {
-    iban: string;
-    swift: string;
-    accountName: string;
-    bankName: string;
-    routingNumber: string;
-    amount: number;
-  };
+  amount: number;
 }
 
 export interface PendingPayment {

@@ -32,7 +32,7 @@ export function getSyllabus(req: Request, res: Response) {
     "0 -20 Td\n" +
     "(   - Multi-layer neural nodes, backprogation chain rules & Self-Attention) Tj\n" +
     "0 -50 Td\n" +
-    "(Nepal Enrollment Partners: Approved via eSewa & Khalti Terminals.) Tj\n" +
+    "(Payment instructions are provided by Mountech Academy staff.     ) Tj\n" +
     "0 -20 Td\n" +
     "(All rights reserved. Mountech Academy LLC.) Tj\n" +
     "ET\n" +

@@ -1382,7 +1382,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   // Fetch contextual slides for the current course (custom slide deck takes precedence)
   const slides = customCourseSlides[course.id] || courseSlidesMap[course.id] || genericSlides;
 
-  // Paid courses: record a bank transfer order; an admin approves it.
+  // Paid courses: record a pending registration; an admin approves it.
   const handlePaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPayError('');
@@ -1392,7 +1392,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
         setBankInfo(res);
         setPayStep('pending_verification');
       })
-      .catch((err: any) => setPayError(err.message || 'Failed to initiate bank transfer checkout request.'))
+      .catch((err: any) => setPayError(err.message || 'Failed to register for this course.'))
       .finally(() => setPaymentProcessLoading(false));
   };
 
@@ -4300,7 +4300,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               <div className="bg-[#f9fafb] px-6 py-4 border-b border-gray-150 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <img src={brandLogo} alt="Mountech Academy Logo" className="w-6 h-6 rounded object-cover select-none border border-gray-200" referrerPolicy="no-referrer" />
-                  <span className="text-xs uppercase font-mono tracking-wider text-gray-700 font-bold">Mountech Secure Checkout</span>
+                  <span className="text-xs uppercase font-mono tracking-wider text-gray-700 font-bold">Course Registration</span>
                 </div>
                 <button
                   type="button"
@@ -4321,7 +4321,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 {payStep === 'form' && (
                   <form onSubmit={handlePaymentSubmit} className="space-y-4">
                     <div className="text-center pb-2 border-b border-gray-100">
-                      <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest block">Purchasing Course</span>
+                      <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest block">Registering for</span>
                       <h3 className="text-base font-extrabold text-[#111827] line-clamp-1">{course.title}</h3>
                       <div className="text-2xl font-black text-blue-650 mt-1">${course.price} <span className="text-xs font-normal text-gray-500">(NPR {(course.price * 133).toLocaleString()})</span></div>
                     </div>
@@ -4337,13 +4337,13 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         <div className="p-3 bg-indigo-50 rounded-lg flex items-start gap-2 text-indigo-800 text-[11px] border border-indigo-100">
                           <Globe className="w-4 h-4 shrink-0 text-indigo-600 mt-0.5 animate-pulse" />
                           <div className="space-y-1">
-                            <span className="font-bold block text-indigo-950">Manual Bank Transfer Gateway</span>
-                            <span>Initiate a secure manual transaction to our local bank. Click <strong>Confirm Order</strong> to register your request and view account coordinates.</span>
+                            <span className="font-bold block text-indigo-950">Register now, pay later</span>
+                            <span>Click <strong>Register</strong> to save your place. No payment is taken now.</span>
                           </div>
                         </div>
                         <div className="bg-gray-50 border border-gray-200 p-4 rounded-xl text-center flex flex-col items-center justify-center space-y-1 text-gray-500">
                           <ShieldCheck className="w-7 h-7 text-indigo-500" />
-                          <span className="text-[11px] font-semibold leading-normal font-sans">Our team will verify the payment within 24 hours.</span>
+                          <span className="text-[11px] font-semibold leading-normal font-sans">Our team will contact you about payment.</span>
                         </div>
                       </div>
 
@@ -4356,7 +4356,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       {paymentProcessLoading ? (
                         <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       ) : (
-                        <span>Confirm Order</span>
+                        <span>Register</span>
                       )}
                     </button>
                   </form>
@@ -4372,41 +4372,21 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       <span className="text-[9px] font-mono font-bold text-amber-600 uppercase tracking-widest block">In Queue</span>
                       <h3 className="text-sm font-extrabold text-[#111827]">Order Pending Verification</h3>
                       <p className="text-[11px] text-gray-500 mt-0.5">
-                        Please initiate the bank transfer using the details provided below.
+                        Your registration is saved. Payment is pending.
                       </p>
                     </div>
 
-                    {/* Bank Details Table Card */}
-                    <div className="bg-[#f9fafb] rounded-xl border border-gray-200 p-4 space-y-2 text-xs">
-                      <div className="text-[10px] font-mono font-bold uppercase text-gray-500 border-b border-gray-200 pb-1.5 flex justify-between items-center">
-                        <span>Official Bank Coordinates</span>
-                        <span className="text-[#0070f3] font-bold">NPR {(bankInfo.bankDetails.amount * 133).toLocaleString()} (or ${bankInfo.bankDetails.amount})</span>
-                      </div>
-                      
-                      <div className="grid grid-cols-3 gap-y-2 text-[11px] pt-1">
-                        <div className="text-gray-400 font-medium">Bank Name:</div>
-                        <div className="col-span-2 text-gray-900 font-bold font-mono text-right">{bankInfo.bankDetails.bankName}</div>
-                        
-                        <div className="text-gray-450 font-medium">Account Name:</div>
-                        <div className="col-span-2 text-gray-900 font-bold font-mono text-right">{bankInfo.bankDetails.accountName}</div>
-                        
-                        <div className="text-gray-450 font-medium font-sans">IBAN Block:</div>
-                        <div className="col-span-2 text-gray-900 font-bold font-mono text-right select-all bg-white px-1.5 py-0.5 border border-gray-200 rounded">{bankInfo.bankDetails.iban}</div>
-                        
-                        <div className="text-gray-450 font-medium">SWIFT Code:</div>
-                        <div className="col-span-2 text-gray-900 font-bold font-mono text-right select-all bg-white px-1.5 py-0.5 border border-gray-200 rounded">{bankInfo.bankDetails.swift}</div>
-                      </div>
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 leading-relaxed" id="payment-not-open-notice">
+                      <strong>Please do not send any money yet.</strong> Online payment details are not available.
+                      Our team will contact you at <strong>{user.email}</strong> about how to pay.
                     </div>
 
-                    {/* Unique Reference Code Box */}
-                    <div className="bg-indigo-50 border border-indigo-150 rounded-xl p-4 text-center space-y-1.5 relative overflow-hidden" id="bank-memo-reference-container">
-                      <span className="text-[9px] font-mono font-bold text-indigo-600 uppercase tracking-widest block">Bank transfer message / memo reference</span>
+                    <div className="bg-indigo-50 border border-indigo-150 rounded-xl p-4 text-center space-y-1.5" id="payment-reference-container">
+                      <span className="text-[9px] font-mono font-bold text-indigo-600 uppercase tracking-widest block">Your registration reference</span>
                       <div className="text-xl font-black text-indigo-950 font-mono tracking-widest select-all bg-white py-1.5 px-6 rounded-lg border border-indigo-200 inline-block">
                         {bankInfo.payment_reference}
                       </div>
-                      <p className="text-[10px] text-indigo-900 leading-relaxed font-sans px-1">
-                        ⚠️ <strong>Warning:</strong> You <strong className="text-red-700">MUST</strong> include this exact Reference Code in your bank transfer memo/notes, or your enrollment will be delayed.
-                      </p>
+                      <p className="text-[10px] text-indigo-900">The course opens once an administrator confirms your payment.</p>
                     </div>
 
                     <div className="space-y-2 pt-1">
@@ -4420,7 +4400,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         }}
                         className="w-full py-2.5 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-bold uppercase font-mono tracking-wider cursor-pointer shadow-sm text-center block hover:opacity-90"
                       >
-                        I've Transferred, Return to Catalog
+                        Close
                       </button>
                     </div>
                   </div>
