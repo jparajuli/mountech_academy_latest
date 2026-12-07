@@ -24,7 +24,7 @@ import {
   fetchInstructors
 } from '../api';
 // @ts-ignore
-import brandLogo from '../assets/images/mountech_logo_1781293059155.jpg';
+import solutionLogo from '../assets/images/mountech_solution_logo.png';
 
 interface CoursesProps {
   user: User;
@@ -441,9 +441,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           {/* Logo & Navigation Links */}
           <div className="flex items-center gap-10">
             <div className="flex items-center cursor-pointer text-[20px] font-extrabold tracking-tight" onClick={() => { setSearchQuery(''); setSelectedType('All'); setSelectedDifficulty('All'); setSelectedTopic('All'); }}>
-              <img src={brandLogo} alt="Mountech Academy Logo" className="w-8 h-8 rounded-lg object-cover mr-2 select-none border border-gray-250 shrink-0" referrerPolicy="no-referrer" />
-              <span className="text-[#0070f3]">Mountech</span>
-              <span className="text-[#111827] ml-0.5">Academy</span>
+              <img src={solutionLogo} alt="MounTech Solution" className="h-11 w-auto mr-3 select-none shrink-0" />
+              <span className="border-l border-gray-200 pl-3 text-[#111827]">Academy</span>
             </div>
             
             {/* Desktop Navigation Links */}
@@ -1648,10 +1647,10 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           
           <div className="space-y-4">
             <div className="flex items-center text-[18px] font-extrabold tracking-tight">
-              <img src={brandLogo} alt="Mountech Academy Logo" className="w-7 h-7 rounded-md object-cover mr-1.5 select-none border border-gray-150 shrink-0" referrerPolicy="no-referrer" />
-              <span className="text-[#0070f3]">Mountech</span>
-              <span className="text-[#111827] ml-0.5">Academy</span>
+              <img src={solutionLogo} alt="MounTech Solution" className="h-14 w-auto mr-3 select-none shrink-0" />
+              <span className="border-l border-gray-200 pl-3 text-[#111827]">Academy</span>
             </div>
+            <p className="text-xs font-bold text-[#163d63]">Learn by building. Climb without limits.</p>
             <p className="text-xs text-[#6b7280] leading-relaxed max-w-xs">
               Mountech Academy is an interactive education platform delivering world-class software development, database orchestration, and core machine learning models.
             </p>
