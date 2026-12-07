@@ -39,6 +39,7 @@ import {
   requestPresignedUrls,
   finalizeLessonMedia,
 } from "../controllers/courseController.js";
+import { publicCatalog } from "../controllers/publicCatalogController.js";
 import { createManualCheckout } from "../controllers/paymentController.js";
 import { handleGitLabWebhook } from "../../src/controllers/gitlabController.js";
 
@@ -54,6 +55,7 @@ const router = Router();
 router.get("/site/home", getHomeSettings);
 router.put("/admin/site/home", requireAuth, requireRole(["admin"]), validateRequest(HomeSettingsSchema), logChange("Changed the home page"), updateHomeSettings);
 
+router.get("/public/courses", publicCatalog);
 router.get("/courses", listCourses);
 router.get("/admin/courses", requireAuth, requireRole(["admin"]), listAdminCourses);
 router.post("/courses", requireAuth, requireRole(["admin"]), logChange("Created a course"), createCourse);

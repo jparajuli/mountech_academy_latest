@@ -5,6 +5,7 @@ import { Link, rememberReturnTo, usePath } from '../../utils/router';
 import solutionLogo from '../../assets/images/mountech_solution_logo.png';
 
 export const CONTACT_EMAIL = 'aimldsn@gmail.com';
+export const COMPANY_URL = 'https://mountech.com.np';
 
 export const button = {
   primary: 'inline-flex items-center justify-center gap-2 rounded-lg bg-[#163d63] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f2c49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163d63]',
@@ -52,6 +53,12 @@ export default function PublicLayout({ user, title, children }: { user: User | n
     <div className="min-h-screen flex flex-col bg-white text-slate-900 font-sans">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2 focus:rounded">Skip to content</a>
 
+      <div className="bg-[#0f2c49] text-xs text-sky-100">
+        <div className="mx-auto max-w-6xl px-4 py-1.5 sm:px-6">
+          <a href={COMPANY_URL} className="hover:underline focus-visible:outline-2 focus-visible:outline-white">← MounTech Solution · mountech.com.np</a>
+        </div>
+      </div>
+
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-3 shrink-0" aria-label="Mountech Academy home">
@@ -94,6 +101,7 @@ export default function PublicLayout({ user, title, children }: { user: User | n
           <ul className="space-y-2 text-sm">
             <li><Link href="/privacy" className="hover:underline">Privacy</Link></li>
             <li><Link href="/terms" className="hover:underline">Terms</Link></li>
+            <li><a href={COMPANY_URL} className="hover:underline">mountech.com.np</a></li>
           </ul>
         </div>
         <p className="border-t border-white/10 px-4 py-4 text-center text-xs text-sky-100/80">© {new Date().getFullYear()} MounTech Solution</p>

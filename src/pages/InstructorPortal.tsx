@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { COMPANY_URL } from '../components/public/PublicLayout';
 import { Course, User } from '../types';
 import { 
   fetchInstructorDashboard, 
@@ -139,6 +140,7 @@ export default function InstructorPortal({ user, onSignOut }: InstructorPortalPr
 
       <footer className="bg-white border-t border-gray-150 py-6 text-center text-xs text-gray-400">
         <p>© 2026 Mountech Academy. All Instructor session tools are active and logged for verification.</p>
+        <p className="mt-2"><a href={COMPANY_URL} className="text-slate-600 hover:underline">mountech.com.np</a></p>
       </footer>
     </div>
   );

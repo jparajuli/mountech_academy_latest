@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { COMPANY_URL } from '../components/public/PublicLayout';
 import { Course, User, InstructorProfile } from '../types';
 import { feeLabel } from '../utils/fee';
 import CourseCard from '../components/CourseCard';
@@ -1673,6 +1674,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
             © 2026 MounTech Solution
           </div>
           <div className="flex gap-4 mt-4 sm:mt-0">
+            <a href={COMPANY_URL} className="hover:text-[#4b5563]">mountech.com.np</a>
             <a href="/terms" target="_blank" rel="noreferrer" className="hover:text-[#4b5563]">Terms of Service</a>
             <a href="/privacy" target="_blank" rel="noreferrer" className="hover:text-[#4b5563]">Privacy Policy</a>
           </div>
