@@ -21,7 +21,7 @@ interface PendingPayment {
 const siteUrl = () => getBaseUrl().replace(/\/$/, "");
 
 function layout(recipient: Recipient, heading: string, body: string) {
-  const url = escapeHtml(siteUrl());
+  const url = escapeHtml(`${siteUrl()}/dashboard`);
   return `
     <div style="font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #111827; line-height: 1.5;">
       <h2 style="color: #163d63; margin: 0 0 16px;">Mountech Academy</h2>

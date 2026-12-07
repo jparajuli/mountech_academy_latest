@@ -218,7 +218,7 @@ export async function verify(req: Request, res: Response) {
             <div class="logo">Mountech Academy</div>
             <h1>Email Verified Successfully!</h1>
             <p>Thank you for logging a real scholar account. Your registered email is now verified. You can log in to your active learning workspace.</p>
-            <a href="/?verified=true" class="btn">Proceed to Sign In</a>
+            <a href="/signin?verified=true" class="btn">Proceed to Sign In</a>
           </div>
         </body>
       </html>

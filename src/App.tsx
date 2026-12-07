@@ -1,31 +1,73 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Course, User } from './types';
 import SignIn from './pages/SignIn';
-import Courses from './pages/Courses';
-import CourseDetail from './pages/CourseDetail';
+import Home from './pages/public/Home';
+import Catalog from './pages/public/Catalog';
+import CoursePage from './pages/public/CoursePage';
+import Legal from './pages/public/Legal';
 import InstructorRoute from './components/InstructorRoute';
-import InstructorPortal from './pages/InstructorPortal';
-import { getProfile, getEnrollments, enrollInCourse, completeCourse, clearToken, getToken } from './api';
+import { navigate, rememberReturnTo, safeNext, takeReturnTo, usePath } from './utils/router';
+import { getProfile, getEnrollments, enrollInCourse, completeCourse, clearToken, getToken, fetchCoursesList, fetchAdminCoursesList } from './api';
+
+// The signed-in screens are large, so visitors do not download them
+const Courses = lazy(() => import('./pages/Courses'));
+const CourseDetail = lazy(() => import('./pages/CourseDetail'));
+const InstructorPortal = lazy(() => import('./pages/InstructorPortal'));
+
+function Loader() {
+  return (
+    <div id="loader-wrapper" role="status" className="min-h-screen bg-[#f9fafb] flex flex-col items-center justify-center font-sans">
+      <div className="w-12 h-12 border-4 border-[#163d63] border-t-transparent rounded-full animate-spin mb-4" />
+      <span className="text-sm text-slate-600">Loading…</span>
+    </div>
+  );
+}
+
+function Redirect({ to }: { to: string }) {
+  useEffect(() => navigate(to, { replace: true }), [to]);
+  return <Loader />;
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [view, setView] = useState<'catalog' | 'detail'>('catalog');
+  const [missingCourseId, setMissingCourseId] = useState('');
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([]);
   const [completedCourseIds, setCompletedCourseIds] = useState<string[]>([]);
   const [rawEnrollments, setRawEnrollments] = useState<any[]>([]);
   const [teachingCourseIds, setTeachingCourseIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState<{ sheetsSynced: boolean; message?: string } | null>(null);
-  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+  const path = usePath();
+  const courseId = path.match(/^\/courses\/([^/]+)\/?$/)?.[1] || '';
+  // Read once: the sign-in page removes the token from the address bar
+  const [passwordLink] = useState(() => new URLSearchParams(window.location.search).has('resetToken'));
 
+  // Public pages set their own titles
   useEffect(() => {
-    const handleLocationChange = () => {
-      setCurrentPath(window.location.pathname);
-    };
-    window.addEventListener('popstate', handleLocationChange);
-    return () => window.removeEventListener('popstate', handleLocationChange);
-  }, []);
+    if (path === '/signin') document.title = 'Sign in | Mountech Academy';
+    if (path === '/dashboard') document.title = 'My dashboard | Mountech Academy';
+  }, [path]);
+
+  // Remember where a visitor was heading when they were sent to sign in
+  useEffect(() => {
+    const next = safeNext(new URLSearchParams(window.location.search).get('next'));
+    if (path === '/signin' && next) rememberReturnTo(next);
+  }, [path]);
+
+  // A signed-in visit to /courses/:id loads that course, including locked ones for admins
+  useEffect(() => {
+    if (!user || !courseId || selectedCourse?.id === courseId) return;
+    setMissingCourseId('');
+    const load = user.role === 'admin' ? fetchAdminCoursesList : fetchCoursesList;
+    load()
+      .then((res) => {
+        const course = res.courses.find((c) => c.id === courseId);
+        if (course) setSelectedCourse(course);
+        else setMissingCourseId(courseId);
+      })
+      .catch(() => setMissingCourseId(courseId));
+  }, [user, courseId, selectedCourse?.id]);
 
   // Initialize and validate the user session
   useEffect(() => {
@@ -63,10 +105,13 @@ export default function App() {
 
   // Handle Login / Registration Success
   const handleSignInSuccess = async (signedInUser: User) => {
-    setUser(signedInUser);
-    setView('catalog');
     setSelectedCourse(null);
     setLoading(true);
+    const next = safeNext(new URLSearchParams(window.location.search).get('next'));
+    const destination = next || takeReturnTo() || '/dashboard';
+    rememberReturnTo(null);
+    navigate(destination, { replace: true });
+    setUser(signedInUser);
 
     try {
       const enrollmentsData = await getEnrollments();
@@ -90,7 +135,7 @@ export default function App() {
     clearToken();
     setUser(null);
     setSelectedCourse(null);
-    setView('catalog');
+    navigate('/');
     setEnrolledCourseIds([]);
     setCompletedCourseIds([]);
     setRawEnrollments([]);
@@ -101,14 +146,14 @@ export default function App() {
   // Select a course to open detailed syllabus
   const handleSelectCourse = (course: Course) => {
     setSelectedCourse(course);
-    setView('detail');
+    navigate(`/courses/${course.id}`);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   // Back button trigger
   const handleBackToCatalog = async () => {
     setSelectedCourse(null);
-    setView('catalog');
+    navigate('/dashboard');
     window.scrollTo({ top: 0, behavior: 'instant' });
 
     // Quiet refresh to guarantee latest row states from sheet
@@ -177,36 +222,38 @@ export default function App() {
     }
   };
 
-  if (loading) {
-    return (
-      <div id="loader-wrapper" className="min-h-screen bg-[#f9fafb] flex flex-col items-center justify-center font-sans">
-        <div className="w-12 h-12 border-4 border-[#0070f3] border-t-transparent rounded-full animate-spin mb-4" />
-        <span className="text-gray-550 font-mono text-xs tracking-wider uppercase font-semibold">
-          Syncing Mountech Academy Environment...
-        </span>
-      </div>
-    );
-  }
+  if (loading) return <Loader />;
 
-  // Safe login routing
-  if (!user) {
-    return (
-      <SignIn onSignInSuccess={handleSignInSuccess} />
-    );
-  }
+  const signIn = <SignIn onSignInSuccess={handleSignInSuccess} />;
 
-  // Secure Instructor Portal layout gateway
-  if (currentPath.startsWith('/instructor')) {
-    return (
-      <InstructorRoute user={user}>
-        <InstructorPortal user={user} onSignOut={handleSignOut} />
-      </InstructorRoute>
-    );
-  }
+  const screen = () => {
+    if (path === '/') return <Home user={user} />;
+    if (/^\/courses\/?$/.test(path)) return <Catalog user={user} />;
+    if (path === '/privacy') return <Legal user={user} name="Privacy" />;
+    if (path === '/terms') return <Legal user={user} name="Terms" />;
+    if (courseId && !user) return <CoursePage courseId={courseId} />;
 
-  return (
-    <div id="app-viewport-wrapper">
-      {view === 'detail' && selectedCourse ? (
+    if (path === '/signin') {
+      // Password and invite links work even if someone is already signed in here
+      if (!user || passwordLink) return signIn;
+      return <Redirect to={safeNext(new URLSearchParams(window.location.search).get('next')) || '/dashboard'} />;
+    }
+
+    if (!user) return <Redirect to={`/signin?next=${encodeURIComponent(path)}`} />;
+
+    // Secure Instructor Portal layout gateway
+    if (path.startsWith('/instructor')) {
+      return (
+        <InstructorRoute user={user}>
+          <InstructorPortal user={user} onSignOut={handleSignOut} />
+        </InstructorRoute>
+      );
+    }
+
+    if (courseId) {
+      if (missingCourseId === courseId) return <Redirect to="/courses" />;
+      if (selectedCourse?.id !== courseId) return <Loader />;
+      return (
         <CourseDetail
           course={selectedCourse}
           user={user}
@@ -228,15 +275,25 @@ export default function App() {
             } catch (e) {}
           }}
         />
-      ) : (
-        <Courses
-          user={user}
-          onSignOut={handleSignOut}
-          onSelectCourse={handleSelectCourse}
-          enrolledCourseIds={enrolledCourseIds}
-          teachingCourseIds={teachingCourseIds}
-        />
-      )}
+      );
+    }
+
+    if (path !== '/dashboard') return <Redirect to="/" />;
+
+    return (
+      <Courses
+        user={user}
+        onSignOut={handleSignOut}
+        onSelectCourse={handleSelectCourse}
+        enrolledCourseIds={enrolledCourseIds}
+        teachingCourseIds={teachingCourseIds}
+      />
+    );
+  };
+
+  return (
+    <div id="app-viewport-wrapper">
+      <Suspense fallback={<Loader />}>{screen()}</Suspense>
     </div>
   );
 }

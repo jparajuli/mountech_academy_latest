@@ -5,6 +5,8 @@ import { validateRequest } from "../middlewares/validate.js";
 import { requireAuth, requireRole, requireSyllabusEditAuth, checkCourseSunset } from "../middlewares/auth.js";
 import { requireCourseAccess, requireCourseManage } from "../middlewares/rbac.js";
 import multer from "multer";
+import { getHomeSettings, updateHomeSettings } from "../controllers/siteController.js";
+import { HomeSettingsSchema } from "../schemas/site.js";
 import {
   getSyllabus,
   getEnrollments,
@@ -48,6 +50,9 @@ const upload = multer({
 });
 
 const router = Router();
+
+router.get("/site/home", getHomeSettings);
+router.put("/admin/site/home", requireAuth, requireRole(["admin"]), validateRequest(HomeSettingsSchema), updateHomeSettings);
 
 router.get("/courses", listCourses);
 router.get("/admin/courses", requireAuth, requireRole(["admin"]), listAdminCourses);
