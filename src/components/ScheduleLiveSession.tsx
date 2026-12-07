@@ -111,7 +111,7 @@ export const ScheduleLiveSession: React.FC<ScheduleLiveSessionProps> = ({
             required
             value={sessionTitle}
             onChange={(e) => setSessionTitle(e.target.value)}
-            placeholder="e.g. Q&A and Exam Review with Sarah Sterling"
+            placeholder="e.g. Q&A and exam review"
             className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
           />
         </div>

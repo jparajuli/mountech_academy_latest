@@ -54,20 +54,7 @@ export const InteractiveLiveClassroom: React.FC<InteractiveLiveClassroomProps> =
   const [joinedAttendeesCount, setJoinedAttendeesCount] = useState<number>(3);
 
   // Downloadable Lecture Study Summary States
-  const [pinnedQAs, setPinnedQAs] = useState<{ id: number; question: string; answer: string; author: string }[]>([
-    {
-      id: 1,
-      question: "What does JAX compiles numerical grids mean?",
-      answer: "JAX compiles standard Python + NumPy code into highly optimized XLA machine code that can target GPUs and TPUs for rapid parallel processing.",
-      author: "Dr. Evelyn Carter"
-    },
-    {
-      id: 2,
-      question: "Is pyodide actually running Python locally?",
-      answer: "Yes! Pyodide loads the fully operational Python interpreter inside WebAssembly, ensuring assertions and evaluations happen directly inside your secure browser sandbox.",
-      author: "System"
-    }
-  ]);
+  const [pinnedQAs, setPinnedQAs] = useState<{ id: number; question: string; answer: string; author: string }[]>([]);
 
   const [sharedSnippets, setSharedSnippets] = useState<{ id: number; title: string; code: string; language: string; description: string }[]>([
     {
@@ -262,18 +249,6 @@ export const InteractiveLiveClassroom: React.FC<InteractiveLiveClassroomProps> =
           userRole: user?.role || 'student'
         }
       }));
-
-      // Send initial welcome chat messages simulated locally on first boot
-      setChatMessages([
-        {
-          id: 1,
-          userEmail: 'instructor@mountech.academy',
-          userName: 'Dr. Evelyn Carter',
-          userRole: 'instructor',
-          body: `Welcome Scholar ${user?.name || ''} to the interactive session: "${session.title}". Active syllabus streams and hot push channels are open.`,
-          timestamp: new Date(Date.now() - 30 * 1000).toISOString()
-        }
-      ]);
     };
 
     ws.onmessage = (event) => {
@@ -321,7 +296,6 @@ export const InteractiveLiveClassroom: React.FC<InteractiveLiveClassroomProps> =
             if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
             // Increase visual attendees to feel active
-            setJoinedAttendeesCount(prev => Math.min(24, prev + Math.floor(Math.random() * 3) + 1));
             break;
           }
 
@@ -600,7 +574,7 @@ export const InteractiveLiveClassroom: React.FC<InteractiveLiveClassroomProps> =
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-900 text-xs">
             <Users className="w-4 h-4 text-indigo-400" />
-            <span className="text-slate-200 font-mono font-bold">{joinedAttendeesCount} Students joined</span>
+            
           </div>
 
           <div className="flex items-center gap-1.5 bg-slate-950/85 px-3 py-1.5 rounded-lg border border-slate-900 text-xs text-gray-400">

@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "server-build/**",
+      "includeFiles": "{server-build/**,src/assets/images/mountech_solution_logo.png}",
       "maxDuration": 60
     }
   },

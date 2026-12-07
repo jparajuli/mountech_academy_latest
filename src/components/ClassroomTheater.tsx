@@ -141,20 +141,7 @@ export const ClassroomTheater: React.FC<ClassroomTheaterProps> = ({ session, use
   const [joinedAttendeesCount, setJoinedAttendeesCount] = useState<number>(5);
 
   // Lecture Study Summary compilation states
-  const [pinnedQAs, setPinnedQAs] = useState<PinnedQA[]>([
-    {
-      id: 1,
-      question: "What does JAX compiles numerical grids mean?",
-      answer: "JAX compiles standard Python + NumPy code into highly optimized XLA machine code that can target GPUs and TPUs for rapid parallel processing.",
-      author: "Dr. Evelyn Carter"
-    },
-    {
-      id: 2,
-      question: "Is pyodide actually running Python locally?",
-      answer: "Yes! Pyodide loads the fully operational Python interpreter inside WebAssembly, ensuring assertions and evaluations happen directly inside your secure browser sandbox.",
-      author: "System"
-    }
-  ]);
+  const [pinnedQAs, setPinnedQAs] = useState<PinnedQA[]>([]);
 
   const [sharedSnippets, setSharedSnippets] = useState<SharedSnippet[]>([
     {
@@ -292,18 +279,6 @@ export const ClassroomTheater: React.FC<ClassroomTheaterProps> = ({ session, use
           userRole: user?.role || 'student'
         }
       }));
-
-      // Set initial greeting
-      setChatMessages([
-        {
-          id: 1,
-          userEmail: 'instructor@mountech.academy',
-          userName: 'Dr. Evelyn Carter',
-          userRole: 'instructor',
-          body: `Welcome ${user?.name || ''} to our masterclass lecture: "${session.title}". Real-time interaction, telemetry feedback, and sandbox compilation are live.`,
-          timestamp: new Date(Date.now() - 30 * 1000).toISOString()
-        }
-      ]);
     };
 
     ws.onmessage = (event) => {
@@ -352,7 +327,6 @@ export const ClassroomTheater: React.FC<ClassroomTheaterProps> = ({ session, use
             if (navigator.vibrate) {
               navigator.vibrate([100, 50, 100]);
             }
-            setJoinedAttendeesCount(prev => Math.min(32, prev + Math.floor(Math.random() * 3) + 1));
             break;
           }
 
@@ -576,7 +550,6 @@ export const ClassroomTheater: React.FC<ClassroomTheaterProps> = ({ session, use
   const handleDownloadMarkdownDigest = () => {
     let md = `# Mountech Academy Lecture Summary Digest\n\n`;
     md += `## Course Session: ${session.title}\n`;
-    md += `Instructor: Dr. Evelyn Carter\n`;
     md += `Student: ${user.name} (${user.email})\n`;
     md += `Exported: ${new Date().toLocaleString()}\n\n`;
     md += `--- \n\n`;

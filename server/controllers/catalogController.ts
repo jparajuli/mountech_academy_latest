@@ -19,9 +19,7 @@ export function getSyllabus(req: Request, res: Response) {
     "(MOUNTECH ACADEMY LAB COMPANION) Tj\n" +
     "/F1 12 Tf\n" +
     "0 -35 Td\n" +
-    "(Official Master Course Syllabus & Sandbox Guidebook) Tj\n" +
-    "0 -20 Td\n" +
-    "(Academic Verification ID: MT-99228-SECURE) Tj\n" +
+    "(Course overview) Tj\n" +
     "0 -40 Td\n" +
     "(1. CHATGPT & GEMINI PROMPT ENGINEERING BLUEPRINT) Tj\n" +
     "0 -20 Td\n" +
@@ -37,7 +35,7 @@ export function getSyllabus(req: Request, res: Response) {
     "0 -50 Td\n" +
     "(Payment instructions are provided by Mountech Academy staff.     ) Tj\n" +
     "0 -20 Td\n" +
-    "(All rights reserved. Mountech Academy LLC.) Tj\n" +
+    "(Mountech Academy, MounTech Solution) Tj\n" +
     "ET\n" +
     "endstream\n" +
     "endobj\n" +
@@ -173,6 +171,7 @@ export function listAdminCourses(req: Request, res: Response) {
 
       return {
         id: r.id,
+        isSample: SAMPLE_IDS.has(r.id),
         title: r.title,
         type: r.type,
         difficulty: r.difficulty,
@@ -541,8 +540,8 @@ export function createCourse(req: Request, res: Response) {
       ? instructor_ids.filter((x): x is string | number => x !== null && x !== undefined && x !== "")
       : [];
 
-    let finalInstructorName = (instructorName || user?.name || "Academic Facilitator").trim();
-    let finalInstructorTitle = (instructorTitle || "Mountech Certification Board Member").trim();
+    let finalInstructorName = (instructorName || "").trim();
+    let finalInstructorTitle = (instructorTitle || "").trim();
 
     if (resolvedInstructorIds.length > 0) {
       const primaryProfile = db.prepare("SELECT full_name, academic_title FROM instructor_profiles WHERE id = ?").get(Number(resolvedInstructorIds[0])) as any;
@@ -564,9 +563,9 @@ export function createCourse(req: Request, res: Response) {
       instructorTitle: finalInstructorTitle,
       duration: duration || "2 hours",
       lessonCount: lessonCount || "5 lessons",
-      rating: 4.8,
-      enrolledCount: "10+ students",
-      partnerName: partnerName ? partnerName.trim() : "Mountech Academy",
+      rating: 0,
+      enrolledCount: "",
+      partnerName: partnerName ? partnerName.trim() : null,
       skillsAcquired: Array.isArray(skillsAcquired) ? skillsAcquired : [],
       requirements: Array.isArray(requirements) ? requirements : [],
       syllabus: Array.isArray(syllabus) ? syllabus : [],
