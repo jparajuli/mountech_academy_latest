@@ -20,22 +20,22 @@ const settings = (over: object = {}) => ({
 });
 
 beforeAll(async () => {
-  courseId = (db.prepare('SELECT id FROM courses LIMIT 1').get() as any).id;
+  courseId = (db.prepare("SELECT id FROM courses WHERE id = 'chatgpt-prompt-engineering'").get() as any).id;
   await request(app).get('/api/auth/me').set(admin());
   await request(app).post('/api/auth/register').send({ email: 'home-student@example.com', name: 'Home Student', password: 'secret123' });
 });
 
 describe('home page settings', () => {
-  it('can be read by anyone, with no banner or featured courses to start', async () => {
+  it('can be read by anyone, with no banner and three real courses featured to start', async () => {
     const start = await read();
     expect(start.banner.enabled).toBe(false);
-    expect(start.featuredCourseIds).toEqual([]);
+    expect(start.featuredCourseIds).toHaveLength(3);
   });
 
   it('cannot be changed by visitors or students', async () => {
     expect((await save(settings(), {})).status).toBe(401);
     expect((await save(settings(), student())).status).toBe(403);
-    expect((await read()).featuredCourseIds).toEqual([]);
+    expect((await read()).featuredCourseIds).toHaveLength(3);
   });
 
   it('are saved by an admin, recording who did it', async () => {
@@ -57,7 +57,7 @@ describe('home page settings', () => {
 
 describe('public course list', () => {
   it('shows no staff email addresses and marks the built-in samples', async () => {
-    db.prepare('UPDATE courses SET syllabus_last_updated_by = ? WHERE id = ?').run('staff@mountech.academy', courseId);
+    db.prepare('UPDATE courses SET syllabus_last_updated_by = ?, is_locked = 0 WHERE id = ?').run('staff@mountech.academy', courseId);
     const res = await request(app).get('/api/courses');
     expect(JSON.stringify(res.body)).not.toContain('staff@mountech.academy');
     expect(res.body.courses.find((c: any) => c.id === courseId).isSample).toBe(true);

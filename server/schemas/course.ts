@@ -44,8 +44,8 @@ export const SyllabusItemSchema = z.object({
 
 export const AdminCourseSchema = z.object({
   title: z.string().trim().min(1, { message: "Course title is required." }),
-  type: z.enum(['Short Course', 'Course', 'Professional Certificate']).default('Short Course'),
-  difficulty: z.enum(['Beginner', 'Intermediate', 'Advanced']).default('Beginner'),
+  type: z.enum(['Short Course', 'Course', 'Professional Certificate', 'Masterclass', 'Professional Programme']).default('Short Course'),
+  difficulty: z.enum(['', 'Beginner', 'Intermediate', 'Advanced']).default('Beginner'),
   topic: z.string().trim().min(1, { message: "Topic is required." }),
   description: z.string().trim().min(1, { message: "Description is required." }),
   fullDescription: z.string().trim().min(1, { message: "Full description is required." }),
@@ -61,6 +61,7 @@ export const AdminCourseSchema = z.object({
   thumbnailIconCode: z.string().trim().default("default"),
   isPaid: z.boolean().default(false),
   price: z.number().default(0),
+  priceLabel: z.string().trim().max(60).optional(),
   instructor_ids: z.array(z.union([z.string(), z.number()])).max(3).optional().nullable(),
 });
 

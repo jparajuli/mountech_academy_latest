@@ -1,24 +1,14 @@
 // What the public home page shows. Anyone can read it; only admins change it.
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import { HOME_DEFAULTS } from "../db/importCatalog.js";
 import type { HomeSettings } from "../../src/types";
 
 const KEY = "home";
 
-// Starting point until an admin saves their own choice
-const DEFAULTS: HomeSettings = {
-  banner: { enabled: false, text: "", link: "" },
-  featuredCourseIds: [],
-  paths: {
-    newToAi: ["ai-python-for-beginners", "chatgpt-prompt-engineering"],
-    developer: ["building-systems-chatgpt-api", "practical-rag-vector-databases", "ai-agentic-design-patterns"],
-    dataMl: ["deep-learning-specialization", "generative-ai-with-llms", "build-train-llm-jax"],
-  },
-};
-
 function read(): HomeSettings {
   const row = db.prepare("SELECT value FROM site_settings WHERE key = ?").get(KEY) as { value: string } | undefined;
-  return row ? JSON.parse(row.value) : DEFAULTS;
+  return row ? JSON.parse(row.value) : HOME_DEFAULTS;
 }
 
 export function getHomeSettings(_req: Request, res: Response) {

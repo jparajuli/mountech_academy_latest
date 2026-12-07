@@ -14,6 +14,8 @@ export const button = {
 const NAV = [
   { href: '/courses', label: 'Courses' },
   { href: '/#learning-paths', label: 'Learning paths' },
+  { href: '/ai-in-school', label: 'AI in School' },
+  { href: '/ai-training', label: 'AI Training' },
   { href: '/#community', label: 'Community' },
   { href: '/#about', label: 'About' },
 ];
@@ -56,16 +58,16 @@ export default function PublicLayout({ user, title, children }: { user: User | n
             <img src={solutionLogo} alt="MounTech Solution" className="h-10 w-auto" />
             <span className="border-l border-slate-200 pl-3 text-lg font-extrabold tracking-tight">Academy</span>
           </Link>
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-700">
+          <nav aria-label="Main" className="hidden xl:flex items-center gap-5 text-sm font-semibold text-slate-700">
             {NAV.map((n) => <Link key={n.href} href={n.href} onClick={() => document.getElementById(n.href.split('#')[1])?.scrollIntoView()} className="hover:text-[#163d63] hover:underline">{n.label}</Link>)}
           </nav>
-          <div className="hidden lg:flex items-center gap-2"><Account user={user} /></div>
-          <button type="button" className="lg:hidden rounded-lg border border-slate-300 p-2" aria-expanded={open} aria-controls="mobile-menu" aria-label="Menu" onClick={() => setOpen(!open)}>
+          <div className="hidden xl:flex items-center gap-2"><Account user={user} /></div>
+          <button type="button" className="xl:hidden rounded-lg border border-slate-300 p-2" aria-expanded={open} aria-controls="mobile-menu" aria-label="Menu" onClick={() => setOpen(!open)}>
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
         {open && (
-          <div id="mobile-menu" className="lg:hidden border-t border-slate-200 px-4 py-4 space-y-4">
+          <div id="mobile-menu" className="xl:hidden border-t border-slate-200 px-4 py-4 space-y-4">
             <nav aria-label="Main" className="flex flex-col gap-3 text-base font-semibold text-slate-700">
               {NAV.map((n) => <Link key={n.href} href={n.href} onClick={() => setOpen(false)}>{n.label}</Link>)}
             </nav>
@@ -84,6 +86,8 @@ export default function PublicLayout({ user, title, children }: { user: User | n
           </div>
           <ul className="space-y-2 text-sm">
             <li><Link href="/courses" className="hover:underline">Courses</Link></li>
+            <li><Link href="/ai-in-school" className="hover:underline">AI in School</Link></li>
+            <li><Link href="/ai-training" className="hover:underline">AI Training</Link></li>
             <li><Link href="/#community" className="hover:underline">Community</Link></li>
             <li><a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline break-all">{CONTACT_EMAIL}</a></li>
           </ul>

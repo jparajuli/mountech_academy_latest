@@ -8,7 +8,6 @@ export {
   submitRating,
 } from "./enrollmentController.js";
 export {
-  getSyllabus,
   listCourses,
   listAdminCourses,
   updateSharedSyllabus,

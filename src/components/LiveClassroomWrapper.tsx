@@ -122,22 +122,18 @@ export const LiveClassroomWrapper: React.FC<LiveClassroomWrapperProps> = ({
           id="student-waiting-lobby"
           className="flex flex-col items-center justify-center p-12 bg-[#090f1d] border border-gray-800 rounded-xl text-center shadow-xl min-h-[400px]"
         >
-          <div className="w-16 h-16 rounded-full bg-[#0070f3]/10 border border-[#0070f3]/25 flex items-center justify-center mb-5 animate-bounce">
+          <div className="w-16 h-16 rounded-full bg-[#0070f3]/10 border border-[#0070f3]/25 flex items-center justify-center mb-5">
             <Video className="w-8 h-8 text-[#38bdf8] animate-pulse" />
           </div>
           <span className="font-mono text-[10px] text-indigo-400 font-extrabold uppercase tracking-widest block mb-1">
-            Lecture Broadcast Pending
+            Live class
           </span>
           <h3 className="text-lg font-bold text-white mb-2">
-            Waiting for Instructor
+            No live class right now
           </h3>
           <p className="text-xs text-gray-400 max-w-md leading-relaxed mb-6">
-            The lecture stream is currently undergoing pre-flight configurations. Please stay in this classroom lobby; the slides and video feeds will launch automatically once initialized.
+            The instructor has not started a live class. Recorded material is under On-demand archive.
           </p>
-          <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-900 text-[11px] text-gray-500 font-mono">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-            <span>Polling Secure Gateway Connection...</span>
-          </div>
         </div>
       );
     }

@@ -26,12 +26,7 @@ export async function getLessonDocumentPreSignedUrl(req: Request, res: Response)
     }
 
     if (!lesson.document_key) {
-      // No document uploaded yet, return fallback
-      return res.json({
-        url: "/api/download/syllabus",
-        isSimulated: true,
-        message: "No custom document uploaded for this lesson. Showing the course syllabus as a fallback."
-      });
+      return res.status(404).json({ error: "No document has been uploaded for this lesson." });
     }
 
     // Check if Cloudflare R2 is configured
@@ -52,13 +47,8 @@ export async function getLessonDocumentPreSignedUrl(req: Request, res: Response)
         isSimulated: false,
       });
     } catch (r2Error: any) {
-      console.warn("[R2 PRESIGN FALLBACK] R2 client is not configured or failed:", r2Error.message);
-      // Return a simulated URL with the fallback to maintain standard functionality
-      return res.json({
-        url: `/api/download/syllabus?lesson=${lessonId}&key=${encodeURIComponent(lesson.document_key)}`,
-        isSimulated: true,
-        message: "Using simulated document delivery (credentials are empty or misconfigured). Showing syllabus preview."
-      });
+      console.warn("[R2 PRESIGN] R2 client is not configured or failed:", r2Error.message);
+      return res.status(503).json({ error: "Documents cannot be opened yet: file storage is not set up." });
     }
   } catch (err: any) {
     console.error("[GET LESSON DOCUMENT ERR]", err);
@@ -217,12 +207,7 @@ export async function getLessonVideoToken(req: Request, res: Response) {
     const privateKeyB64 = process.env.MUX_PLAYBACK_SIGNING_PRIVATE_KEY;
 
     if (!signingKeyId || !privateKeyB64) {
-      // Simulate/Fallback HLS URL (e.g. standard mock playback token)
-      return res.json({
-        playbackToken: "mock-playback-token",
-        videoUrl: "https://stream.mux.com/v69ElvO9S00hF4g36427v01W7702g7G776.m3u8", // Real working Mux preview stream for demo!
-        isSimulated: true,
-      });
+      return res.status(503).json({ error: "Videos cannot be played yet: video hosting is not set up." });
     }
 
     try {
@@ -247,12 +232,7 @@ export async function getLessonVideoToken(req: Request, res: Response) {
       });
     } catch (signError: any) {
       console.error("[MUX VIDEO TOKEN SIGN ERR]", signError);
-      return res.json({
-        playbackToken: "mock-playback-token",
-        videoUrl: "https://stream.mux.com/v69ElvO9S00hF4g36427v01W7702g7G776.m3u8",
-        isSimulated: true,
-        message: "Failed to sign Mux Playback token. Using default video stream.",
-      });
+      return res.status(503).json({ error: "This video cannot be played right now." });
     }
   } catch (err: any) {
     console.error("[GET LESSON VIDEO TOKEN ERR]", err);

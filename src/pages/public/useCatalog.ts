@@ -10,7 +10,7 @@ export function useCatalog() {
 
   useEffect(() => {
     fetchCoursesList()
-      .then((res) => setCourses(res.courses || []))
+      .then((res) => setCourses((res.courses || []).filter((c) => !c.isLocked)))
       .catch(() => setError('Courses could not be loaded. Please try again.'))
       .finally(() => setLoading(false));
   }, []);

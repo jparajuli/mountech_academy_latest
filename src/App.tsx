@@ -5,6 +5,7 @@ import Home from './pages/public/Home';
 import Catalog from './pages/public/Catalog';
 import CoursePage from './pages/public/CoursePage';
 import Legal from './pages/public/Legal';
+import { SchoolPage, TrainingPage } from './pages/public/Programme';
 import InstructorRoute from './components/InstructorRoute';
 import { navigate, rememberReturnTo, safeNext, takeReturnTo, usePath } from './utils/router';
 import { getProfile, getEnrollments, enrollInCourse, completeCourse, clearToken, getToken, fetchCoursesList, fetchAdminCoursesList } from './api';
@@ -230,6 +231,8 @@ export default function App() {
   const screen = () => {
     if (path === '/') return <Home user={user} />;
     if (/^\/courses\/?$/.test(path)) return <Catalog user={user} />;
+    if (path === '/ai-in-school') return <SchoolPage user={user} />;
+    if (path === '/ai-training') return <TrainingPage user={user} />;
     if (path === '/privacy') return <Legal user={user} name="Privacy" />;
     if (path === '/terms') return <Legal user={user} name="Terms" />;
     if (courseId && !user) return <CoursePage courseId={courseId} />;

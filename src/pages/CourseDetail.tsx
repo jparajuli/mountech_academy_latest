@@ -17,6 +17,7 @@ import { fetchProgress, saveProgress } from '../api';
 import Announcements from './dashboard/Announcements';
 import InstructorCard from '../components/InstructorCard';
 import { StudentExamTaker } from '../components/StudentExamTaker';
+import { feeLabel } from '../utils/fee';
 import { PythonSandbox } from '../components/PythonSandbox';
 import { ClassroomTheater } from '../components/ClassroomTheater';
 import { VideoEmbed } from '../components/VideoEmbed';
@@ -27,7 +28,7 @@ import SecureDocumentViewer from '../components/SecureDocumentViewer';
 import { getLessonDocumentUrl, getLessonVideoToken, uploadLessonMedia, requestPresignedUrls, finalizeLessonMedia } from '../api';
 // @ts-ignore
 import { LiveSessionButton } from '../components/LiveSessionButton';
-import { courseSlidesMap, genericSlides } from '../data/courseSlides';
+import { courseSlidesMap } from '../data/courseSlides';
 import { parseMarkdownToSlides } from '../utils/slides';
 import brandLogo from '../assets/images/mountech_logo_1781293059155.jpg';
 
@@ -235,15 +236,10 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     setVideoTokenError(null);
     setSignedVideoToken(null);
     setVideoPlaybackId(null);
-    setFallbackVideoUrl(null);
     try {
       const res = await getLessonVideoToken(lessonId);
-      if (res.isSimulated) {
-        setFallbackVideoUrl(res.videoUrl || null);
-      } else {
-        setSignedVideoToken(res.playbackToken);
-        setVideoPlaybackId(res.playbackId || null);
-      }
+      setSignedVideoToken(res.playbackToken);
+      setVideoPlaybackId(res.playbackId || null);
     } catch (err: any) {
       console.error("Failed to load lesson video credentials:", err);
       setVideoTokenError(err.message || "Failed to retrieve secure lecture credentials.");
@@ -417,7 +413,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const [videoTokenError, setVideoTokenError] = useState<string | null>(null);
   const [signedVideoToken, setSignedVideoToken] = useState<string | null>(null);
   const [videoPlaybackId, setVideoPlaybackId] = useState<string | null>(null);
-  const [fallbackVideoUrl, setFallbackVideoUrl] = useState<string | null>(null);
 
   // Lesson progress tracking state (persisted per course & scholar)
   const [completedLessons, setCompletedLessons] = useState<number[]>(() => {
@@ -511,6 +506,9 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   };
 
   const examQuestions = EXAM_DATABASE[course.id] || [];
+  const hasAssessment = dbStudentExams.length > 0 || examQuestions.length > 0;
+  // No lesson material yet: students have no classroom to enter
+  const learnerWaiting = !course.hasContent && !course.isSample && user?.role === 'student';
   const completionPercentage = course.syllabus.length > 0 
     ? Math.round((completedLessons.length / course.syllabus.length) * 100) 
     : 0;
@@ -631,31 +629,10 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   // Nepalese Gateways States
   const [bankInfo, setBankInfo] = useState<any>(null);
 
-  // Terminal state for sandbox play
-  const [terminalOutput, setTerminalOutput] = useState<string[]>([
-    '[System Info] Live Jypiter environment listening...',
-    '>>> Ready to evaluate prompt arrays.'
-  ]);
-  const [runLoading, setRunLoading] = useState(false);
-
-  // Interactive Online Q&A Desk State
-  const [lectureQuestions, setLectureQuestions] = useState<Array<{ id: number; sender: string; text: string; answer?: string; isApproved?: boolean }>>([]);
-  const [myQuestion, setMyQuestion] = useState('');
-  const [qaSubmitting, setQaSubmitting] = useState(false);
-
   // Downloadable Lecture Study Summary States
-  const [lectureSideTab, setLectureSideTab] = useState<'chat' | 'summary'>('chat');
   const [pinnedQAs, setPinnedQAs] = useState<{ id: number; question: string; answer: string; author: string }[]>([]);
 
-  const [sharedSnippets, setSharedSnippets] = useState<{ id: number; title: string; code: string; language: string; description: string }[]>([
-    {
-      id: 1,
-      title: "JAX Simple Analytical Gradient",
-      code: `import jax.numpy as jnp\nfrom jax import grad\n\ndef f(x):\n    return jnp.sin(x) / x\n\ngrad_f = grad(f)\nprint("Gradient at x=1.0:", grad_f(1.0))`,
-      language: "python",
-      description: "Mathematical representation of a target derivative in standard python format, reviewed by JAX compiles."
-    }
-  ]);
+  const [sharedSnippets, setSharedSnippets] = useState<{ id: number; title: string; code: string; language: string; description: string }[]>([]);
 
   const [summaryNotice, setSummaryNotice] = useState<string | null>(null);
   
@@ -664,29 +641,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const [newAnswer, setNewAnswer] = useState<string>('');
   const [showAddQAForm, setShowAddQAForm] = useState<boolean>(false);
 
-  // Handlers for pinned study notes
-  const handlePinLectureQuestion = (q: { id: number; sender: string; text: string; answer?: string }) => {
-    if (pinnedQAs.some(p => p.question === q.text)) {
-      setSummaryNotice("This question has already been pinned to your Lecture Summary!");
-      setTimeout(() => setSummaryNotice(null), 3500);
-      return;
-    }
-    
-    setPinnedQAs(prev => [
-      ...prev,
-      {
-        id: Date.now(),
-        question: q.text,
-        answer: q.answer || "Discussed and verified live during group discussion.",
-        author: q.sender
-      }
-    ]);
-    
-    setSummaryNotice("Question pinned to Lecture Study Summary!");
-    setTimeout(() => setSummaryNotice(null), 3500);
-    setLectureSideTab('summary');
-  };
-
+  // Handlers for study notes
   const handleAddNewQA = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newQuestion.trim()) return;
@@ -696,7 +651,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
       {
         id: Date.now(),
         question: newQuestion.trim(),
-        answer: newAnswer.trim() || "Discussed in depth during lecture.",
+        answer: newAnswer.trim(),
         author: user?.name || "Self Notes"
       }
     ]);
@@ -738,7 +693,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
 
   const handleDownloadSummary = () => {
     const timestampStr = new Date().toLocaleString();
-    let md = `# Live Lecture Study Summary: ${course.title}\n\n`;
+    let md = `# Study notes: ${course.title}\n\n`;
     md += `| Metadata Field | Value |\n`;
     md += `| --- | --- |\n`;
     md += `| **Session Topic** | ${course.title} |\n`;
@@ -1373,7 +1328,10 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   };
 
   // Fetch contextual slides for the current course (custom slide deck takes precedence)
-  const slides = customCourseSlides[course.id] || courseSlidesMap[course.id] || genericSlides;
+  const slides: { t: string; d: string; code: string; lang?: string }[] =
+    customCourseSlides[course.id] ||
+    courseSlidesMap[course.id] ||
+    course.syllabus.map((m) => ({ t: m.title, d: m.description, code: '' }));
 
   // Paid courses: record a pending registration; an admin approves it.
   const handlePaymentSubmit = (e: React.FormEvent) => {
@@ -1395,49 +1353,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     } else {
       onEnroll(course.id);
     }
-  };
-
-  const handleRunCommand = (lessonTitle: string) => {
-    setRunLoading(true);
-    setTerminalOutput((prev) => [...prev, `\n>>> Executing automated environment checks for: "${lessonTitle}"...`]);
-    
-    setTimeout(() => {
-      setRunLoading(false);
-      setTerminalOutput((prev) => [
-        ...prev,
-        `[SAMPLE OUTPUT] This is a demonstration. No model was called.`,
-        `[EXAMPLE] Hello, ${user.name}! Welcome to Mountech Academy Course "${course.title}".`,
-        `>>> Active sandbox sandbox-v2 is listening for custom prompts...`
-      ]);
-    }, 1000);
-  };
-
-  // Student submits question inside the online lecture chat queue
-  const handleQAFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!myQuestion.trim()) return;
-
-    setQaSubmitting(true);
-    const newIdx = lectureQuestions.length + 1;
-    const studentQ = {
-      id: newIdx,
-      sender: `${user.name} (You)`,
-      text: myQuestion.trim()
-    };
-
-    setLectureQuestions((prev) => [...prev, studentQ]);
-    const inputSaved = myQuestion;
-    setMyQuestion('');
-
-    // Simulate real-time instructor answering in the lecture stream
-    setTimeout(() => {
-      setQaSubmitting(false);
-      const generatedAnswer = "Sample reply: no instructor is connected to this practice chat.";
-
-      setLectureQuestions((prev) => 
-        prev.map((q) => q.id === newIdx ? { ...q, answer: generatedAnswer } : q)
-      );
-    }, 2000);
   };
 
   if (activeLiveRoomSession) {
@@ -1553,9 +1468,11 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               <span id="detail-topic-badge" className="text-[10px] font-mono tracking-wider text-emerald-600 border border-emerald-500/25 bg-emerald-50 px-2.5 py-0.5 rounded font-bold uppercase">
                 {course.topic}
               </span>
-              <span id="detail-diff-badge" className="text-[10px] font-mono tracking-wider text-slate-700 border border-slate-200 bg-slate-50 px-2.5 py-0.5 rounded font-bold uppercase">
-                {course.difficulty}
-              </span>
+              {course.difficulty && (
+                <span id="detail-diff-badge" className="text-[10px] font-mono tracking-wider text-slate-700 border border-slate-200 bg-slate-50 px-2.5 py-0.5 rounded font-bold uppercase">
+                  {course.difficulty}
+                </span>
+              )}
             </div>
 
             <h1 id="detail-course-title" className="text-3xl md:text-5xl font-sans font-extrabold text-[#111827] tracking-tight leading-tight">
@@ -1596,7 +1513,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               <div className="absolute inset-0 bg-black/5 flex flex-col items-center justify-center">
                 <Tv2 className="w-12 h-12 text-white/50 mb-1" />
                 <span className="text-white text-xs font-mono font-bold uppercase tracking-wider bg-black/35 px-2.5 py-0.5 rounded backdrop-blur-md">
-                  {course.isPaid ? 'PREMIUM ACCESS' : 'PUBLIC WORKSPACE'}
+                  {course.type}
                 </span>
               </div>
             </div>
@@ -1627,32 +1544,18 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   {isEnrolled ? "ENROLLMENT VERIFIED" : "ADMIN OVERRIDE ACTIVE"}
                 </span>
                 
-                {isEnrolled ? (
-                  syncStatus?.sheetsSynced ? (
-                    <span className="text-[9px] bg-emerald-100 text-emerald-950 border border-emerald-200 font-bold px-2 py-0.5 rounded-sm font-mono uppercase tracking-tight">
-                      Synced with Sheets Database 🟢
-                    </span>
-                  ) : (
-                    <span className="text-[9px] bg-amber-100 text-amber-950 border border-amber-200 font-bold px-2 py-0.5 rounded-sm font-mono uppercase tracking-tight">
-                      Local Cache Only
-                    </span>
-                  )
-                ) : (
-                  <span className="text-[9px] bg-rose-105 text-rose-955 border border-rose-200 font-bold px-2 py-0.5 rounded-sm font-mono uppercase tracking-tight">
-                    Administrative Bypass
-                  </span>
-                )}
               </div>
               <h2 className="text-lg md:text-xl font-extrabold text-[#111827] tracking-tight">
-                {isEnrolled ? `Welcome to active files scholar, ${user.name}! 📚` : `Administrative Course Viewer: ${course.title} 🔍`}
+                {isEnrolled ? `Welcome, ${user.name}` : `Administrative Course Viewer: ${course.title} 🔍`}
               </h2>
               <p className="text-xs text-gray-500 leading-relaxed">
                 {isEnrolled 
-                  ? `Your registered learning path is synced securely with email ${user.email}. Live broadcasts and container sandboxes are activated.`
+                  ? (learnerWaiting ? "You are registered. Cohort dates to be announced." : `You are enrolled as ${user.email}.`)
                   : "As an administrator of MountTech Academy, you have complete override clearance to view sandbox files, test syllabus chapters, and inspect premium files without enrolling."}
               </p>
             </div>
             
+            {!learnerWaiting && (
             <button
               id="detail-workspace-quicklaunch-btn"
               onClick={() => {
@@ -1666,6 +1569,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             >
               Enter Lecture Classroom
             </button>
+            )}
           </div>
         )}
 
@@ -1700,7 +1604,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    📡 Live Lecture Stream
+                    📡 Lecture
                   </button>
                   <button
                     onClick={() => setClassroomTab('sandbox')}
@@ -1852,28 +1756,24 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                             {loadingVideoToken ? (
                               <div className="w-full aspect-[16/9] flex flex-col items-center justify-center bg-slate-900 rounded-xl border border-slate-800">
                                 <RefreshCw className="w-7 h-7 text-indigo-500 animate-spin mb-3" />
-                                <p className="text-xs font-mono text-gray-400 animate-pulse">Establishing DRM keys and session verification...</p>
+                                <p className="text-xs font-mono text-gray-400 animate-pulse">Loading video…</p>
                               </div>
                             ) : videoTokenError ? (
                               <div className="w-full aspect-[16/9] flex flex-col items-center justify-center bg-slate-900 rounded-xl border border-rose-950/40 p-6 text-center">
                                 <AlertTriangle className="w-8 h-8 text-rose-500 mb-2" />
-                                <h5 className="text-xs font-bold text-red-400">Handshake Denied</h5>
+                                <h5 className="text-xs font-bold text-red-400">Video unavailable</h5>
                                 <p className="text-[10px] text-gray-500 mt-1 max-w-sm">{videoTokenError}</p>
                               </div>
-                            ) : signedVideoToken || fallbackVideoUrl ? (
+                            ) : signedVideoToken ? (
                               <div className="w-full aspect-[16/9] rounded-xl overflow-hidden border border-slate-800 bg-black shadow-lg relative group">
                                 <MuxPlayer
                                   playbackId={videoPlaybackId || undefined}
                                   tokens={signedVideoToken ? { playback: signedVideoToken } : undefined}
-                                  src={fallbackVideoUrl || undefined}
                                   streamType="on-demand"
                                   primaryColor="#6366f1"
                                   secondaryColor="#0b101d"
                                   className="w-full h-full"
                                 />
-                                <div className="absolute top-2 right-2 bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded text-[8px] font-mono text-indigo-400 font-bold uppercase tracking-wider pointer-events-none select-none">
-                                  🔐 SECURED STREAM
-                                </div>
                               </div>
                             ) : (
                               <div className="w-full aspect-[16/9] flex flex-col items-center justify-center bg-slate-900 rounded-xl border border-dashed border-slate-800 p-6 text-center">
@@ -1898,9 +1798,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         {(user?.role === 'instructor' || user?.role === 'admin') && activeLessonDb && (
                           <div className="p-5 bg-slate-950 border border-slate-850 rounded-xl space-y-3">
                             <div className="flex items-center justify-between">
-                              <span className="font-mono text-[9px] text-indigo-400 font-bold uppercase tracking-wider block">Enterprise Cloud Storage Hub ⚙️</span>
-                              <span className="text-[8px] text-indigo-500 font-mono font-bold">R2 & Mux Pipelines</span>
-                            </div>
+                              <span className="font-mono text-[9px] text-indigo-400 font-bold uppercase tracking-wider block">Lesson files</span>
+                                                          </div>
                             
                             <p className="text-[11px] text-gray-400 leading-normal">
                               Upload specific course notes (PDF) and recorded presentation video archives for this chapter.
@@ -1986,7 +1885,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       <div className="lg:col-span-5 space-y-4">
                         <div className="p-5 bg-slate-950 border border-slate-850 rounded-xl space-y-4">
                           <div className="space-y-0.5">
-                            <span className="font-mono text-[9px] text-indigo-400 font-bold uppercase tracking-wider block">Academic Materials Vault 🔐</span>
+                            <span className="font-mono text-[9px] text-indigo-400 font-bold uppercase tracking-wider block">Lesson materials</span>
                             <h3 className="text-sm font-bold text-slate-100">Chapter Supplemental Notes</h3>
                           </div>
 
@@ -1998,20 +1897,17 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                 </div>
                                 <div className="space-y-0.5 flex-1 min-w-0">
                                   <p className="text-xs font-bold text-slate-200 truncate">{activeLessonDb.document_key.split('/').pop()}</p>
-                                  <p className="text-[10px] text-gray-500">Cloudflare R2 Encrypted Document</p>
+                                  <p className="text-[10px] text-gray-500">PDF document</p>
                                 </div>
                               </div>
 
-                              <div className="p-2 bg-amber-500/5 border border-amber-500/10 rounded text-[9px] text-amber-500 leading-normal font-mono">
-                                ⚠️ PROTECTED MATERIAL: Renders in secure browser read-only reader box. Native downloads and printing operations are strictly blocked.
-                              </div>
 
                               <button
                                 type="button"
                                 onClick={() => handleFetchLessonDocument(activeLessonDb.id, activeLessonDb.title || "Lesson Notes")}
                                 className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs"
                               >
-                                <span>Open Secure Document Reader</span>
+                                <span>Open document</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -2025,16 +1921,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                             </div>
                           )}
 
-                          <div className="p-4 bg-slate-900/40 border border-slate-850 rounded-xl space-y-2">
-                            <span className="font-mono text-[9px] text-[#38bdf8] font-bold uppercase tracking-wider block">LEARNING PROGRESS DETECTED</span>
-                            <div className="flex items-center justify-between text-xs text-slate-300 font-mono">
-                              <span>Chapter Status:</span>
-                              <span className="text-emerald-400 font-bold uppercase">UNLOCKED / REVIEWED</span>
-                            </div>
-                            <div className="text-[10px] text-gray-500 leading-relaxed mt-1">
-                              Your academic progress tracker automatically marked this lesson completed when loaded in theater view. Proceed to active playground coding in the next tab!
-                            </div>
-                          </div>
                         </div>
 
                         {/* Standard Syllabus Whiteboard Deck Fallback list */}
@@ -2547,11 +2433,9 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         {/* Top Watermark bar */}
                         <div className="flex justify-between items-center text-[9px] font-mono text-gray-500 uppercase tracking-widest border-b border-gray-800 pb-2">
                           <span className="flex items-center gap-1">
-                            <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse inline-block" />
-                            Live Lecture Presentation Broadcast
+                            Lecture slides
                           </span>
                           <div className="flex items-center gap-3">
-                            <span>Mountech Lecture Node #00{activeSlide + 1}</span>
                             <button
                               type="button"
                               onClick={() => setIsLectureFullscreen(!isLectureFullscreen)}
@@ -2602,7 +2486,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                 initialCode={slides[activeSlide]?.code}
                               />
                             </div>
-                          ) : (
+                          ) : slides[activeSlide]?.code && (
                             <div className="bg-[#080d16] border border-gray-850 p-4 rounded font-mono text-[10px] md:text-xs text-emerald-400 overflow-x-auto shadow-inner select-all relative">
                               <span className="absolute top-2 right-2 text-[8px] text-gray-600 uppercase font-mono select-none">
                                 {slides[activeSlide]?.lang ? `${slides[activeSlide]?.lang.toUpperCase()} Code Segment` : "Whiteboard Code Segment"}
@@ -2611,40 +2495,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                             </div>
                           )}
 
-                          {/* Interactive Live Whiteboard SVG Node Map graph (Changes visually on Slide clicks!) */}
-                          <div className="border border-gray-800 bg-[#070c17]/40 rounded-md p-3 max-h-[110px] hidden md:flex items-center justify-between">
-                            <div className="space-y-0.5">
-                              <span className="text-[8px] font-mono text-gray-500 uppercase tracking-wider block">Live Synced Structural Diagram</span>
-                              <span className="text-[10px] text-gray-400 font-mono">
-                                {activeSlide === 0 ? 'W_matrix values mapped against Input Tensor arrays' : 
-                                 activeSlide === 1 ? 'Gradient Backpropagation derivatives tracking chain variables' : 
-                                                     'Self-Attention softmax scoring correlating Q-K-V word vectors'}
-                              </span>
-                            </div>
-                            <svg className="w-24 h-12 stroke-current text-blue-400/40" viewBox="0 0 100 50">
-                              {activeSlide === 0 ? (
-                                <g fill="none" strokeWidth="1.5">
-                                  <circle cx="20" cy="25" r="4" className="text-blue-500" />
-                                  <circle cx="50" cy="25" r="4" className="text-emerald-500" />
-                                  <circle cx="80" cy="25" r="4" className="text-indigo-500" />
-                                  <line x1="24" y1="25" x2="46" y2="25" strokeDasharray="2,2" />
-                                  <line x1="54" y1="25" x2="76" y2="25" />
-                                </g>
-                              ) : activeSlide === 1 ? (
-                                <g fill="none" strokeWidth="1">
-                                  <path d="M 10 10 L 40 40 L 90 20" />
-                                  <circle cx="40" cy="40" r="3" fill="#000" />
-                                  <line x1="40" y1="40" x2="40" y2="10" strokeDasharray="3,3" />
-                                </g>
-                              ) : (
-                                <g fill="none" strokeWidth="1.5">
-                                  <circle cx="50" cy="25" r="15" className="text-rose-500" strokeDasharray="5,2" />
-                                  <line x1="10" y1="10" x2="90" y2="40" />
-                                  <line x1="10" y1="40" x2="90" y2="10" />
-                                </g>
-                              )}
-                            </svg>
-                          </div>
                         </div>
                       </>
                     )}
@@ -2653,11 +2503,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   {/* Widescreen presentation player slide controllers */}
                   <div className="border-t border-gray-800 pt-3 flex items-center justify-between">
                     <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500 font-mono font-semibold">
-                      <div className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-blue-400" />
-                        <span>128 students active in lecture broadcast right now</span>
-                      </div>
-                      {user?.role === 'student' && isLiveSynced && (
+                      {user?.role === 'student' && isLiveSynced && socket?.connected && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 animate-pulse text-[9px]">
                           <Radio className="w-3 h-3 text-emerald-400" />
                           <span>Live: Syncing with Instructor</span>
@@ -2739,98 +2585,14 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     </div>
                   </div>
 
-                  {/* Synchronized supplementary notes widget */}
-                  <div className="p-4 bg-slate-900 border border-gray-800 rounded-lg space-y-1.5 text-xs">
-                    <span className="font-mono text-[9px] text-[#38bdf8] font-bold uppercase tracking-wider block">Lecturer Audio Summary Notes 🔊</span>
-                    <p className="text-gray-300 leading-relaxed italic">
-                      "Make sure you understand the difference between parameter updates in standard Adam optimizer versus memory saving parameters of LoRA. The attention scoring matrix we see here maps word correlations statically before weights projection."
-                    </p>
-                  </div>
                 </div>
 
-                {/* Live Chat / Lecture Q&A desk (4 columns) - Highly interactive! */}
+                {/* Study notes kept by the viewer (4 columns) */}
                 <div className="lg:col-span-4 bg-[#121929] border border-gray-800 rounded-lg p-4 flex flex-col justify-between min-h-[420px]">
                   <div className="flex-grow flex flex-col justify-between">
                     <div>
-                      {/* Side Tab Bar */}
-                      <div className="flex items-center justify-between border-b border-gray-850 pb-2 mb-3 gap-2">
-                        <div className="flex items-center gap-1.5 bg-slate-950 p-0.5 rounded-lg border border-gray-900">
-                          <button
-                            onClick={() => setLectureSideTab('chat')}
-                            className={`px-2.5 py-1 text-[9px] font-mono font-bold uppercase rounded transition-all cursor-pointer ${
-                              lectureSideTab === 'chat'
-                                ? 'bg-[#0070f3] text-white'
-                                : 'text-gray-400 hover:text-white'
-                            }`}
-                          >
-                            💬 Q&A Desk
-                          </button>
-                          <button
-                            onClick={() => setLectureSideTab('summary')}
-                            className={`px-2.5 py-1 text-[9px] font-mono font-bold uppercase rounded transition-all cursor-pointer flex items-center gap-1 ${
-                              lectureSideTab === 'summary'
-                                ? 'bg-[#0070f3] text-white'
-                                : 'text-gray-400 hover:text-white'
-                            }`}
-                          >
-                            📚 Study Summary
-                            {pinnedQAs.length > 0 && (
-                              <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
+                      <h4 className="border-b border-gray-800 pb-2 mb-3 text-xs font-bold text-slate-200">📚 Study notes</h4>
 
-                      {lectureSideTab === 'chat' ? (
-                        <>
-                          {/* List of questions */}
-                          <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1">
-                            {lectureQuestions.map((q) => (
-                              <div key={q.id} className="text-xs bg-slate-950 p-3 rounded border border-gray-850 space-y-2 group relative">
-                                <div className="flex justify-between items-center text-[9px]">
-                                  <span className="font-bold text-gray-300">{q.sender}</span>
-                                  <span className="text-gray-650 font-mono">Synced</span>
-                                </div>
-                                <p className="text-gray-250 font-medium leading-relaxed">{q.text}</p>
-                                
-                                {/* Instructor's response */}
-                                {q.answer ? (
-                                  <div className="mt-2 pt-2 border-t border-gray-900 text-blue-300 pl-2 border-l-2 border-blue-500 text-[11px] leading-relaxed">
-                                    {q.answer}
-                                  </div>
-                                ) : (
-                                  <div className="mt-2 pt-2 border-t border-gray-900 text-[10px] text-gray-500 font-mono italic flex items-center gap-1.5">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping" />
-                                    Waiting for instructor approval...
-                                  </div>
-                                )}
-
-                                {/* Pin option */}
-                                <div className="flex items-center justify-between pt-1 border-t border-gray-900/50 mt-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handlePinLectureQuestion(q)}
-                                    className="text-[9.5px] font-mono text-indigo-400 hover:text-indigo-300 hover:underline flex items-center gap-0.5 cursor-pointer"
-                                    title="Pin question to Study Summary"
-                                  >
-                                    <Pin className="w-2.5 h-2.5 rotate-45" />
-                                    <span>Pin to Summary Notes</span>
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                            
-                            {qaSubmitting && (
-                              <div className="text-[10px] text-gray-500 italic font-mono flex items-center gap-1 text-center py-1">
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-bounce" />
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-bounce delay-100" />
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-bounce delay-200" />
-                                <span>Instructor is typing response...</span>
-                              </div>
-                            )}
-                          </div>
-                        </>
-                      ) : (
                         /* LECTURE STUDY SUMMARY PANEL */
                         <div className="space-y-4 max-h-[350px] overflow-y-auto pr-1">
                           {summaryNotice && (
@@ -2864,7 +2626,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           <div className="space-y-2 border-t border-gray-800/80 pt-2.5">
                             <div className="flex items-center justify-between">
                               <span className="text-[9px] font-mono text-indigo-400 uppercase font-black flex items-center gap-1">
-                                <Pin className="w-2.5 h-2.5 text-indigo-400 rotate-45" /> Pinned Q&A ({pinnedQAs.length})
+                                <Pin className="w-2.5 h-2.5 text-indigo-400 rotate-45" /> My questions ({pinnedQAs.length})
                               </span>
                               <button
                                 onClick={() => setShowAddQAForm(!showAddQAForm)}
@@ -2917,7 +2679,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                             )}
 
                             {pinnedQAs.length === 0 ? (
-                              <p className="text-[9px] font-mono text-gray-550 italic p-1.5 bg-slate-950/40 border border-dashed border-slate-800 rounded">No pinned discussions yet. Click "Pin to Summary Notes" under any question in the Q&A Desk!</p>
+                              <p className="text-[9px] font-mono text-gray-550 italic p-1.5 bg-slate-950/40 border border-dashed border-slate-800 rounded">No notes yet. Add your own question and answer.</p>
                             ) : (
                               <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
                                 {pinnedQAs.map((item) => (
@@ -2938,7 +2700,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                       <span className="text-[9px] font-mono font-bold text-emerald-400 shrink-0">A:</span>
                                       <p className="text-[9.5px] text-slate-300 leading-normal font-mono">{item.answer}</p>
                                     </div>
-                                    <span className="text-[8px] font-mono text-gray-500 block">Speaker: {item.author}</span>
+                                    <span className="text-[8px] font-mono text-gray-500 block">By: {item.author}</span>
                                   </div>
                                 ))}
                               </div>
@@ -2948,11 +2710,11 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           {/* Code snippets block */}
                           <div className="space-y-2 border-t border-gray-800/80 pt-2.5">
                             <span className="text-[9px] font-mono text-indigo-400 uppercase font-black block">
-                              💻 Shared Code Scribes ({sharedSnippets.length})
+                              💻 Saved code ({sharedSnippets.length})
                             </span>
 
                             {sharedSnippets.length === 0 ? (
-                              <p className="text-[9px] font-mono text-gray-500 italic p-1.5 bg-slate-950/40 border border-dashed border-slate-800 rounded">No snippets shared. Hit "Save to Summary" inside the Code Playground tab!</p>
+                              <p className="text-[9px] font-mono text-gray-500 italic p-1.5 bg-slate-950/40 border border-dashed border-slate-800 rounded">No code saved. Hit "Save to Summary" inside the Code Playground tab!</p>
                             ) : (
                               <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
                                 {sharedSnippets.map((snippet) => (
@@ -2985,31 +2747,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                             )}
                           </div>
                         </div>
-                      )}
                     </div>
 
-                    {/* Question Submit Form (only show on chat tab) */}
-                    {lectureSideTab === 'chat' && (
-                      <form onSubmit={handleQAFormSubmit} className="pt-3 border-t border-gray-850 mt-4">
-                        <span className="text-[8px] font-mono text-gray-500 uppercase tracking-wider block mb-1.5">Submit question to active Queue</span>
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={myQuestion}
-                            onChange={(e) => setMyQuestion(e.target.value)}
-                            placeholder="Type query to lecturer..."
-                            className="flex-1 bg-slate-950 px-3 py-2 text-xs border border-gray-850 hover:border-gray-700 focus:border-[#38bdf8] focus:outline-none rounded text-white"
-                          />
-                          <button
-                            type="submit"
-                            className="p-2 bg-[#0070f3] hover:bg-[#0051b3] text-white rounded cursor-pointer transition-all flex items-center justify-center shrink-0"
-                            title="Send to lecture table"
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </form>
-                    )}
                   </div>
                 </div>
 
@@ -3037,56 +2776,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
           {/* Left Column: Syllabus & Requirements & Resources (8 columns) */}
           <div className="lg:col-span-8 space-y-10">
             
-            {/* RICH ACCESS TO LEARNING MATERIALS (ONLY IF ENROLLED) */}
-            {hasEnrolledAccess && (
-              <div id="enrolled-learning-resources-hub" className="bg-[#f9fafb] border border-blue-50/80 rounded-xl p-6 space-y-5">
-                <div className="flex items-center gap-2 border-b border-gray-200 pb-3">
-                  <Video className="w-5 h-5 text-[#0070f3]" />
-                  <h3 className="text-lg font-bold text-[#111827] tracking-tight">
-                    Syllabus Materials & Resources Hub
-                  </h3>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Item 1 */}
-                  <a 
-                    href="#sandbox-classroom-panel"
-                    onClick={() => {
-                      setClassroomMode(true);
-                      setClassroomTab('lecture');
-                    }}
-                    className="p-4 bg-white border border-gray-200 hover:border-[#0070f3] rounded-lg transition-all flex flex-col justify-between group h-32 text-left shrink-0 cursor-pointer"
-                  >
-                    <div className="flex justify-between items-start">
-                      <Video className="w-6 h-6 text-[#0070f3] bg-[#0070f3]/5 p-1 rounded animate-pulse" />
-                      <span className="text-[9px] font-mono bg-[#0070f3]/10 text-[#0070f3] px-1.5 py-0.5 rounded font-bold uppercase">LIVE NOW</span>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#111827] line-clamp-1 group-hover:text-[#0070f3]">Live Interactive Lectures</h4>
-                      <p className="text-[10px] text-gray-450 mt-1">HD whiteboard projections and instructor chat sessions</p>
-                    </div>
-                  </a>
-
-
-                  {/* Item 3 */}
-                  <a 
-                    href="/api/download/syllabus"
-                    download="mountech_lab_companion.pdf"
-                    className="p-4 bg-white border border-gray-200 hover:border-[#0070f3] rounded-lg transition-all flex flex-col justify-between group h-32 text-left shrink-0"
-                  >
-                    <div className="flex justify-between items-start">
-                      <FileText className="w-6 h-6 text-emerald-600 bg-emerald-50 p-1 rounded" />
-                      <span className="text-[9px] font-mono bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase">DOCS</span>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#111827] line-clamp-1 group-hover:text-[#0070f3]">PDF Course Companion</h4>
-                      <p className="text-[10px] text-gray-455 mt-1 animate-none">Syllabus summaries, mathematics, and code cheat sheets</p>
-                    </div>
-                  </a>
-                </div>
-              </div>
-            )}
-
             {/* Phase 3 Student UI: Live Sessions card */}
             {hasEnrolledAccess && (
               <div id="enrolled-live-sessions-hub" className="bg-white border border-[#e5e7eb] rounded-2xl shadow-sm p-6 space-y-5 animate-fade-in animate-duration-150">
@@ -3221,7 +2910,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 {isEnrolled && (
                   <div className="bg-slate-50 border border-gray-200 rounded-xl p-5 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-4" id="syllabus-progress-tracker-bar">
                     <div className="space-y-1">
-                      <span className="text-[10px] font-mono tracking-wider font-bold text-[#0070f3] uppercase">COURSE PROGRESS DETECTOR</span>
+                      <span className="text-[10px] font-mono tracking-wider font-bold text-[#0070f3] uppercase">Course progress</span>
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-black text-slate-900">{completionPercentage}% Completed</span>
                         <span className="text-xs text-gray-500">({completedLessons.length} of {course.syllabus.length} lessons reviewed)</span>
@@ -3295,6 +2984,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                 </>
                               ) : (
                                 <>
+                                  {!learnerWaiting && (
                                   <button
                                     id={`chapter-interactive-trigger-${index}`}
                                     onClick={() => {
@@ -3302,7 +2992,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                       setClassroomTab('lecture');
                                       setActiveLessonIndex(index);
                                       markLessonCompleted(index);
-                                      setTerminalOutput([`Successfully loaded classroom context for lesson: "${slice.title}"`]);
                                       setTimeout(() => {
                                         const panel = document.getElementById('sandbox-classroom-panel');
                                         if (panel) {
@@ -3315,8 +3004,9 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                     className="text-xs px-3 py-1.5 bg-[#111827] text-white hover:bg-[#0070f3] transition-all rounded-lg font-semibold flex items-center justify-center gap-1 cursor-pointer shadow-3xs"
                                   >
                                     <Play className="w-3 h-3 fill-current animate-pulse" />
-                                    <span>Launch Sandbox</span>
+                                    <span>Open lesson</span>
                                   </button>
+                                  )}
 
                                   <button
                                     type="button"
@@ -3343,7 +3033,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             </div>
 
             {/* GRADUATION EXAM SECTION */}
-            {hasEnrolledAccess && (
+            {hasEnrolledAccess && hasAssessment && (
               <div id="graduation-exam-panel" className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 shadow-sm space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-5">
                   <div className="flex items-center gap-3">
@@ -3355,7 +3045,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         Course Assessment Portal
                       </h3>
                       <p className="text-xs text-gray-500">
-                        Secure course evaluations, randomized question banks, and server-side grading.
+                        Assessments set for this course.
                       </p>
                     </div>
                   </div>
@@ -3759,11 +3449,12 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             )}
 
             {/* Student Requirements Box */}
+            {course.requirements.length > 0 && (
             <div id="requirements-section-box" className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 shadow-3xs">
               <div className="flex items-center gap-2 mb-5">
                 <AlertCircle className="w-5 h-5 text-gray-805" />
                 <h2 className="text-lg md:text-xl font-bold text-[#111827] tracking-tight">
-                  Pre-requisites & Target Audience
+                  Requirements
                 </h2>
               </div>
               
@@ -3776,6 +3467,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 ))}
               </ul>
             </div>
+            )}
 
             {/* Meet the Instructor Box */}
             {(course.instructors?.length || course.instructorName) ? (
@@ -3852,7 +3544,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       Scholar Reviews & Ratings
                     </h3>
                     <p className="text-xs text-gray-500">
-                      Authentic peer feedback recorded to the laboratory registry.
+                      Ratings and reviews of this course.
                     </p>
                   </div>
                 </div>
@@ -4062,19 +3754,14 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               
               <div className="space-y-1 text-center md:text-left">
                 <span className="text-[10px] font-mono tracking-wider text-gray-400 font-bold uppercase block">
-                  {course.isPaid ? 'ACADEMY TUITION & PREMIUM MEMBERSHIP' : 'ACADEMY TUITION & LABORATORY TESTS'}
+                  Course fee
                 </span>
                 <div className="text-3xl font-sans font-black text-[#111827] flex items-center gap-1.5 justify-center md:justify-start">
-                  <span>{course.isPaid ? `$${course.price}` : 'FREE'}</span>
-                  {course.isPaid && (
-                    <span className="text-gray-400 font-semibold text-xs font-mono mt-2 uppercase tracking-wide">One-Time Fee</span>
-                  )}
+                  <span>{feeLabel(course)}</span>
                 </div>
-                <span className="text-[10px] font-mono text-gray-400 block leading-tight">
-                  {course.isPaid 
-                    ? 'Includes lessons, live classes and a certificate on completion.' 
-                    : 'Free to enroll.'}
-                </span>
+                {!course.hasContent && !course.isSample && (
+                  <span className="text-xs font-semibold text-slate-700 block">Cohort dates to be announced</span>
+                )}
               </div>
 
               {/* Action Button Trigger */}
@@ -4084,7 +3771,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block text-emerald-950">Enrollment Verified</span>
-                      You are enrolled. Access active lecture rooms below.
+                      {learnerWaiting ? 'You are registered for this course.' : 'You are enrolled. Open a module below to start.'}
                     </div>
                   </div>
 
@@ -4120,7 +3807,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       <CheckCircle className="w-4 h-4 text-white shrink-0 animate-pulse" />
                       <span>Complete Course & Claim Cert</span>
                     </button>
-                  ) : (
+                  ) : hasAssessment && (
                     <div className="space-y-2">
                       <button
                         id="complete-course-action-btn"
@@ -4137,6 +3824,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     </div>
                   )}
 
+                  {!learnerWaiting && (
                   <button
                     id="launch-playground-widget-btn"
                     onClick={() => {
@@ -4152,6 +3840,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     <Tv2 className="w-4 h-4 text-[#38bdf8]" />
                     <span>Enter Lecture Classroom</span>
                   </button>
+                  )}
                 </div>
               ) : user && user.role === 'admin' ? (
                 <div className="space-y-3">
@@ -4189,33 +3878,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   <span>{course.isPaid ? 'Purchase & Enroll' : 'Enroll in Course'}</span>
                 </button>
               )}
-
-              {/* Syllabus inclusions list */}
-              <div className="pt-4 border-t border-gray-150 text-xs text-gray-550 space-y-3">
-                <span className="font-mono text-[9px] text-gray-400 font-bold tracking-wider uppercase block">
-                  THIS LEARNING PATH INCLUDES:
-                </span>
-                
-                <div className="flex gap-2 items-center">
-                  <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>100% online self-paced study dashboard</span>
-                </div>
-
-                <div className="flex gap-2 items-center">
-                  <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>Live classes when scheduled</span>
-                </div>
-
-                <div className="flex gap-2 items-center">
-                  <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>Python practice in the browser</span>
-                </div>
-
-                <div className="flex gap-2 items-center">
-                  <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>Certificate of Completion</span>
-                </div>
-              </div>
 
             </div>
 
@@ -4273,7 +3935,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     <div className="text-center pb-2 border-b border-gray-100">
                       <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-widest block">Registering for</span>
                       <h3 className="text-base font-extrabold text-[#111827] line-clamp-1">{course.title}</h3>
-                      <div className="text-2xl font-black text-blue-650 mt-1">${course.price} <span className="text-xs font-normal text-gray-500">(NPR {(course.price * 133).toLocaleString()})</span></div>
+                      <div className="text-2xl font-black text-blue-650 mt-1">{feeLabel(course)}</div>
                     </div>
 
                     {payError && (

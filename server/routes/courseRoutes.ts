@@ -9,7 +9,6 @@ import { getHomeSettings, updateHomeSettings } from "../controllers/siteControll
 import { HomeSettingsSchema } from "../schemas/site.js";
 import { logChange } from "../middlewares/changeLog.js";
 import {
-  getSyllabus,
   getEnrollments,
   enroll,
   complete,
@@ -60,7 +59,6 @@ router.get("/admin/courses", requireAuth, requireRole(["admin"]), listAdminCours
 router.post("/courses", requireAuth, requireRole(["admin"]), logChange("Created a course"), createCourse);
 router.put("/admin/courses/:id", requireAuth, requireRole(["admin"]), validateRequest(AdminCourseSchema), logChange("Edited a course"), updateCourse);
 router.patch("/admin/courses/:id/lock", requireAuth, requireRole(["admin"]), logChange("Locked or unlocked a course"), toggleCourseLock);
-router.get("/download/syllabus", getSyllabus);
 router.put("/courses/:courseId/syllabus", requireAuth, requireSyllabusEditAuth, validateRequest(UpdateSyllabusSchema), logChange("Changed a syllabus"), updateSharedSyllabus);
 router.get("/enrollments", requireAuth, getEnrollments);
 router.post("/enroll", requireAuth, validateRequest(EnrollSchema), enroll);

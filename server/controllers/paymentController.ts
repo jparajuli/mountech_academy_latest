@@ -24,8 +24,8 @@ export async function createManualCheckout(req: Request, res: Response) {
   const email = user.email.trim().toLowerCase();
 
   try {
-    const course = db.prepare("SELECT title, price, isPaid, is_locked FROM courses WHERE id = ?").get(courseId) as
-      | { title: string; price: number; isPaid: number; is_locked: number }
+    const course = db.prepare("SELECT title, price, price_label, isPaid, is_locked FROM courses WHERE id = ?").get(courseId) as
+      | { title: string; price: number; price_label: string; isPaid: number; is_locked: number }
       | undefined;
     if (!course) return res.status(404).json({ error: "Course not found." });
 
@@ -50,7 +50,7 @@ export async function createManualCheckout(req: Request, res: Response) {
 
     await sendPaymentPendingEmail(
       { email, name: user.name, role: user.role },
-      [{ title: course.title, price: course.price, reference }]
+      [{ title: course.title, price: course.price, priceLabel: course.price_label, reference }]
     );
 
     return res.json({ success: true, payment_reference: reference, amount: course.price });
@@ -74,7 +74,8 @@ export async function getPendingPayments(req: Request, res: Response) {
         e.payment_method, 
         e.payment_status, 
         e.payment_reference,
-        c.price
+        c.price,
+        c.price_label AS priceLabel
       FROM enrollments e
       LEFT JOIN courses c ON e.courseId = c.id
       WHERE e.payment_status = 'pending'

@@ -7,8 +7,8 @@ export interface SyllabusItem {
 export interface Course {
   id: string;
   title: string;
-  type: 'Short Course' | 'Course' | 'Professional Certificate';
-  difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+  type: 'Short Course' | 'Course' | 'Professional Certificate' | 'Masterclass' | 'Professional Programme';
+  difficulty: '' | 'Beginner' | 'Intermediate' | 'Advanced';
   topic: string;
   description: string;
   fullDescription: string;
@@ -27,6 +27,8 @@ export interface Course {
   thumbnailBg: string; // Tailwind bg class for card top banner
   thumbnailIconCode: string; // identifier for which graphic to display
   isPaid?: boolean;
+  priceLabel?: string;
+  hasContent?: boolean;
   price?: number;
   isLocked?: boolean;
   isSample?: boolean;

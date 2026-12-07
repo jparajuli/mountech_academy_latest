@@ -36,8 +36,10 @@ beforeAll(() => {
     SMTP_HOST: 'smtp.test', SMTP_PORT: '587', SMTP_USER: 'u', SMTP_PASS: 'p',
     SMTP_FROM_EMAIL: 'academy@example.org', APP_URL: 'https://academy.example.org',
   });
-  paid = db.prepare('SELECT id, title FROM courses WHERE isPaid = 1 LIMIT 1').get() as any;
+  paid = db.prepare('SELECT id, title FROM courses WHERE isPaid = 1 AND is_locked = 0 LIMIT 1').get() as any;
+  // The samples are hidden; one is published again to stand in for a free course
   free = db.prepare('SELECT id, title FROM courses WHERE isPaid = 0 LIMIT 1').get() as any;
+  db.prepare('UPDATE courses SET is_locked = 0 WHERE id = ?').run(free.id);
   account('notify-student@example.com', 'student', '<a href="https://evil.test">Click</a>');
   account('notify-teacher@example.com', 'instructor');
   account('notify-boss@example.com', 'admin');
@@ -102,7 +104,7 @@ describe('paid registration', () => {
   });
 
   it('emails the student once when an admin approves, from either screen', async () => {
-    const other = db.prepare('SELECT id, title FROM courses WHERE isPaid = 1 AND id != ? LIMIT 1').get(paid.id) as any;
+    const other = db.prepare('SELECT id, title FROM courses WHERE isPaid = 1 AND is_locked = 0 AND id != ? LIMIT 1').get(paid.id) as any;
     account('notify-buyer@example.com', 'student');
     await checkout('notify-buyer@example.com', { courseId: paid.id });
     await checkout('notify-buyer@example.com', { courseId: other.id });

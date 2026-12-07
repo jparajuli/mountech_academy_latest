@@ -16,6 +16,7 @@ interface PendingPayment {
   title: string;
   price: number | null;
   reference: string | null;
+  priceLabel?: string;
 }
 
 const siteUrl = () => getBaseUrl().replace(/\/$/, "");
@@ -40,7 +41,7 @@ const list = (items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join(
 
 function pendingPayments(email: string): PendingPayment[] {
   return db.prepare(`
-    SELECT COALESCE(c.title, e.courseTitle) AS title, c.price AS price, e.payment_reference AS reference
+    SELECT COALESCE(c.title, e.courseTitle) AS title, c.price AS price, c.price_label AS priceLabel, e.payment_reference AS reference
     FROM enrollments e LEFT JOIN courses c ON c.id = e.courseId
     WHERE LOWER(e.email) = ? AND e.payment_status = 'pending'
   `).all(email) as PendingPayment[];
@@ -74,7 +75,7 @@ function courseSummary(user: Recipient): string {
 export async function sendPaymentPendingEmail(user: Recipient, payments = pendingPayments(user.email)) {
   if (payments.length === 0) return false;
   const items = payments.map((p) =>
-    `${escapeHtml(p.title)}${p.price ? `: $${p.price}` : ""}${p.reference ? `, reference <strong>${escapeHtml(p.reference)}</strong>` : ""}`
+    `${escapeHtml(p.title)}${p.priceLabel ? `: ${escapeHtml(p.priceLabel)}` : p.price ? `: $${p.price}` : ""}${p.reference ? `, reference <strong>${escapeHtml(p.reference)}</strong>` : ""}`
   );
   return sendEmail(
     user.email,
