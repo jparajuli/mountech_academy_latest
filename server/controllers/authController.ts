@@ -5,18 +5,9 @@ import * as UserRepository from "../repositories/UserRepository.js";
 import * as AuditRepository from "../repositories/AuditRepository.js";
 import { createToken, DEACTIVATED_MESSAGE } from "../middlewares/auth.js";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../utils/email.js";
+import { getBaseUrl } from "../utils/baseUrl.js";
+import { notifySignIn } from "../utils/notifications.js";
 import { devAuthShortcutsEnabled, getBootstrapRole, verifyFirebaseIdToken } from "../config/security.js";
-
-// Helper to determine base URL securely, with full support for local, Codespaces, and custom configurations without Host Header Injection vulnerabilities.
-export function getBaseUrl(): string {
-  if (process.env.FRONTEND_URL) return process.env.FRONTEND_URL;
-  if (process.env.APP_URL) return process.env.APP_URL;
-  if (process.env.CODESPACES === "true" && process.env.CODESPACE_NAME) {
-    const domain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || "app.github.dev";
-    return `https://${process.env.CODESPACE_NAME}-3000.${domain}`;
-  }
-  return "http://localhost:3000";
-}
 
 // Database Log helper for Login authentication events
 export function logLoginEvent(email: string, name: string, status: string, details: string) {
@@ -90,6 +81,7 @@ export async function oauth(req: Request, res: Response) {
     const role = getBootstrapRole(normalizedEmail) ?? user.role;
     const token = createToken({ email: normalizedEmail, name: user.name, role });
     logLoginEvent(normalizedEmail, user.name, "SUCCESS", `Authorized ${provider || "OAuth"} Session`);
+    await notifySignIn({ email: normalizedEmail, name: user.name, role }, provider === "LinkedIn" ? "LinkedIn" : "Google");
 
     return res.json({
       message: "OAuth authorization successful.",
@@ -299,6 +291,7 @@ export async function login(req: Request, res: Response) {
     const role = getBootstrapRole(normalizedEmail) ?? user.role;
     const token = createToken({ email: normalizedEmail, name: user.name, role });
     logLoginEvent(normalizedEmail, user.name, "SUCCESS", "Authorized Web Session");
+    await notifySignIn({ email: normalizedEmail, name: user.name, role }, "your email and password");
 
     return res.json({
       message: "Login successful.",

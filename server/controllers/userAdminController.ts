@@ -10,7 +10,8 @@ import { getBootstrapRole } from "../config/security.js";
 import { sendInviteEmail } from "../utils/email.js";
 import { teachingCourseIds } from "../utils/access.js";
 import { catchAsync } from "../utils/catchAsync.js";
-import { getBaseUrl } from "./authController.js";
+import { getBaseUrl } from "../utils/baseUrl.js";
+import { sendPaymentApprovedEmail } from "../utils/notifications.js";
 
 type Role = "admin" | "instructor" | "student";
 
@@ -213,6 +214,10 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
     const courseIds = readCourseIds(req.body.courseIds);
     if (courseIds) checkCourses(normalized, newRole, courseIds);
 
+    const pendingBefore = db.prepare(
+      "SELECT courseId, courseTitle FROM enrollments WHERE LOWER(email) = ? AND payment_status = 'pending'"
+    ).all(normalized) as { courseId: string; courseTitle: string }[];
+
     db.transaction(() => {
       if (roleChanges) db.prepare("UPDATE users SET role = ? WHERE email = ?").run(newRole, normalized);
       if (activeChanges) db.prepare("UPDATE users SET is_active = ? WHERE email = ?").run(active ? 1 : 0, normalized);
@@ -225,6 +230,12 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
       courseIds ? `courses: ${courseIds.join(", ") || "none"}` : "",
     ].filter(Boolean);
     if (changes.length) audit(req, normalized, user.name, changes.join("; "));
+
+    // Tell the student about any pending registration this change opened.
+    const opened = pendingBefore.filter((p) =>
+      db.prepare("SELECT 1 FROM enrollments WHERE LOWER(email) = ? AND courseId = ? AND payment_status = 'completed'").get(normalized, p.courseId)
+    );
+    await sendPaymentApprovedEmail({ email: normalized, name: user.name, role: newRole }, opened.map((p) => p.courseTitle));
 
     return res.json({
       success: true,

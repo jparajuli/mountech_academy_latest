@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import { sendPaymentApprovedEmail, sendPaymentPendingEmail } from "../utils/notifications.js";
 
 function generateReferenceCode(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -10,80 +11,52 @@ function generateReferenceCode(): string {
   return result;
 }
 
-// Student: Request manual bank transfer
+// Student: register for a paid course. No payment details are handed out; the
+// team contacts the student, and an admin approves once payment is confirmed.
 export async function createManualCheckout(req: Request, res: Response) {
   const user = (req as any).user;
-  const { courseId, courseTitle } = req.body;
-  
-  if (!courseId || !courseTitle) {
-    return res.status(400).json({ error: "Missing courseId or courseTitle." });
+  const { courseId } = req.body;
+
+  if (!courseId) {
+    return res.status(400).json({ error: "Missing courseId." });
   }
 
-  const normalizedEmail = user.email.trim().toLowerCase();
+  const email = user.email.trim().toLowerCase();
 
   try {
-    // Check if there is already an enrollment
-    const existing = db.prepare(`
-      SELECT * FROM enrollments WHERE email = ? AND courseId = ?
-    `).get(normalizedEmail, courseId) as any;
+    const course = db.prepare("SELECT title, price, isPaid, is_locked FROM courses WHERE id = ?").get(courseId) as
+      | { title: string; price: number; isPaid: number; is_locked: number }
+      | undefined;
+    if (!course) return res.status(404).json({ error: "Course not found." });
 
+    const existing = db.prepare("SELECT payment_status, payment_reference FROM enrollments WHERE email = ? AND courseId = ?")
+      .get(email, courseId) as { payment_status: string; payment_reference: string } | undefined;
     if (existing) {
-      if (existing.payment_status === 'completed') {
+      if (existing.payment_status !== "pending") {
         return res.status(400).json({ error: "You are already enrolled in this course." });
       }
-      // If it is already pending, return the existing reference
-      if (existing.payment_status === 'pending') {
-        return res.json({
-          success: true,
-          payment_reference: existing.payment_reference,
-          bankDetails: {
-            iban: "NP0398700100200003456",
-            swift: "MOUNTNPKAXX",
-            accountName: "Mountech Academy Pvt. Ltd.",
-            bankName: "Global IME Bank Nepal",
-            routingNumber: "0100200",
-            amount: existing.price || 49
-          }
-        });
-      }
+      // Already registered: no second email.
+      return res.json({ success: true, payment_reference: existing.payment_reference, amount: course.price });
     }
 
-    const referenceCode = generateReferenceCode();
-    
-    // Get price from course
-    const course = db.prepare("SELECT price FROM courses WHERE id = ?").get(courseId) as any;
-    const price = course ? course.price : 49;
+    if (course.is_locked) return res.status(403).json({ error: "This course is not open for enrollment." });
+    if (!course.isPaid) return res.status(400).json({ error: "This course is free. Enroll directly." });
 
-    // Create the enrollment as pending
-    const insertStmt = db.prepare(`
+    const reference = generateReferenceCode();
+    db.prepare(`
       INSERT INTO enrollments (email, name, courseId, courseTitle, status, timestamp, payment_method, payment_status, payment_reference)
       VALUES (?, ?, ?, ?, 'Enrolled', ?, 'manual_bank', 'pending', ?)
-    `);
-    
-    insertStmt.run(
-      normalizedEmail, 
-      user.name, 
-      courseId, 
-      courseTitle, 
-      new Date().toISOString(), 
-      referenceCode
+    `).run(email, user.name, courseId, course.title, new Date().toISOString(), reference);
+
+    await sendPaymentPendingEmail(
+      { email, name: user.name, role: user.role },
+      [{ title: course.title, price: course.price, reference }]
     );
 
-    return res.json({
-      success: true,
-      payment_reference: referenceCode,
-      bankDetails: {
-        iban: "NP0398700100200003456",
-        swift: "MOUNTNPKAXX",
-        accountName: "Mountech Academy Pvt. Ltd.",
-        bankName: "Global IME Bank Nepal",
-        routingNumber: "0100200",
-        amount: price
-      }
-    });
+    return res.json({ success: true, payment_reference: reference, amount: course.price });
   } catch (error: any) {
     console.error("[MANUAL CHECKOUT ERROR]", error);
-    return res.status(500).json({ error: "Failed to create manual bank transfer: " + error.message });
+    return res.status(500).json({ error: "Failed to register for this course." });
   }
 }
 
@@ -139,9 +112,16 @@ export async function approvePayment(req: Request, res: Response) {
       WHERE id = ?
     `).run(enrollmentId);
 
+    const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(enrollment.courseId) as { title: string } | undefined;
+    const emailSent = await sendPaymentApprovedEmail(
+      { email: enrollment.email, name: enrollment.name, role: "student" },
+      [course?.title ?? enrollment.courseTitle]
+    );
+
     return res.json({
       success: true,
-      message: `Successfully approved payment and unlocked course enrollment for ${enrollment.email}.`
+      emailSent,
+      message: `Course unlocked for ${enrollment.email}. ${emailSent ? "They have been emailed." : "The email could not be sent, so please tell them yourself."}`
     });
   } catch (error: any) {
     console.error("[APPROVE PAYMENT ERROR]", error);

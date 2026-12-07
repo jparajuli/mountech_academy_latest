@@ -1,4 +1,6 @@
 import nodemailer from "nodemailer";
+import { devAuthShortcutsEnabled } from "../config/security.js";
+import { escapeHtml } from "./html.js";
 
 export async function sendVerificationEmail(email: string, name: string, token: string, reqHost: string): Promise<string> {
   // Use APP_URL if specified in env variables, fallback dynamically to reqHost
@@ -10,7 +12,7 @@ export async function sendVerificationEmail(email: string, name: string, token: 
   console.log(`🛡️  MOUNTECH SYSTEMS : REAL VERIFICATION ENGINE`);
   console.log(`🎓  Recipient: ${name} (${email})`);
   console.log(`⚡  Live App URL Inferred: ${appUrl}`);
-  console.log(`🔗  Verification URL: ${verifyLink}`);
+  if (devAuthShortcutsEnabled()) console.log(`🔗  Verification URL: ${verifyLink}`);
   console.log(`======================================================\n`);
 
   const host = process.env.SMTP_HOST;
@@ -40,7 +42,7 @@ export async function sendVerificationEmail(email: string, name: string, token: 
                 <p style="margin: 5px 0 0 0; font-size: 11px; font-weight: 500; font-family: monospace; color: #38bdf8; text-transform: uppercase; letter-spacing: 2px;">Global Tech Certification Labs</p>
               </div>
               <div style="padding: 40px 30px;">
-                <h2 style="font-size: 18px; font-weight: 700; margin-top: 0; margin-bottom: 15px; color: #111827;">Welcome to the Labs, ${name}!</h2>
+                <h2 style="font-size: 18px; font-weight: 700; margin-top: 0; margin-bottom: 15px; color: #111827;">Welcome to the Labs, ${escapeHtml(name)}!</h2>
                 <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin-bottom: 25px;">
                   We are excited to have you join Mountech Academy. To access your student sandbox, view authentic online lectures, download PDF textbooks, and enroll in certifications, please verify that this email address belongs to you.
                 </p>
@@ -89,7 +91,7 @@ export async function sendPasswordResetEmail(email: string, name: string, token:
   console.log(`🛡️  MOUNTECH SYSTEMS : PASSWORD RECOVERY ENGINE`);
   console.log(`🎓  Recipient: ${name} (${email})`);
   console.log(`⚡  Live App URL Inferred: ${appUrl}`);
-  console.log(`🔗  Password Reset URL: ${resetLink}`);
+  if (devAuthShortcutsEnabled()) console.log(`🔗  Password Reset URL: ${resetLink}`);
   console.log(`======================================================\n`);
 
   const host = process.env.SMTP_HOST;
@@ -121,7 +123,7 @@ export async function sendPasswordResetEmail(email: string, name: string, token:
               <div style="padding: 40px 30px;">
                 <h2 style="font-size: 18px; font-weight: 700; margin-top: 0; margin-bottom: 15px; color: #111827;">Password Reset Request</h2>
                 <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin-bottom: 25px;">
-                  Hello ${name}, we received a request to change your Mountech Academy password. Click the button below to update your credentials. This password reset link will expire in 1 hour.
+                  Hello ${escapeHtml(name)}, we received a request to change your Mountech Academy password. Click the button below to update your credentials. This password reset link will expire in 1 hour.
                 </p>
                 
                 <div style="text-align: center; margin: 35px 0;">
@@ -204,14 +206,14 @@ export async function sendLiveClassReminderEmail(
               <div style="padding: 40px 30px;">
                 <h2 style="font-size: 18px; font-weight: 700; margin-top: 0; margin-bottom: 15px; color: #111827;">Your Interactive Session is Starting in 15 Minutes!</h2>
                 <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin-bottom: 10px;">
-                  Hello <strong>${userName}</strong>,
+                  Hello <strong>${escapeHtml(userName)}</strong>,
                 </p>
                 <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin-bottom: 25px;">
-                  This is an automated reminder that the live review session for <strong>${courseTitle}</strong> is scheduled to begin in 15 minutes. Secure your network sandbox and join the lecture via Jitsi Meet:
+                  This is an automated reminder that the live review session for <strong>${escapeHtml(courseTitle)}</strong> is scheduled to begin in 15 minutes. Secure your network sandbox and join the lecture via Jitsi Meet:
                 </p>
                 
                 <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
-                  <div style="font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 5px;">${sessionTitle}</div>
+                  <div style="font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 5px;">${escapeHtml(sessionTitle)}</div>
                   <div style="font-size: 12px; font-family: monospace; color: #dc2626; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">
                     Starts: ${new Date(startTime).toLocaleTimeString()}
                   </div>
@@ -263,7 +265,7 @@ export async function sendInviteEmail(email: string, name: string, link: string,
     return false;
   }
 
-  const safeName = name.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const safeName = escapeHtml(name);
   try {
     const transporter = nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
     await transporter.sendMail({

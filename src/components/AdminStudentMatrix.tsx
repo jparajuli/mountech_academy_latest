@@ -374,7 +374,7 @@ export default function AdminStudentMatrix() {
                                 <Clock className="w-3.5 h-3.5 text-amber-500 animate-spin" style={{ animationDuration: '3s' }} />
                               )}
                               <span className="font-bold text-gray-800 uppercase text-[10px]">
-                                {enr.paymentStatus === 'completed' ? 'Cleared & Verified' : 'Awaiting SWIFT/Bank Receipt'}
+                                {enr.paymentStatus === 'completed' ? 'Cleared & Verified' : 'Payment pending'}
                               </span>
                             </div>
                             <span className="text-[10px] text-gray-500 block mt-0.5 capitalize">via {enr.paymentMethod}</span>

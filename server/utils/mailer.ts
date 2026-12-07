@@ -44,15 +44,16 @@ export async function sendEmail(
         user,
         pass,
       },
-      tls: {
-        // Safe configuration to allow dynamic preview hosts
-        rejectUnauthorized: false,
-      }
+      // Serverless requests wait for delivery, so give up quickly on a stuck server.
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 8000,
     });
 
     const mailOptions = {
-      from: `"Mountech Academy" <${fromEmail}>`,
+      from: fromEmail.includes("<") ? fromEmail : `"Mountech Academy" <${fromEmail}>`,
       to,
+      ...(process.env.SUPPORT_EMAIL ? { replyTo: process.env.SUPPORT_EMAIL } : {}),
       subject,
       html: htmlContent,
     };
