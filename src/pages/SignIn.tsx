@@ -5,6 +5,7 @@ import {
   CheckCircle, RefreshCw, Inbox, BookOpen, ShieldCheck
 } from 'lucide-react';
 import { registerUser, loginUser, oauthLogin, setToken, resendVerification, requestPasswordReset, verifyResetToken, resetPasswordWithToken } from '../api';
+import { Link } from '../utils/router';
 import solutionLogo from '../assets/images/mountech_solution_logo.png';
 import { isFirebaseConfigured, auth as firebaseAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from '../firebase';
 
@@ -13,7 +14,7 @@ interface SignInProps {
 }
 
 export default function SignIn({ onSignInSuccess }: SignInProps) {
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(() => new URLSearchParams(window.location.search).get('mode') === 'signup');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -329,9 +330,9 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
         <svg aria-hidden="true" viewBox="0 0 600 200" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-56 w-full text-white/5">
           <path fill="currentColor" d="M0 200 L120 70 L180 125 L300 10 L420 135 L470 90 L600 200 Z" />
         </svg>
-        <div className="relative self-start rounded-2xl bg-white px-5 py-4">
+        <Link href="/" aria-label="Mountech Academy home" className="relative self-start rounded-2xl bg-white px-5 py-4">
           <img src={solutionLogo} alt="MounTech Solution" className="w-48 h-auto" />
-        </div>
+        </Link>
         <div className="relative max-w-md">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-sky-300">Mountech Academy</p>
           <h1 className="text-4xl font-bold leading-tight tracking-tight">Learn by building.<br />Climb without limits.</h1>
@@ -355,7 +356,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
       <main id="auth-form-column" className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm">
           <div className="flex lg:hidden flex-col items-center text-center mb-8">
-            <img src={solutionLogo} alt="MounTech Solution" className="w-40 h-auto" />
+            <Link href="/" aria-label="Mountech Academy home"><img src={solutionLogo} alt="MounTech Solution" className="w-40 h-auto" /></Link>
             <span className="mt-3 text-lg font-bold text-slate-900">Mountech Academy</span>
             <span className="text-sm text-slate-600">Learn by building. Climb without limits.</span>
           </div>

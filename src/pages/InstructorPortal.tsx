@@ -88,7 +88,7 @@ export default function InstructorPortal({ user, onSignOut }: InstructorPortalPr
             <button
               onClick={() => {
                 // Return to main site
-                window.history.pushState(null, '', '/');
+                window.history.pushState(null, '', '/dashboard');
                 window.dispatchEvent(new Event('popstate'));
               }}
               className="mr-1 inline-flex items-center justify-center p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer"
@@ -203,7 +203,7 @@ function MainDashboard({ courses, loading, error, onSelectCourse }: MainDashboar
           </p>
           <button
             onClick={() => {
-              window.history.pushState(null, '', '/');
+              window.history.pushState(null, '', '/dashboard');
               window.dispatchEvent(new Event('popstate'));
             }}
             className="inline-flex items-center gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors cursor-pointer"

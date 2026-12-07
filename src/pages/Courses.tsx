@@ -8,6 +8,7 @@ import AdminUserAccess from '../components/AdminUserAccess';
 import ManageInstructors from '../components/ManageInstructors';
 import AdminPaymentApproval from '../components/AdminPaymentApproval';
 import AdminStudentMatrix from '../components/AdminStudentMatrix';
+import AdminHomePage from '../components/AdminHomePage';
 import MyProfileSettings from '../components/MyProfileSettings';
 import { StudentGradingDashboard } from '../components/StudentGradingDashboard';
 import { SyllabusEditor } from '../components/Shared/SyllabusEditor';
@@ -23,6 +24,7 @@ import {
   fetchAdminCoursesList, updateCourseDetails, toggleCourseLockStatus, scheduleLiveSession,
   fetchInstructors
 } from '../api';
+import { navigate } from '../utils/router';
 // @ts-ignore
 import solutionLogo from '../assets/images/mountech_solution_logo.png';
 
@@ -45,7 +47,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
   });
   const [rbacMessage, setRbacMessage] = useState('');
   const [usersError, setUsersError] = useState('');
-  const [adminSubTab, setAdminSubTab] = useState<'access' | 'users' | 'instructors' | 'payments' | 'matrix'>('access');
+  const [adminSubTab, setAdminSubTab] = useState<'access' | 'users' | 'instructors' | 'payments' | 'matrix' | 'home'>('access');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState('All');
@@ -440,7 +442,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           
           {/* Logo & Navigation Links */}
           <div className="flex items-center gap-10">
-            <div className="flex items-center cursor-pointer text-[20px] font-extrabold tracking-tight" onClick={() => { setSearchQuery(''); setSelectedType('All'); setSelectedDifficulty('All'); setSelectedTopic('All'); }}>
+            <div className="flex items-center cursor-pointer text-[20px] font-extrabold tracking-tight" title="Academy home page" onClick={() => navigate('/')}>
               <img src={solutionLogo} alt="MounTech Solution" className="h-11 w-auto mr-3 select-none shrink-0" />
               <span className="border-l border-gray-200 pl-3 text-[#111827]">Academy</span>
             </div>
@@ -758,6 +760,16 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               >
                 Academic Matrix
               </button>
+              <button
+                type="button"
+                id="btn-admin-tab-home"
+                onClick={() => setAdminSubTab('home')}
+                className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+                  adminSubTab === 'home' ? 'border-[#163d63] text-[#163d63]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Home Page
+              </button>
             </div>
 
             {adminSubTab === 'access' ? (
@@ -768,6 +780,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               <AdminPaymentApproval />
             ) : adminSubTab === 'matrix' ? (
               <AdminStudentMatrix />
+            ) : adminSubTab === 'home' ? (
+              <AdminHomePage />
             ) : (
               <>
                 {/* Alert Logs messages */}

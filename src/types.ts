@@ -29,6 +29,7 @@ export interface Course {
   isPaid?: boolean;
   price?: number;
   isLocked?: boolean;
+  isSample?: boolean;
   syllabus_content?: string;
   syllabus_last_updated_at?: string;
   syllabus_last_updated_by?: number;
@@ -46,6 +47,20 @@ export interface Course {
     avatar?: string;
   }[];
   instructor_ids?: (string | number)[];
+}
+
+export const LEARNING_PATHS = [
+  { key: 'newToAi', title: 'New to AI', text: 'Start here if you are new to programming or AI.' },
+  { key: 'developer', title: 'Software Developer', text: 'Add AI features to the software you build.' },
+  { key: 'dataMl', title: 'Data and ML', text: 'Go deeper into models, data and training.' },
+] as const;
+
+export type PathKey = (typeof LEARNING_PATHS)[number]['key'];
+
+export interface HomeSettings {
+  banner: { enabled: boolean; text: string; link: string };
+  featuredCourseIds: string[];
+  paths: Record<PathKey, string[]>;
 }
 
 export interface User {

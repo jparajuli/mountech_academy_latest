@@ -200,6 +200,16 @@ try {
   `);
 } catch (_) {}
 
+// Small admin-edited settings, such as what the public home page shows
+db.exec(`
+  CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+`);
+
 try {
   db.exec(`
     CREATE TABLE IF NOT EXISTS course_materials (

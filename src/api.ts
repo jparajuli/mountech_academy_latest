@@ -1,4 +1,4 @@
-import { User, Course, LiveSession, InstructorProfile, Exam, ExamQuestion, Lesson } from './types';
+import { User, Course, LiveSession, InstructorProfile, Exam, ExamQuestion, Lesson, HomeSettings } from './types';
 
 // Read existing token from local storage
 export function getToken(): string | null {
@@ -689,3 +689,11 @@ export async function finalizeLessonMedia(lessonId: string | number, payload: {
 
 
 
+
+export async function fetchHomeSettings(): Promise<{ settings: HomeSettings }> {
+  return apiFetch('/api/site/home');
+}
+
+export async function saveHomeSettings(settings: HomeSettings): Promise<{ settings: HomeSettings; message: string }> {
+  return apiFetch('/api/admin/site/home', { method: 'PUT', body: JSON.stringify(settings) });
+}

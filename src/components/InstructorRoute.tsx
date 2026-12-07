@@ -18,7 +18,7 @@ export default function InstructorRoute({ user, children }: InstructorRouteProps
           <p className="text-sm text-gray-500 mb-6">Please log in to your instructor account to proceed.</p>
           <button
             onClick={() => {
-              window.history.pushState(null, '', '/');
+              window.history.pushState(null, '', '/dashboard');
               window.dispatchEvent(new Event('popstate'));
             }}
             className="w-full bg-[#0070f3] hover:bg-[#0070f3]/90 text-white font-semibold py-2 px-4 rounded-lg transition-colors cursor-pointer text-sm"
@@ -43,7 +43,7 @@ export default function InstructorRoute({ user, children }: InstructorRouteProps
           </p>
           <button
             onClick={() => {
-              window.history.pushState(null, '', '/');
+              window.history.pushState(null, '', '/dashboard');
               window.dispatchEvent(new Event('popstate'));
             }}
             className="w-full bg-[#0070f3] hover:bg-[#0070f3]/90 text-white font-semibold py-2 px-4 rounded-lg transition-colors cursor-pointer text-sm"

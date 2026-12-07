@@ -1,5 +1,8 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import { courses as sampleCourses } from "../../src/courses";
+
+const SAMPLE_IDS = new Set(sampleCourses.map((c) => c.id));
 
 // Serves the academic master handbook
 export function getSyllabus(req: Request, res: Response) {
@@ -94,6 +97,7 @@ export function listCourses(req: Request, res: Response) {
 
       return {
         id: r.id,
+        isSample: SAMPLE_IDS.has(r.id),
         title: r.title,
         type: r.type,
         difficulty: r.difficulty,
@@ -112,7 +116,6 @@ export function listCourses(req: Request, res: Response) {
         syllabus: JSON.parse(r.syllabus || "[]"),
         syllabus_content: r.syllabus_content,
         syllabus_last_updated_at: r.syllabus_last_updated_at,
-        syllabus_last_updated_by: r.syllabus_last_updated_by,
         syllabus_last_updated_by_name: r.syllabus_last_updated_by_name,
         thumbnailBg: r.thumbnailBg,
         thumbnailIconCode: r.thumbnailIconCode,
