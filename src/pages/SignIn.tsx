@@ -5,6 +5,7 @@ import {
   CheckCircle, RefreshCw, Inbox, BookOpen, ShieldCheck
 } from 'lucide-react';
 import { registerUser, loginUser, oauthLogin, setToken, resendVerification, requestPasswordReset, verifyResetToken, resetPasswordWithToken } from '../api';
+import solutionLogo from '../assets/images/mountech_solution_logo.png';
 import { isFirebaseConfigured, auth as firebaseAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from '../firebase';
 
 interface SignInProps {
@@ -328,12 +329,12 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
         <svg aria-hidden="true" viewBox="0 0 600 200" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-56 w-full text-white/5">
           <path fill="currentColor" d="M0 200 L120 70 L180 125 L300 10 L420 135 L470 90 L600 200 Z" />
         </svg>
-        <div className="flex items-center gap-3">
-          <img src="/apple-touch-icon.png" alt="" className="w-11 h-11 rounded-xl" />
-          <span className="text-lg font-bold tracking-tight">Mountech Academy</span>
+        <div className="relative self-start rounded-2xl bg-white px-5 py-4">
+          <img src={solutionLogo} alt="MounTech Solution" className="w-48 h-auto" />
         </div>
         <div className="relative max-w-md">
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">Elevating Intelligence.<br />Empowering People.</h1>
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-sky-300">Mountech Academy</p>
+          <h1 className="text-4xl font-bold leading-tight tracking-tight">Learn by building.<br />Climb without limits.</h1>
           <p className="mt-4 text-sky-100/80">Practical IT and AI training, with one sign-in for everyone.</p>
           <ul className="mt-10 space-y-5">
             {roles.map((r) => (
@@ -347,15 +348,16 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-sky-100/50">MounTech Solution · Kathmandu, Nepal</p>
+        <p className="relative text-xs text-sky-100/50">MounTech Solution · Elevating Intelligence. Empowering People.</p>
       </aside>
 
       {/* Form panel */}
       <main id="auth-form-column" className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm">
-          <div className="flex lg:hidden items-center gap-3 mb-8">
-            <img src="/apple-touch-icon.png" alt="" className="w-10 h-10 rounded-xl border border-slate-200" />
-            <span className="text-lg font-bold text-slate-900">Mountech Academy</span>
+          <div className="flex lg:hidden flex-col items-center text-center mb-8">
+            <img src={solutionLogo} alt="MounTech Solution" className="w-40 h-auto" />
+            <span className="mt-3 text-lg font-bold text-slate-900">Mountech Academy</span>
+            <span className="text-sm text-slate-600">Learn by building. Climb without limits.</span>
           </div>
 
           {verificationPending ? (
