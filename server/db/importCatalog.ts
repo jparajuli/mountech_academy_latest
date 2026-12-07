@@ -73,9 +73,8 @@ function rows() {
 }
 
 export function importCatalog(db: any) {
-  const exists = db.prepare("SELECT 1 FROM courses WHERE id = ?");
   const insert = db.prepare(`
-    INSERT INTO courses (
+    INSERT OR IGNORE INTO courses (
       id, title, type, difficulty, topic, description, fullDescription,
       instructorName, instructorTitle, duration, lessonCount, rating, enrolledCount,
       partnerName, skillsAcquired, requirements, syllabus, thumbnailBg, thumbnailIconCode,
@@ -85,7 +84,6 @@ export function importCatalog(db: any) {
 
   for (const c of rows()) {
     const id = courseSlug(c.title);
-    if (exists.get(id)) continue;
     insert.run(
       id, c.title, c.type, c.topic, c.description, c.fullDescription, c.instructorName,
       c.duration, `${c.syllabus.length} modules`, JSON.stringify(c.skills), JSON.stringify(c.requirements),
@@ -110,5 +108,23 @@ function hideSamplesOnce(db: any) {
     db.prepare("UPDATE site_settings SET value = ?, updated_at = ? WHERE key = 'home'").run(JSON.stringify(settings), now);
   }
 
-  db.prepare("INSERT INTO site_settings (key, value, updated_by, updated_at) VALUES ('samples_hidden', '1', 'system', ?)").run(now);
+  db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES ('samples_hidden', '1', 'system', ?)").run(now);
+}
+
+// Two server copies starting at once could both add a course's modules. Remove
+// the later copy, unless something has since been attached to it.
+export function removeDuplicateLessons(db: any) {
+  const imported = [...slugByKey.values()];
+  db.prepare(`
+    DELETE FROM lessons
+    WHERE course_id IN (${imported.map(() => "?").join(",")})
+      AND video_playback_id IS NULL AND document_key IS NULL
+      AND id NOT IN (SELECT lesson_id FROM lesson_problems)
+      AND id NOT IN (SELECT lesson_id FROM exams WHERE lesson_id IS NOT NULL)
+      AND EXISTS (
+        SELECT 1 FROM lessons first
+        WHERE first.course_id = lessons.course_id AND first.order_index = lessons.order_index
+          AND first.title = lessons.title AND first.id < lessons.id
+      )
+  `).run(...imported);
 }

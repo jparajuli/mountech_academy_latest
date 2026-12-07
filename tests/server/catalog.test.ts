@@ -3,7 +3,7 @@ import request from 'supertest';
 import app from '../../server/app';
 import db from '../../server/db/database';
 import { createToken } from '../../server/middlewares/auth';
-import { importCatalog, HOME_DEFAULTS } from '../../server/db/importCatalog';
+import { importCatalog, removeDuplicateLessons, HOME_DEFAULTS } from '../../server/db/importCatalog';
 import { courses as samples } from '../../src/courses';
 import catalog from '../../server/data/mountechCatalog.json';
 
@@ -102,5 +102,22 @@ describe('running the import again', () => {
   it('only lets an admin edit a course', async () => {
     expect((await request(app).put(`/api/admin/courses/${AGENTIC}`).set(as('other-learner@example.com')).send({})).status).toBe(403);
     expect((await request(app).put(`/api/admin/courses/${AGENTIC}`).send({})).status).toBe(401);
+  });
+});
+
+describe('modules added twice by two server starts', () => {
+  it('are removed, keeping any copy that has material', () => {
+    const id = 'machine-learning-engineering';
+    const rows = () => db.prepare('SELECT * FROM lessons WHERE course_id = ? ORDER BY order_index, id').all(id) as any[];
+    const before = rows();
+    const copy = db.prepare('INSERT INTO lessons (course_id, chapter, title, description, order_index, document_key) VALUES (?, ?, ?, ?, ?, ?)');
+    before.forEach((l, i) => copy.run(id, l.chapter, l.title, l.description, l.order_index, i === 0 ? 'notes.pdf' : null));
+
+    removeDuplicateLessons(db);
+
+    const after = rows();
+    expect(after).toHaveLength(before.length + 1);
+    expect(after.filter((l) => l.document_key)).toHaveLength(1);
+    expect(after.filter((l) => !l.document_key).map((l) => l.id)).toEqual(before.map((l) => l.id));
   });
 });
