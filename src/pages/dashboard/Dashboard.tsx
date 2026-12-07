@@ -3,7 +3,7 @@ import { LogOut } from 'lucide-react';
 import { DashboardData, User } from '../../types';
 import { fetchDashboard } from '../../api';
 import { Link } from '../../utils/router';
-import { button } from '../../components/public/PublicLayout';
+import { button, COMPANY_URL } from '../../components/public/PublicLayout';
 import solutionLogo from '../../assets/images/mountech_solution_logo.png';
 import Learning from './Learning';
 import Teaching from './Teaching';
@@ -38,6 +38,7 @@ export default function Dashboard({ user, onSignOut }: { user: User; onSignOut: 
           <div className="order-3 flex w-full flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-slate-700 md:order-2 md:w-auto">
             <nav aria-label="Main" className="contents">
               {LINKS[role].map((l) => <Link key={l.href} href={l.href} className="hover:text-[#163d63] hover:underline">{l.label}</Link>)}
+              <a href={COMPANY_URL} className="hover:text-[#163d63] hover:underline">mountech.com.np</a>
             </nav>
           </div>
           <button type="button" onClick={onSignOut} className={`${button.secondary} order-2 cursor-pointer md:order-3`}>

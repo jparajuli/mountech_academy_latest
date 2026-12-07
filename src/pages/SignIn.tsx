@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { COMPANY_URL } from '../components/public/PublicLayout';
 import { User } from '../types';
 import {
   Mail, Lock, User as UserIcon, ArrowRight, Eye, EyeOff, GraduationCap,
@@ -509,6 +510,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
               )}
 
               <p className="mt-8 text-center text-xs text-slate-500">Need instructor or admin access? Ask your administrator.</p>
+              <p className="mt-2 text-center text-xs"><a href={COMPANY_URL} className="text-slate-600 hover:underline">← mountech.com.np</a></p>
             </>
           )}
         </div>
