@@ -1,0 +1,389 @@
+import React, { useState } from 'react';
+import { button } from '../../components/public/PublicLayout';
+import { card, Section, textLink, when } from '../dashboard/ui';
+import Shell, { day, input, label, small, useData } from './Shell';
+import * as api from './api';
+
+type Run = (action: () => Promise<unknown>) => Promise<boolean>;
+interface Props { data: api.ManageData; isAdmin: boolean; busy: boolean; run: Run }
+
+function CohortForm({ data, cohort, busy, run, onDone }: Props & { cohort?: api.Cohort; onDone?: () => void }) {
+  const empty = { name: '', startDate: '', endDate: '', seats: '20', instructor: '' };
+  const [form, setForm] = useState(cohort
+    ? { name: cohort.name, startDate: cohort.startDate, endDate: cohort.endDate, seats: String(cohort.seats), instructor: String(cohort.instructorProfileId || '') }
+    : empty);
+  const set = (key: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [key]: e.target.value });
+
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const body = { name: form.name, startDate: form.startDate, endDate: form.endDate, seats: Number(form.seats), instructorProfileId: Number(form.instructor) || null };
+        const ok = await run(() => (cohort ? api.updateCohort(data.course.id, cohort.id, body) : api.createCohort(data.course.id, body)));
+        if (ok) { if (!cohort) setForm(empty); onDone?.(); }
+      }}
+    >
+      <label className={label}>Cohort name<input className={input} required maxLength={80} value={form.name} onChange={set('name')} /></label>
+      <label className={label}>Starts<input className={input} type="date" required value={form.startDate} onChange={set('startDate')} /></label>
+      <label className={label}>Ends<input className={input} type="date" required min={form.startDate} value={form.endDate} onChange={set('endDate')} /></label>
+      <label className={label}>Seats<input className={input} type="number" required min={1} max={1000} value={form.seats} onChange={set('seats')} /></label>
+      <label className={label}>
+        Instructor
+        <select className={input} value={form.instructor} onChange={set('instructor')}>
+          <option value="">Not decided</option>
+          {data.instructors?.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+        </select>
+      </label>
+      <div className="flex items-end gap-2">
+        <button type="submit" disabled={busy} className={`${button.primary} cursor-pointer disabled:opacity-50`}>{cohort ? 'Save' : 'Add cohort'}</button>
+        {cohort && <button type="button" onClick={onDone} className={small}>Cancel</button>}
+      </div>
+    </form>
+  );
+}
+
+function Cohorts(props: Props) {
+  const { data, isAdmin, busy, run } = props;
+  const [editing, setEditing] = useState<number | null>(null);
+  const id = data.course.id;
+
+  return (
+    <div className="space-y-8">
+      {isAdmin && (
+        <div className={card}>
+          <label className={label}>
+            How this course is taught
+            <select className={`${input} block max-w-sm`} value={data.course.delivery} disabled={busy} onChange={(e) => run(() => api.setDelivery(id, e.target.value))}>
+              <option value="cohort">In cohorts, with live classes</option>
+              <option value="self-paced">Online, at the learner's own pace</option>
+            </select>
+          </label>
+          <p className="mt-2 text-sm text-slate-600">
+            {data.course.delivery === 'cohort'
+              ? 'Certificate: cohort finished, at least 80% attendance, capstone passed and project submitted.'
+              : 'Certificate: all modules completed, capstone passed and project submitted.'}
+          </p>
+        </div>
+      )}
+
+      <Section title="Cohorts">
+        {data.cohorts.length === 0 && <p className="text-sm text-slate-600">No cohort has been created.</p>}
+        <ul className="space-y-3">
+          {data.cohorts.map((c) => (
+            <li key={c.id} className={card}>
+              {editing === c.id ? (
+                <CohortForm {...props} cohort={c} onDone={() => setEditing(null)} />
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-bold">{c.name}</p>
+                    <p className="text-sm text-slate-600">{day(c.startDate)} to {day(c.endDate)} · {c.taken} of {c.seats} seats taken · {c.instructorName || 'Instructor not decided'}</p>
+                  </div>
+                  {isAdmin && (
+                    <div className="flex gap-2">
+                      <button type="button" className={small} onClick={() => setEditing(c.id)}>Edit</button>
+                      <button type="button" className={small} disabled={busy} onClick={() => window.confirm(`Remove the cohort "${c.name}"?`) && run(() => api.removeCohort(id, c.id))}>Remove</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {isAdmin && <div className={card}><h3 className="mb-3 font-bold">New cohort</h3><CohortForm {...props} /></div>}
+      </Section>
+
+      <Section title="Learners">
+        {data.learners.length === 0 ? (
+          <p className="text-sm text-slate-600">No one is registered on this course yet.</p>
+        ) : (
+          <ul className={`${card} divide-y divide-slate-100 !py-1`}>
+            {data.learners.map((l) => (
+              <li key={l.email} className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+                <span><span className="font-semibold">{l.name}</span><br /><span className="break-all text-slate-600">{l.email}</span></span>
+                {isAdmin ? (
+                  <select className={`${input} !w-52`} aria-label={`Cohort for ${l.name}`} value={l.cohortId || ''} disabled={busy} onChange={(e) => run(() => api.setLearnerCohort(id, l.email, Number(e.target.value) || null))}>
+                    <option value="">No cohort</option>
+                    {data.cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                ) : (
+                  <span className="text-slate-700">{data.cohorts.find((c) => c.id === l.cohortId)?.name || 'No cohort'}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+function Attendance({ courseId, session, onSaved }: { courseId: string; session: number; onSaved: () => Promise<unknown> }) {
+  const { data, error, busy, run } = useData(() => api.getAttendance(courseId, session), `${courseId}/${session}`);
+  const [changes, setChanges] = useState<Record<string, boolean>>({});
+  const [saved, setSaved] = useState(false);
+
+  if (!data) return <p className="text-sm text-slate-600">{error || 'Loading…'}</p>;
+  if (!data.learners.length) return <p className="text-sm text-slate-600">No learner is expected at this class yet.</p>;
+  const present = (l: (typeof data.learners)[number]) => changes[l.email] ?? l.present ?? false;
+
+  return (
+    <form
+      className="mt-3 space-y-2 border-t border-slate-100 pt-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const ok = await run(() => api.saveAttendance(courseId, session, data.learners.map((l) => ({ email: l.email, present: present(l) }))));
+        if (ok) { setSaved(true); await onSaved(); }
+      }}
+    >
+      <fieldset className="space-y-1">
+        <legend className="text-sm font-semibold text-slate-700">Tick everyone who attended</legend>
+        {data.learners.map((l) => (
+          <label key={l.email} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
+            <input type="checkbox" className="h-5 w-5 accent-[#163d63]" checked={present(l)} onChange={(e) => { setSaved(false); setChanges({ ...changes, [l.email]: e.target.checked }); }} />
+            <span className="font-semibold">{l.name}</span>
+            {l.present === null && <span className="text-slate-500">not marked</span>}
+          </label>
+        ))}
+      </fieldset>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <button type="submit" disabled={busy} className={`${button.primary} cursor-pointer disabled:opacity-50`}>Save attendance</button>
+      {saved && <span role="status" className="ml-3 text-sm font-semibold text-emerald-700">Saved</span>}
+    </form>
+  );
+}
+
+function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => Promise<unknown> }) {
+  const id = data.course.id;
+  const [form, setForm] = useState({ title: '', start: '', minutes: '120', cohort: '' });
+  const [open, setOpen] = useState<number | null>(null);
+  const cohortId = Number(form.cohort || data.cohorts[0]?.id || 0);
+
+  return (
+    <div className="space-y-6">
+      {isAdmin && (data.cohorts.length ? (
+        <form
+          className={`${card} grid gap-3 sm:grid-cols-2 lg:grid-cols-4`}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const start = new Date(form.start);
+            const end = new Date(start.getTime() + Number(form.minutes) * 60_000);
+            const ok = await run(() => api.scheduleClass(id, { title: form.title, start_time: start.toISOString(), end_time: end.toISOString(), cohortId }));
+            if (ok) setForm({ ...form, title: '', start: '' });
+          }}
+        >
+          <label className={label}>Class title<input className={input} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+          <label className={label}>Cohort<select className={input} value={cohortId} onChange={(e) => setForm({ ...form, cohort: e.target.value })}>{data.cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label className={label}>Starts (your time)<input className={input} type="datetime-local" required value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></label>
+          <label className={label}>Length in minutes<input className={input} type="number" required min={15} max={600} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} /></label>
+          <div><button type="submit" disabled={busy} className={`${button.primary} cursor-pointer disabled:opacity-50`}>Schedule class</button></div>
+        </form>
+      ) : (
+        <p className="text-sm text-slate-600">Create a cohort first, then schedule its classes here.</p>
+      ))}
+
+      {data.classes.length === 0 && <p className="text-sm text-slate-600">No class is scheduled.</p>}
+      <ul className="space-y-3">
+        {data.classes.map((s) => {
+          const started = new Date(s.start).getTime() <= Date.now();
+          return (
+            <li key={s.id} className={card}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-bold">{s.title}</p>
+                  <p className="text-sm text-slate-600">{when(s.start)} · {data.cohorts.find((c) => c.id === s.cohortId)?.name || 'All learners (does not count for attendance)'} · {s.marked ? `${s.marked} marked` : 'attendance not marked'}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" className={small} disabled={!started} aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
+                    {started ? 'Attendance' : 'Attendance opens at start'}
+                  </button>
+                  {isAdmin && !s.marked && <button type="button" className={small} disabled={busy} onClick={() => window.confirm(`Remove the class "${s.title}"?`) && run(() => api.removeClass(id, s.id))}>Remove</button>}
+                </div>
+              </div>
+              {open === s.id && <Attendance courseId={id} session={s.id} onSaved={reload} />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function ModuleLinks({ data, module, index, busy, run }: Props & { module: api.ManageData['modules'][number]; index: number }) {
+  const [form, setForm] = useState({ kind: 'video', title: '', url: '' });
+  const id = data.course.id;
+  return (
+    <li className={`${card} space-y-3`}>
+      <h3 className="font-bold">{index + 1}. {module.title}</h3>
+      {module.resources.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {module.resources.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span><span className="capitalize text-slate-600">{r.kind}: </span><a href={r.url} target="_blank" rel="noopener noreferrer" className={textLink}>{r.title}</a></span>
+              <button type="button" className={small} disabled={busy} onClick={() => run(() => api.removeResource(id, r.id))} aria-label={`Remove ${r.title}`}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Add a video, document or slides link</summary>
+        <form
+          className="mt-2 grid gap-3 sm:grid-cols-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await run(() => api.addResource(id, module.lessonId, form))) setForm({ ...form, title: '', url: '' });
+          }}
+        >
+          <label className={label}>Type<select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="video">Video</option><option value="document">Document</option><option value="slides">Slides</option></select></label>
+          <label className={label}>Title<input className={input} required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+          <label className={`${label} sm:col-span-2`}>Link<input className={input} type="url" required placeholder="https://" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
+          <div><button type="submit" disabled={busy} className={small}>Add link</button></div>
+        </form>
+      </details>
+    </li>
+  );
+}
+
+function Grading({ courseId, submission, onDone }: { courseId: string; submission: api.Submission; onDone: () => Promise<unknown> }) {
+  const [grade, setGrade] = useState(submission.grade === null ? '' : String(submission.grade));
+  const [feedback, setFeedback] = useState(submission.feedback);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async (status: 'passed' | 'needs_work') => {
+    setBusy(true);
+    setError('');
+    try {
+      await api.gradeWork(courseId, submission.id, { status, grade: grade === '' ? null : Number(grade), feedback });
+    } catch (e: any) {
+      setError(e.message);
+    }
+    await onDone();
+    setBusy(false);
+  };
+  return (
+    <div className="mt-2 space-y-2">
+      <label className={label}>Grade out of 100 (optional)<input className={`${input} block !w-32`} type="number" min={0} max={100} value={grade} onChange={(e) => setGrade(e.target.value)} /></label>
+      <label className={label}>Feedback<textarea className={input} rows={3} maxLength={2000} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></label>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => save('passed')} className={`${button.primary} cursor-pointer disabled:opacity-50`}>Pass</button>
+        <button type="button" disabled={busy} onClick={() => save('needs_work')} className={`${button.secondary} cursor-pointer disabled:opacity-50`}>Needs more work</button>
+      </div>
+    </div>
+  );
+}
+
+const STATUS = { submitted: 'To grade', passed: 'Passed', needs_work: 'Needs work' };
+
+function Gradebook({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }) {
+  const { data, error, busy, run } = useData(() => api.getGradebook(courseId), courseId);
+  if (!data) return <p className="text-sm text-slate-600">{error || 'Loading…'}</p>;
+
+  const waiting = data.rows.flatMap((r) =>
+    [r.capstone, r.project].filter((s): s is api.Submission => !!s && s.status === 'submitted').map((s) => ({ r, s }))
+  );
+  const work = (s: api.Submission | null) =>
+    s ? <a href={s.url} target="_blank" rel="noopener noreferrer" className={textLink}>{STATUS[s.status]}{s.grade !== null ? ` · ${s.grade}` : ''}</a> : <span className="text-slate-500">None</span>;
+
+  return (
+    <div className="space-y-8">
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <Section title={`Waiting for feedback (${waiting.length})`}>
+        {waiting.length === 0 && <p className="text-sm text-slate-600">Nothing is waiting.</p>}
+        <ul className="space-y-3">
+          {waiting.map(({ r, s }) => (
+            <li key={s.id} className={card}>
+              <p className="font-bold">{r.name} · <span className="capitalize">{s.kind}</span></p>
+              <p className="text-sm"><a href={s.url} target="_blank" rel="noopener noreferrer" className={`${textLink} break-all`}>{s.url}</a> <span className="text-slate-600">· sent {when(s.submittedAt)}</span></p>
+              {s.note && <p className="text-sm text-slate-600">{s.note}</p>}
+              <Grading courseId={courseId} submission={s} onDone={() => run(async () => {})} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Gradebook">
+        {isAdmin && (
+          <button type="button" className={small} onClick={() => run(() => api.download(`/api/admin/courses/${courseId}/gradebook.csv`, `gradebook-${courseId}.csv`))}>Download CSV</button>
+        )}
+        {data.rows.length === 0 ? (
+          <p className="text-sm text-slate-600">No one is registered on this course yet.</p>
+        ) : (
+          <div className={`${card} overflow-x-auto`}>
+            <table className="w-full min-w-[44rem] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-600">
+                  {['Learner', 'Cohort', 'Attendance', 'Modules', 'Best quiz', 'Capstone', 'Project', 'Certificate'].map((h) => <th key={h} scope="col" className="py-2 pr-3 font-semibold">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((r) => (
+                  <tr key={r.email} className="border-b border-slate-100 align-top">
+                    <th scope="row" className="py-2 pr-3 font-semibold">{r.name}<br /><span className="break-all text-xs font-normal text-slate-600">{r.email}</span></th>
+                    <td className="py-2 pr-3">{r.cohort || '—'}</td>
+                    <td className="py-2 pr-3">{r.attendance.classes ? `${r.attendance.percent}% (${r.attendance.present}/${r.attendance.classes})` : '—'}</td>
+                    <td className="py-2 pr-3">{r.modulesDone}/{r.modulesTotal}</td>
+                    <td className="py-2 pr-3">{r.bestQuiz === null ? '—' : `${Math.round(r.bestQuiz)}%`}</td>
+                    <td className="py-2 pr-3">{work(r.capstone)}</td>
+                    <td className="py-2 pr-3">{work(r.project)}</td>
+                    <td className="py-2">
+                      {r.certificate ? (
+                        <>
+                          <span className="font-mono text-xs">{r.certificate.code}</span>
+                          {r.certificate.withdrawn && <span className="block font-semibold text-amber-800">Withdrawn</span>}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="block cursor-pointer text-xs font-semibold text-[#163d63] underline"
+                              onClick={() => window.confirm(`${r.certificate!.withdrawn ? 'Restore' : 'Withdraw'} the certificate of ${r.name}?`) && run(() => api.setWithdrawn(r.certificate!.code, !r.certificate!.withdrawn))}
+                            >
+                              {r.certificate.withdrawn ? 'Restore' : 'Withdraw'}
+                            </button>
+                          )}
+                        </>
+                      ) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+const TABS = [['cohorts', 'Cohorts and learners'], ['classes', 'Classes and attendance'], ['modules', 'Lesson links'], ['grades', 'Grading']] as const;
+
+export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }) {
+  const { data, error, busy, run } = useData(() => api.getManage(courseId), courseId);
+  const asked = new URLSearchParams(window.location.search).get('tab');
+  const [tab, setTab] = useState<string>(TABS.some(([id]) => id === asked) ? asked! : 'cohorts');
+  const props = data && { data, isAdmin, busy, run };
+
+  const choose = (id: string) => {
+    setTab(id);
+    window.history.replaceState(null, '', `?tab=${id}`);
+  };
+
+  return (
+    <Shell courseId={courseId} title={data?.course.title || 'Manage course'} subtitle="Cohorts, attendance, lesson links and grading" error={error} loading={!data}>
+      {props && (
+        <>
+          <nav aria-label="Sections" className="flex flex-wrap gap-2">
+            {TABS.map(([id, name]) => (
+              <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => choose(id)} className={tab === id ? `${small} !border-[#163d63] !bg-[#163d63] !text-white` : small}>{name}</button>
+            ))}
+          </nav>
+          {tab === 'cohorts' && <Cohorts {...props} />}
+          {tab === 'classes' && <Classes {...props} reload={() => run(async () => {})} />}
+          {tab === 'modules' && <ol className="space-y-3">{props.data.modules.map((m, i) => <ModuleLinks key={i} {...props} module={m} index={i} />)}</ol>}
+          {tab === 'grades' && <Gradebook courseId={courseId} isAdmin={isAdmin} />}
+        </>
+      )}
+    </Shell>
+  );
+}

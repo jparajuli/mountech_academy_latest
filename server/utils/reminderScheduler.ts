@@ -5,7 +5,7 @@ export function processReminderEmails() {
   try {
     // 1. Fetch pending unsent live sessions
     const sessions = db.prepare(`
-      SELECT id, course_id, title, start_time 
+      SELECT id, course_id, title, start_time, cohort_id
       FROM live_sessions 
       WHERE reminder_sent = 0
     `).all() as any[];
@@ -36,9 +36,10 @@ export function processReminderEmails() {
 
         // C. Track down all scholars registered for this track
         const enrollments = db.prepare(`
-          SELECT email, name FROM enrollments 
-          WHERE courseId = ?
-        `).all(session.course_id) as any[];
+          SELECT email, name FROM enrollments
+          WHERE courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
+            AND (? IS NULL OR cohort_id = ?)
+        `).all(session.course_id, session.cohort_id, session.cohort_id) as any[];
 
         if (enrollments.length === 0) {
           console.log(`[SCHEDULER] No active student enrollments found for course track ID: ${session.course_id}.`);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DashboardData } from '../../types';
 import { discardDraft, publishDraft } from '../../api';
-import { Link } from '../../utils/router';
+import { Link, navigate } from '../../utils/router';
 import { button } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from './ui';
 
@@ -74,6 +74,22 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
         ) : (
           <p className="text-sm text-slate-600">No drafts are waiting.</p>
         )}
+      </Section>
+
+      <Section title="Cohorts, attendance and grading">
+        <label className="block max-w-xl space-y-1 text-sm font-semibold text-slate-700">
+          Open a course
+          <select
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            value=""
+            onChange={(e) => e.target.value && navigate(`/courses/${e.target.value}/manage`)}
+          >
+            <option value="">Choose a course…</option>
+            {data.courseList.map((c) => (
+              <option key={c.id} value={c.id}>{c.title} ({c.learners} learners, {c.cohorts} cohorts)</option>
+            ))}
+          </select>
+        </label>
       </Section>
 
       <Section title="Manage">

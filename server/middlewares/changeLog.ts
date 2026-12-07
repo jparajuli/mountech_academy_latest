@@ -5,7 +5,7 @@ import db from "../db/database.js";
 export function logChange(action: string) {
   return (req: Request, res: Response, next: NextFunction) => {
     // Read before the handler runs: validation may replace req.body
-    const subject = req.params.courseId || req.params.id || req.params.enrollmentId || req.params.lessonId || req.body?.email || req.body?.title;
+    const subject = req.params.courseId || req.params.id || req.params.enrollmentId || req.params.lessonId || req.params.code || req.body?.email || req.body?.title;
     const send = res.json.bind(res);
     res.json = (body: any) => {
       if (res.statusCode < 400 && req.user) {

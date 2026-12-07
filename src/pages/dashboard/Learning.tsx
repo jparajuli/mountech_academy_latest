@@ -11,7 +11,10 @@ function CourseProgress({ course }: { course: LearningCourse }) {
     <li className={card}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 className="font-bold text-slate-900">{course.title}</h3>
-        <Link href={`/courses/${course.id}`} className={textLink}>Open course</Link>
+        <span className="flex gap-4">
+          <Link href={`/courses/${course.id}/learn`} className={textLink}>My progress</Link>
+          <Link href={`/courses/${course.id}`} className={textLink}>Open course</Link>
+        </span>
       </div>
       {course.lessons.length > 0 && (
         <>
@@ -106,7 +109,10 @@ export default function Learning({ data }: { data: DashboardData['learning'] }) 
             {certificates.map((c) => (
               <li key={c.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
                 <span className="font-semibold">{c.title}</span>
-                <Link href={`/courses/${c.id}`} className={`${textLink} text-sm`}>Get certificate on the course page</Link>
+                <span className="flex flex-wrap gap-4 text-sm">
+                  <Link href={`/courses/${c.id}/learn`} className={textLink}>Download</Link>
+                  {c.certificate && <Link href={`/certificates/${c.certificate}`} className={textLink}>Check page ({c.certificate})</Link>}
+                </span>
               </li>
             ))}
           </ul>

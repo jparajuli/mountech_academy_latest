@@ -1,13 +1,23 @@
-import crypto from "crypto";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import path from "path";
 import fs from "fs";
 
-export async function generateCertificatePDF(studentName: string, courseTitle: string, dateStr: string): Promise<Buffer> {
-  const certId = "MT-" + crypto.createHash("md5").update(`${studentName}-${courseTitle}`).digest("hex").substring(0, 10).toUpperCase();
-  
-  const cleanName = studentName.replace(/[()]/g, "");
-  const cleanTitle = courseTitle.replace(/[()]/g, "");
+export interface CertificateDetails {
+  learnerName: string;
+  courseTitle: string;
+  instructorName: string;
+  issuedAt: string;
+  code: string;
+  verifyUrl: string;
+}
+
+export async function generateCertificatePDF(details: CertificateDetails): Promise<Buffer> {
+  // The standard PDF fonts cover Latin letters only
+  const printable = (text: string) => text.normalize("NFC").replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D]/g, "").trim();
+  const cleanName = printable(details.learnerName) || details.code;
+  const cleanTitle = printable(details.courseTitle);
+  const instructor = printable(details.instructorName);
+  const dateStr = new Date(details.issuedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([842, 595]);
@@ -114,9 +124,10 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
   });
 
   drawCenteredText("for completing the course", 11.5, 258, fontTimesRomanItalic, rgb(0.35, 0.38, 0.45));
-  drawCenteredText(cleanTitle, 16.5, 222, fontHelveticaBold, rgb(0.0, 0.44, 0.85));
+  drawCenteredText(cleanTitle, Math.min(16.5, (16.5 * 740) / fontHelveticaBold.widthOfTextAtSize(cleanTitle, 16.5)), 222, fontHelveticaBold, rgb(0.0, 0.44, 0.85));
 
-  drawCenteredText(`Issued: ${dateStr}  |  ID: ${certId}`, 10, 175, fontHelvetica, rgb(0.40, 0.45, 0.55));
+  if (instructor) drawCenteredText(`Instructor: ${instructor}`, 10.5, 196, fontHelvetica, rgb(0.35, 0.38, 0.45));
+  drawCenteredText(`Issued: ${dateStr}  |  Certificate code: ${details.code}`, 10, 175, fontHelvetica, rgb(0.40, 0.45, 0.55));
 
   // Seal badge
   const centerSealX = 421;
@@ -161,15 +172,7 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
     font: fontHelveticaBold,
     color: rgb(0.06, 0.09, 0.16)
   });
-  const labelSeal = "COMPLETED";
-  page.drawText(labelSeal, {
-    x: centerSealX - fontHelveticaBold.widthOfTextAtSize(labelSeal, 7) / 2,
-    y: centerSealY - 42,
-    size: 7,
-    font: fontHelveticaBold,
-    color: rgb(0.85, 0.67, 0.12)
-  });
-
+  drawCenteredText(`Check this certificate: ${details.verifyUrl}`, 9, 62, fontHelvetica, rgb(0.06, 0.09, 0.16));
   const authenticityText = "Questions about this certificate: aimldsn@gmail.com";
   drawCenteredText(authenticityText, 8, 48, fontHelvetica, rgb(0.45, 0.50, 0.60));
 

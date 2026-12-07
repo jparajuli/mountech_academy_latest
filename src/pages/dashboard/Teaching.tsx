@@ -25,6 +25,9 @@ function CourseCard({ course }: { course: TeachingCourse }) {
       )}
 
       <nav aria-label={`Manage ${course.title}`} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <Link href={`/courses/${course.id}/manage?tab=classes`} className={textLink}>Attendance</Link>
+        <Link href={`/courses/${course.id}/manage?tab=grades`} className={textLink}>Grading</Link>
+        <Link href={`/courses/${course.id}/manage?tab=modules`} className={textLink}>Lesson links</Link>
         <Link href={manage('materials')} className={textLink}>Materials</Link>
         <Link href={manage('syllabus')} className={textLink}>Syllabus</Link>
         <Link href={manage('exams')} className={textLink}>Exams</Link>

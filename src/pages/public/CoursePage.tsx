@@ -4,6 +4,7 @@ import PublicLayout, { button } from '../../components/public/PublicLayout';
 import { Badges } from '../../components/public/PublicCourseCard';
 import { useCatalog } from './useCatalog';
 import { feeLabel } from '../../utils/fee';
+import { cohortLine } from '../../utils/cohort';
 
 export default function CoursePage({ courseId }: { courseId: string }) {
   const { courses, loading, error } = useCatalog();
@@ -32,7 +33,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
     <div className="rounded-xl border border-slate-200 bg-white p-5">
       <p className="text-2xl font-bold">{feeLabel(course)}</p>
       <p className="mt-1 text-sm text-slate-600">{course.type} · {course.duration} · {course.lessonCount}</p>
-      {!course.hasContent && !course.isSample && <p className="mt-3 text-sm font-semibold text-slate-800">Cohort dates to be announced</p>}
+      {cohortLine(course) && <p className="mt-3 text-sm font-semibold text-slate-800">{cohortLine(course)}</p>}
       <Link href={`/signin?mode=signup&next=${encodeURIComponent(here)}`} onClick={() => rememberReturnTo(here)} className={`${button.primary} mt-4 w-full`}>
         {course.isPaid ? 'Sign in to register' : 'Sign in to enroll'}
       </Link>

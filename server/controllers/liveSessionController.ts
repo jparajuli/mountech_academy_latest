@@ -3,11 +3,17 @@ import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import db from "../db/database.js";
 import { canManageCourse, canViewCourse, courseIdFromRef } from "../utils/access.js";
+import { enrolmentOf } from "../utils/completion.js";
+
+// A cohort's classes are for its learners and for the course's staff
+function inMyCohort(user: { email: string; role?: string }, courseId: string, cohortId: number | null) {
+  return !cohortId || canManageCourse(user, courseId) || enrolmentOf(user.email, courseId)?.cohort_id === cohortId;
+}
 
 // Phase 2: Live Session Controllers
 export function createLiveSession(req: Request, res: Response) {
   const { courseId } = req.params;
-  const { title, start_time, end_time, scheduled_start_time, is_live_scheduled } = req.body;
+  const { title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohortId } = req.body;
 
   try {
     const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(courseId) as { title: string } | undefined;
@@ -15,13 +21,20 @@ export function createLiveSession(req: Request, res: Response) {
       return res.status(404).json({ error: "Course not found" });
     }
 
+    if (!(Date.parse(end_time) > Date.parse(start_time))) {
+      return res.status(400).json({ error: "The class must end after it starts." });
+    }
+    if (cohortId && !db.prepare("SELECT 1 FROM cohorts WHERE id = ? AND course_id = ?").get(cohortId, courseId)) {
+      return res.status(400).json({ error: "That cohort is not part of this course." });
+    }
+
     const scheduledTime = scheduled_start_time || start_time;
     const isLive = is_live_scheduled !== false ? 1 : 0;
 
     const result = db.prepare(`
-      INSERT INTO live_sessions (course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(courseId, title.trim(), start_time, end_time, scheduledTime, isLive);
+      INSERT INTO live_sessions (course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohort_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(courseId, title.trim(), start_time, end_time, scheduledTime, isLive, cohortId ?? null);
 
     return res.status(201).json({
       success: true,
@@ -47,14 +60,14 @@ export function listLiveSessions(req: Request, res: Response) {
 
   try {
     const sessions = db.prepare(`
-      SELECT id, course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled FROM live_sessions
+      SELECT id, course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohort_id FROM live_sessions
       WHERE course_id = ?
       ORDER BY datetime(start_time) ASC
     `).all(courseId) as any[];
 
     return res.json({
       success: true,
-      sessions: sessions.map(s => ({
+      sessions: sessions.filter(s => inMyCohort((req as any).user, courseId, s.cohort_id)).map(s => ({
         ...s,
         is_live_scheduled: !!s.is_live_scheduled
       }))
@@ -77,6 +90,10 @@ export function joinLiveSession(req: Request, res: Response) {
 
     if (!canViewCourse(user, session.course_id)) {
       return res.status(403).json({ error: "Access Denied: You must be registered in this course to join the live session." });
+    }
+
+    if (!inMyCohort(user, session.course_id, session.cohort_id)) {
+      return res.status(403).json({ error: "This class is for another cohort." });
     }
 
     const startEpoch = new Date(session.start_time).getTime();

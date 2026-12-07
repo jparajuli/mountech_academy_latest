@@ -3,6 +3,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { teachingCourseIds } from "../utils/access.js";
+import { issueIfEarned } from "../utils/completion.js";
 import { deleteDraft, describeDraft, getDraft, userName } from "../utils/drafts.js";
 
 const parseList = (json: string | null | undefined): any[] => {
@@ -36,6 +37,9 @@ function learning(email: string) {
       pendingPayments.push({ courseId: course.id, title: course.title, reference: e.payment_reference, since: e.timestamp });
       continue;
     }
+    // A certificate earned since the last visit (the cohort ended, say) appears now
+    const certificate = issueIfEarned(email, course.id);
+    if (certificate) e.status = "Completed";
     const progress = progressOf(email, course.id);
     const lessons = parseList(course.syllabus).map((item, i) => ({
       title: String(item?.title || `Lesson ${i + 1}`),
@@ -45,6 +49,8 @@ function learning(email: string) {
       id: course.id,
       title: course.title,
       completed: e.status === "Completed",
+      certificate: certificate && !certificate.revoked_at ? certificate.code : null,
+      cohortId: e.cohort_id ?? null,
       lessons,
       lastOpenedAt: progress.lastOpenedAt,
     });
@@ -57,7 +63,7 @@ function learning(email: string) {
   const now = Date.now();
   const nextSession = courses
     .flatMap((c) =>
-      (db.prepare("SELECT title, start_time, end_time FROM live_sessions WHERE course_id = ?").all(c.id) as any[])
+      (db.prepare("SELECT title, start_time, end_time FROM live_sessions WHERE course_id = ? AND (cohort_id IS NULL OR cohort_id = ?)").all(c.id, c.cohortId) as any[])
         .map((s) => ({ courseId: c.id, courseTitle: c.title, title: s.title, start: s.start_time, end: s.end_time }))
     )
     .filter((s) => new Date(s.end).getTime() > now)
@@ -119,6 +125,12 @@ function overview() {
     courses: count("SELECT COUNT(*) AS n FROM courses"),
     drafts,
     changes,
+    courseList: db.prepare(`
+      SELECT c.id, c.title,
+             (SELECT COUNT(*) FROM enrollments e WHERE e.courseId = c.id AND (e.payment_status IS NULL OR e.payment_status != 'pending')) AS learners,
+             (SELECT COUNT(*) FROM cohorts k WHERE k.course_id = c.id) AS cohorts
+      FROM courses c WHERE c.is_locked = 0 ORDER BY learners DESC, c.title
+    `).all(),
   };
 }
 

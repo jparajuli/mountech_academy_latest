@@ -29,6 +29,8 @@ export interface Course {
   isPaid?: boolean;
   priceLabel?: string;
   hasContent?: boolean;
+  delivery?: 'cohort' | 'self-paced';
+  nextCohort?: { startDate: string; endDate: string; full: boolean } | null;
   price?: number;
   isLocked?: boolean;
   isSample?: boolean;
@@ -145,6 +147,7 @@ export interface LearningCourse {
   id: string;
   title: string;
   completed: boolean;
+  certificate: string | null;
   lessons: { title: string; done: boolean }[];
   lastOpenedAt: string | null;
 }
@@ -174,6 +177,7 @@ export interface DashboardData {
     courses: number;
     drafts: (DraftInfo & { courseId: string; title: string })[];
     changes: { actor: string; action: string; subject: string | null; at: string }[];
+    courseList: { id: string; title: string; learners: number; cohorts: number }[];
   };
 }
 

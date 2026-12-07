@@ -11,13 +11,6 @@ export const EnrollSchema = z.object({
     .min(1, { message: "courseTitle is required to enroll." }),
 });
 
-export const CompleteSchema = z.object({
-  courseId: z
-    .string()
-    .trim()
-    .min(1, { message: "courseId is required to complete a course." }),
-});
-
 export const RatingSchema = z.object({
   courseId: z
     .string()
@@ -71,6 +64,7 @@ export const LiveSessionSchema = z.object({
   end_time: z.string().trim().min(1, { message: "End time is required." }),
   scheduled_start_time: z.string().trim().optional().nullable(),
   is_live_scheduled: z.boolean().optional().default(true),
+  cohortId: z.number().int().positive().nullable().optional(),
 });
 
 
