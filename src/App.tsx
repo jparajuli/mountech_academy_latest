@@ -13,6 +13,7 @@ import { getProfile, getEnrollments, enrollInCourse, completeCourse, clearToken,
 const Courses = lazy(() => import('./pages/Courses'));
 const CourseDetail = lazy(() => import('./pages/CourseDetail'));
 const InstructorPortal = lazy(() => import('./pages/InstructorPortal'));
+const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
 
 function Loader() {
   return (
@@ -46,7 +47,7 @@ export default function App() {
   // Public pages set their own titles
   useEffect(() => {
     if (path === '/signin') document.title = 'Sign in | Mountech Academy';
-    if (path === '/dashboard') document.title = 'My dashboard | Mountech Academy';
+    if (path === '/workspace') document.title = 'Workspace | Mountech Academy';
   }, [path]);
 
   // Remember where a visitor was heading when they were sent to sign in
@@ -278,7 +279,8 @@ export default function App() {
       );
     }
 
-    if (path !== '/dashboard') return <Redirect to="/" />;
+    if (path === '/dashboard') return <Dashboard user={user} onSignOut={handleSignOut} />;
+    if (path !== '/workspace') return <Redirect to="/" />;
 
     return (
       <Courses

@@ -1,0 +1,77 @@
+import React from 'react';
+import { TeachingCourse } from '../../types';
+import { Link } from '../../utils/router';
+import Announcements from './Announcements';
+import { card, textLink, when } from './ui';
+
+function CourseCard({ course }: { course: TeachingCourse }) {
+  const manage = (tab: string) => `/instructor/courses/${course.id}?tab=${tab}`;
+  const { draft, students } = course;
+  return (
+    <li className={`${card} space-y-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-bold text-slate-900">{course.title}</h3>
+        <span className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+          {course.published ? 'Published' : 'Not published'}
+        </span>
+      </div>
+
+      {draft && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          {draft.outdated
+            ? 'The live syllabus changed after your draft. Open the syllabus and save your changes again.'
+            : `Syllabus draft saved ${when(draft.updatedAt)} by ${draft.updatedByName}. Waiting for an admin to publish it.`}
+        </p>
+      )}
+
+      <nav aria-label={`Manage ${course.title}`} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <Link href={manage('materials')} className={textLink}>Materials</Link>
+        <Link href={manage('syllabus')} className={textLink}>Syllabus</Link>
+        <Link href={manage('exams')} className={textLink}>Exams</Link>
+        <Link href={`/courses/${course.id}`} className={textLink}>View as course page</Link>
+      </nav>
+
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-800">Students and results ({students.length})</summary>
+        {students.length ? (
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-600">
+                  <th className="py-2 pr-4 font-semibold">Student</th>
+                  <th className="py-2 pr-4 font-semibold">Lessons</th>
+                  <th className="py-2 pr-4 font-semibold">Best exam score</th>
+                  <th className="py-2 font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((s) => (
+                  <tr key={s.email} className="border-b border-slate-100 align-top">
+                    <td className="py-2 pr-4"><span className="font-semibold">{s.name}</span><br /><span className="break-all text-xs text-slate-600">{s.email}</span></td>
+                    <td className="py-2 pr-4">{s.lessonsDone} / {course.lessonCount}</td>
+                    <td className="py-2 pr-4">{s.bestScore === null ? 'No attempt' : `${Math.round(s.bestScore)}%${s.passed ? ' (passed)' : ''}`}</td>
+                    <td className="py-2">{s.completed ? 'Completed' : 'In progress'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-slate-600">No students are enrolled yet.</p>
+        )}
+      </details>
+
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-800">Announcements</summary>
+        <div className="mt-2"><Announcements courseId={course.id} canPost /></div>
+      </details>
+    </li>
+  );
+}
+
+export default function Teaching({ courses }: { courses: TeachingCourse[] }) {
+  if (!courses.length) {
+    return <p className={`${card} text-sm text-slate-700`}>No course is assigned to you yet. An administrator can assign one.</p>;
+  }
+  return <ul className="space-y-4">{courses.map((c) => <CourseCard key={c.id} course={c} />)}</ul>;
+}

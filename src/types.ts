@@ -132,3 +132,52 @@ export interface Lesson {
 }
 
 
+
+export interface DraftInfo {
+  updatedAt: string;
+  updatedByName: string;
+  outdated: boolean;
+}
+
+export interface LearningCourse {
+  id: string;
+  title: string;
+  completed: boolean;
+  lessons: { title: string; done: boolean }[];
+  lastOpenedAt: string | null;
+}
+
+export interface TeachingCourse {
+  id: string;
+  title: string;
+  published: boolean;
+  lessonCount: number;
+  students: { name: string; email: string; completed: boolean; lessonsDone: number; bestScore: number | null; passed: boolean }[];
+  draft: DraftInfo | null;
+}
+
+export interface DashboardData {
+  role: 'admin' | 'instructor' | 'student';
+  learning: {
+    courses: LearningCourse[];
+    pendingPayments: { courseId: string; title: string; reference: string | null; since: string }[];
+    continueCourseId: string | null;
+    nextSession: { courseId: string; courseTitle: string; title: string; start: string; end: string } | null;
+  };
+  teaching?: TeachingCourse[];
+  overview?: {
+    users: number;
+    enrolments: number;
+    pendingPayments: number;
+    courses: number;
+    drafts: (DraftInfo & { courseId: string; title: string })[];
+    changes: { actor: string; action: string; subject: string | null; at: string }[];
+  };
+}
+
+export interface Announcement {
+  id: number;
+  body: string;
+  author: string;
+  createdAt: string;
+}

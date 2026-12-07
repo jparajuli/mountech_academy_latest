@@ -31,6 +31,7 @@ import {
   getSlideRevisions,
   generateSlidesAI,
 } from "../controllers/instructorController.js";
+import { logChange } from "../middlewares/changeLog.js";
 
 const router = Router();
 
@@ -103,6 +104,7 @@ router.put(
   requireRole(["instructor", "admin"]),
   requireCourseOwnership,
   validateRequest(UpdateSyllabusSchema),
+  logChange("Changed a syllabus"),
   updateCourseSyllabus
 );
 

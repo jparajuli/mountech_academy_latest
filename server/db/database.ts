@@ -1000,6 +1000,39 @@ try {
   console.error("[DB SEEDER ERROR] Seeding aborted because:", seedingError.message);
 }
 
+// Role dashboards: lesson progress, course announcements, unpublished syllabus
+// changes and a record of who changed what
+db.exec(`
+  CREATE TABLE IF NOT EXISTS course_progress (
+    email TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    completed_json TEXT NOT NULL DEFAULT '[]',
+    last_opened_at TEXT NOT NULL,
+    PRIMARY KEY (email, course_id)
+  );
+  CREATE TABLE IF NOT EXISTS course_announcements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS course_drafts (
+    course_id TEXT PRIMARY KEY,
+    syllabus TEXT,
+    syllabus_content TEXT,
+    updated_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS change_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    subject TEXT,
+    at TEXT NOT NULL
+  );
+`);
+
 try {
   removeInventedContent(db);
 } catch (err: any) {

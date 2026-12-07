@@ -5,18 +5,19 @@ import { requireAuth, requireRole } from "../middlewares/auth.js";
 import { listUsers, addUser, updateUser, resendInvite } from "../controllers/userAdminController.js";
 import { getEnrollments, getAuditLogs, getStudentsOverview } from "../controllers/adminController.js";
 import { getPendingPayments, approvePayment } from "../controllers/paymentController.js";
+import { logChange } from "../middlewares/changeLog.js";
 
 const router = Router();
 
 router.get("/users", requireAuth, requireRole(["admin"]), listUsers);
-router.post("/users", requireAuth, requireRole(["admin"]), validateRequest(AddUserSchema), addUser);
-router.put("/users", requireAuth, requireRole(["admin"]), validateRequest(UpdateUserSchema), updateUser);
+router.post("/users", requireAuth, requireRole(["admin"]), validateRequest(AddUserSchema), logChange("Added a user"), addUser);
+router.put("/users", requireAuth, requireRole(["admin"]), validateRequest(UpdateUserSchema), logChange("Changed a user"), updateUser);
 router.post("/users/invite", requireAuth, requireRole(["admin"]), resendInvite);
 router.get("/enrollments", requireAuth, requireRole(["admin"]), getEnrollments);
 router.get("/students/overview", requireAuth, requireRole(["admin"]), getStudentsOverview);
 router.get("/payments/pending", requireAuth, requireRole(["admin"]), getPendingPayments);
-router.post("/payments/approve/:enrollmentId", requireAuth, requireRole(["admin"]), approvePayment);
+router.post("/payments/approve/:enrollmentId", requireAuth, requireRole(["admin"]), logChange("Approved a payment"), approvePayment);
 router.get("/audit-logs", requireAuth, requireRole(["admin"]), getAuditLogs);
-router.put("/users/role", requireAuth, requireRole(["admin"]), validateRequest(UpdateRoleSchema), updateUser);
+router.put("/users/role", requireAuth, requireRole(["admin"]), validateRequest(UpdateRoleSchema), logChange("Changed a user role"), updateUser);
 
 export default router;
