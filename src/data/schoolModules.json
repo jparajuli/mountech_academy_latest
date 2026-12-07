@@ -1,0 +1,194 @@
+[
+ {
+  "phase": "Discover",
+  "title": "AI Around Us",
+  "focus": "What AI is and isn’t",
+  "activity": "AI or Not AI?",
+  "will": [
+   "Explain AI in your own words",
+   "Tell AI apart from automation and ordinary software",
+   "Find five real-life uses of AI"
+  ],
+  "assess": [
+   "Classify 10 examples and explain 3 choices",
+   "Create an “AI in my life” map showing the data behind each use",
+   "Analyse 3 systems: input → task → output → benefit → risk → accountability"
+  ]
+ },
+ {
+  "phase": "Understand",
+  "title": "How Machines Learn",
+  "focus": "Data, patterns, training, prediction",
+  "activity": "Be the Algorithm · Train the Human AI",
+  "will": [
+   "Understand training data, features and patterns",
+   "Explain classification and prediction",
+   "See how poor or missing data causes errors"
+  ],
+  "assess": [
+   "Sort new examples and explain the rule used",
+   "Explain errors caused by incomplete training data",
+   "Audit an unbalanced dataset and propose fixes"
+  ]
+ },
+ {
+  "phase": "Understand",
+  "title": "Inside Generative AI",
+  "focus": "LLMs, tokens, context, generation",
+  "activity": "Predict the Next Word · Context Changes Everything",
+  "will": [
+   "Understand generative AI and tokens at an introductory level",
+   "See how context changes prediction",
+   "Explain why a fluent answer can still be false"
+  ],
+  "assess": [
+   "Explain generative AI with an analogy",
+   "Explain training → context → prediction → output",
+   "Explain fluent unreliability and design verification steps"
+  ]
+ },
+ {
+  "phase": "Talk",
+  "title": "Talking to AI",
+  "focus": "Prompting and communication",
+  "activity": "Prompt Makeover · Prompt Battle",
+  "will": [
+   "Build prompts with Role → Task → Context → Constraints → Output",
+   "Improve prompts through iteration",
+   "Judge outputs, not just write instructions"
+  ],
+  "assess": [
+   "Improve 3 weak prompts",
+   "Build and explain a complete 5-part prompt",
+   "Compare prompting strategies for accuracy and assumptions"
+  ]
+ },
+ {
+  "phase": "Learn",
+  "title": "AI as Your Learning Partner",
+  "focus": "Tutoring, revision, questioning",
+  "activity": "Teach Me, Don’t Tell Me · Build Your AI Tutor",
+  "will": [
+   "Use AI as tutor, quiz-maker, study planner and Socratic partner",
+   "Follow Ask → Attempt → Feedback → Improve → Explain → Verify",
+   "Avoid Ask → Copy → Submit"
+  ],
+  "assess": [
+   "Learn one concept with AI, then explain it without AI",
+   "Document an AI-assisted revision session",
+   "Design and evaluate an AI-supported learning strategy"
+  ]
+ },
+ {
+  "phase": "Apply",
+  "title": "AI Across School Subjects",
+  "focus": "Maths, science, languages, humanities",
+  "activity": "Subject Challenge Lab (station rotation)",
+  "will": [
+   "Maths: check three solution methods",
+   "Physics: explain gravity for three ages · Biology: build a photosynthesis tutor",
+   "English, history, languages, geography: improve, compare, converse, investigate"
+  ],
+  "assess": [
+   "Complete 2 stations and state one new thing learned",
+   "Complete 3 stations and identify an AI error",
+   "Design a subject workflow showing where AI should and shouldn’t be used"
+  ]
+ },
+ {
+  "phase": "Research",
+  "title": "Research & Critical Thinking",
+  "focus": "Claims, evidence, sources",
+  "activity": "AI Research Challenge",
+  "will": [
+   "Separate claims from evidence",
+   "Judge source credibility: who, what evidence, when, confirmed?",
+   "Treat AI output as a research lead, not a source"
+  ],
+  "assess": [
+   "Verify 3 AI facts with approved sources",
+   "Check a claim with 2 independent sources",
+   "Write an evidence brief covering conflicting information"
+  ]
+ },
+ {
+  "phase": "Challenge",
+  "title": "Can You Trust AI?",
+  "focus": "Hallucinations, bias, misinformation",
+  "activity": "AI Detective · Citation Detective · Fake or Real?",
+  "will": [
+   "Recognise hallucinations, fake citations and outdated information",
+   "Spot bias, overconfidence and manipulated media",
+   "Use STOP → CHECK → COMPARE → VERIFY → CITE"
+  ],
+  "assess": [
+   "Flag suspicious content in 5 short AI answers",
+   "Verify 5 claims and document evidence",
+   "Run an AI reliability audit including bias and source integrity"
+  ]
+ },
+ {
+  "phase": "Create",
+  "title": "Create with AI",
+  "focus": "Creativity, images, storytelling, design",
+  "activity": "AI Creativity Studio · contribution audit",
+  "will": [
+   "Use AI to brainstorm, then refine rather than accept",
+   "Keep human creative control",
+   "Understand authorship and attribution"
+  ],
+  "assess": [
+   "Make an AI-assisted story or poster and name your contribution",
+   "Show 3 deliberate improvements over AI suggestions",
+   "Write an authorship and AI-use statement"
+  ]
+ },
+ {
+  "phase": "Act responsibly",
+  "title": "Responsible & Ethical AI",
+  "focus": "Privacy, safety, copyright, deepfakes",
+  "activity": "AI Ethics Court",
+  "will": [
+   "Protect personal data and passwords",
+   "Understand academic integrity, copyright and fairness",
+   "Recognise deepfakes, cyberbullying and AI scams"
+  ],
+  "assess": [
+   "Sort 10 situations: Safe / Think First / Don’t Do It",
+   "Analyse a dilemma: action → people affected → benefits → risks → alternative",
+   "Complete an ethical impact assessment with safeguards"
+  ]
+ },
+ {
+  "phase": "Evaluate",
+  "title": "AI, Careers & Our Future",
+  "focus": "Society, careers, human + AI",
+  "activity": "Future of a Profession",
+  "will": [
+   "See AI changing tasks, not just whole jobs",
+   "Explore human–AI collaboration",
+   "Identify future skills: judgement, verification, creativity"
+  ],
+  "assess": [
+   "Create a “My Future Job + AI” poster",
+   "Analyse 5 changing tasks in one profession",
+   "Defend a 2035 career scenario, acknowledging uncertainty"
+  ]
+ },
+ {
+  "phase": "Innovate",
+  "title": "AI Innovation Challenge",
+  "focus": "Real-world problem solving",
+  "activity": "Team prototype + pitch at AI Innovation Day",
+  "will": [
+   "Define a real school or community problem",
+   "Design an AI-assisted solution with safeguards",
+   "Prototype without coding and pitch it"
+  ],
+  "assess": [
+   "Poster or storyboard of a safe AI concept",
+   "Mock-up + evidence + presentation",
+   "Evidence-based prototype + risk controls + defence of “why AI?”"
+  ]
+ }
+]

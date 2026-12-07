@@ -1,0 +1,1505 @@
+{
+ "source": "mountech-site index.html, commit e8c516f",
+ "masterclasses": [
+  {
+   "key": "c01",
+   "category": "Agentic AI & Systems",
+   "title": "Agentic AI & Multi-Agent Systems",
+   "subtitle": "Build autonomous agent networks",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Sarbagya R. Shakya",
+   "method": "30% theory, 70% production labs. Build real LangGraph pipelines, test deterministic verification loops, and deploy multi-agent orchestration systems.",
+   "modules": [
+    {
+     "title": "Agent Foundations & LLM Primitives",
+     "topics": [
+      "Tool use & function calling patterns",
+      "ReAct & plan-execute agent loops",
+      "Prompt engineering for deterministic output",
+      "Token budget management"
+     ]
+    },
+    {
+     "title": "Multi-Agent Orchestration",
+     "topics": [
+      "LangGraph DAG construction",
+      "Supervisor–worker agent hierarchies",
+      "Shared memory and state management",
+      "Error recovery & fallback chains"
+     ]
+    },
+    {
+     "title": "Production Agent Systems",
+     "topics": [
+      "FastAPI agent deployment",
+      "Logging, tracing & observability",
+      "Latency optimization under constraints",
+      "Security sandboxing & permission scopes"
+     ]
+    },
+    {
+     "title": "Applied Capstone",
+     "topics": [
+      "Nepal customs HS Code classification agent",
+      "Devanagari document processing pipeline",
+      "Multi-modal agent with OCR integration",
+      "Evaluation suite & human-in-the-loop"
+     ]
+    }
+   ],
+   "outcome": "Design, build, and deploy production-ready multi-agent systems on real-world Nepal institutional workflows."
+  },
+  {
+   "key": "c02",
+   "category": "Data & Engineering",
+   "title": "Machine Learning Engineering",
+   "subtitle": "Production ML from first principles",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Tej Bahadur Shahi",
+   "method": "Foundations-first with heavy production emphasis. Train, evaluate, and serve real models on Nepal-relevant datasets.",
+   "modules": [
+    {
+     "title": "ML Foundations & Feature Engineering",
+     "topics": [
+      "Supervised, unsupervised & semi-supervised",
+      "Feature selection & dimensionality reduction",
+      "Cross-validation & leakage prevention",
+      "Nepal statistical datasets & preprocessing"
+     ]
+    },
+    {
+     "title": "Classical & Ensemble Models",
+     "topics": [
+      "Linear/logistic regression deep-dives",
+      "Gradient boosting (XGBoost, LightGBM)",
+      "Random forests & bagging strategies",
+      "Model calibration & uncertainty"
+     ]
+    },
+    {
+     "title": "MLOps & Model Serving",
+     "topics": [
+      "MLflow experiment tracking",
+      "Model registry & versioning",
+      "FastAPI inference endpoints",
+      "A/B testing & canary deployments"
+     ]
+    },
+    {
+     "title": "Capstone: Agricultural Yield Prediction",
+     "topics": [
+      "Nepal DoA crop data ingestion",
+      "Feature store construction",
+      "Model training & hyperparameter tuning",
+      "Production deployment & monitoring"
+     ]
+    }
+   ],
+   "outcome": "Train, evaluate, deploy, and monitor ML models in production — using Nepal-domain data throughout."
+  },
+  {
+   "key": "c03",
+   "category": "Data & Engineering",
+   "title": "Data Engineering & Lakehouses",
+   "subtitle": "Pipelines, storage, and streaming",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Surya Basnet",
+   "method": "Hands-on data pipeline construction from raw ingestion to analytical serving. Build a full lakehouse in lab sessions.",
+   "modules": [
+    {
+     "title": "Data Architecture Principles",
+     "topics": [
+      "Medallion architecture (Bronze/Silver/Gold)",
+      "Batch vs streaming trade-offs",
+      "Schema evolution & data contracts",
+      "Nepal government open data formats"
+     ]
+    },
+    {
+     "title": "Pipeline Construction",
+     "topics": [
+      "Apache Kafka stream ingestion",
+      "dbt transformation layer",
+      "Airflow orchestration patterns",
+      "Delta Lake & Apache Iceberg"
+     ]
+    },
+    {
+     "title": "Analytical Storage & Query",
+     "topics": [
+      "ClickHouse OLAP deep-dive",
+      "DuckDB for in-process analytics",
+      "Qdrant vector index management",
+      "Query optimization & partitioning"
+     ]
+    },
+    {
+     "title": "Capstone: Nepal Economic Data Lakehouse",
+     "topics": [
+      "NRB and CBS data ingestion",
+      "Multi-source reconciliation pipeline",
+      "BI dashboard serving layer",
+      "SLA monitoring & alerting"
+     ]
+    }
+   ],
+   "outcome": "Design and build end-to-end data pipelines with modern lakehouse architecture — from raw ingestion to analyst-ready queries."
+  },
+  {
+   "key": "c04",
+   "category": "Agentic AI & Systems",
+   "title": "Generative AI & LLM Engineering",
+   "subtitle": "Build with foundation models",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Tej Bahadur Shahi",
+   "method": "Practical LLM application engineering — from prompt design through RAG pipelines to production deployment and evaluation.",
+   "modules": [
+    {
+     "title": "LLM Fundamentals",
+     "topics": [
+      "Transformer architecture intuition",
+      "Tokenization & embedding spaces",
+      "Context windows & attention patterns",
+      "Model comparison: GPT-4, Claude, Mistral"
+     ]
+    },
+    {
+     "title": "Prompt Engineering & RAG",
+     "topics": [
+      "Chain-of-thought & few-shot prompting",
+      "Vector retrieval & reranking",
+      "Devanagari RAG for Nepali documents",
+      "Hallucination detection & mitigation"
+     ]
+    },
+    {
+     "title": "Fine-Tuning & Adaptation",
+     "topics": [
+      "LoRA & QLoRA methodology",
+      "Dataset curation for Nepali domain",
+      "RLHF concepts & preference datasets",
+      "Evaluation with ROUGE & BERTScore"
+     ]
+    },
+    {
+     "title": "Production LLM Systems",
+     "topics": [
+      "vLLM & Ollama deployment",
+      "Cost optimization & caching layers",
+      "Safety guardrails & content filtering",
+      "Observability with LangSmith"
+     ]
+    }
+   ],
+   "outcome": "Build, fine-tune, and deploy production LLM applications — including Devanagari-aware RAG systems for Nepal institutions."
+  },
+  {
+   "key": "c05",
+   "category": "Security & Cloud",
+   "title": "DevSecOps Engineering",
+   "subtitle": "Security-first CI/CD pipelines",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dilip Yogi",
+   "method": "Build real pipelines with security embedded at every stage — from code commit to production infrastructure. Lab-heavy with real CVE exercises.",
+   "modules": [
+    {
+     "title": "Security Fundamentals & Threat Modelling",
+     "topics": [
+      "OWASP Top 10 for cloud-native apps",
+      "Zero-trust architecture principles",
+      "Attack surface mapping",
+      "Nepal-relevant compliance frameworks"
+     ]
+    },
+    {
+     "title": "Secure CI/CD Pipeline Construction",
+     "topics": [
+      "GitHub Actions hardened workflows",
+      "SAST/DAST integration (Semgrep, ZAP)",
+      "Container image scanning (Trivy, Grype)",
+      "Secrets management with HashiCorp Vault"
+     ]
+    },
+    {
+     "title": "Infrastructure Security",
+     "topics": [
+      "Terraform security policies (Checkov)",
+      "Kubernetes RBAC & network policies",
+      "Runtime threat detection (Falco)",
+      "Logging & SIEM integration"
+     ]
+    },
+    {
+     "title": "Incident Response & Hardening",
+     "topics": [
+      "Threat hunting with Sigma rules",
+      "Forensic container analysis",
+      "Disaster recovery & backup testing",
+      "Security audit report writing"
+     ]
+    }
+   ],
+   "outcome": "Design and operate secure CI/CD pipelines and cloud infrastructure — with real CVE remediation and compliance documentation."
+  },
+  {
+   "key": "c06",
+   "category": "Security & Cloud",
+   "title": "Cloud Architecture & Kubernetes",
+   "subtitle": "Design for scale and resilience",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Surya Basnet",
+   "method": "Design, deploy, and operate cloud-native infrastructure on AWS and Azure. Build real Kubernetes clusters in lab sessions.",
+   "modules": [
+    {
+     "title": "Cloud Foundations & Well-Architected Framework",
+     "topics": [
+      "AWS & Azure service landscape",
+      "Compute, storage, and networking primitives",
+      "Cost optimization strategies",
+      "Nepal data residency considerations"
+     ]
+    },
+    {
+     "title": "Containerization & Kubernetes",
+     "topics": [
+      "Docker image layering & optimisation",
+      "Kubernetes workload management",
+      "Helm chart authoring",
+      "GitOps with Argo CD"
+     ]
+    },
+    {
+     "title": "Reliability & Observability",
+     "topics": [
+      "Multi-region failover design",
+      "Prometheus + Grafana stack",
+      "Distributed tracing with OpenTelemetry",
+      "Chaos engineering with LitmusChaos"
+     ]
+    },
+    {
+     "title": "Capstone: Sovereign Deployment",
+     "topics": [
+      "On-premise Kubernetes cluster setup",
+      "Air-gapped registry & image management",
+      "Disaster recovery runbook authoring",
+      "Cost and performance benchmarking"
+     ]
+    }
+   ],
+   "outcome": "Architect, deploy, and operate production Kubernetes workloads — including air-gapped on-premise configurations for Nepali institutions."
+  },
+  {
+   "key": "c07",
+   "category": "Agentic AI & Systems",
+   "title": "Deep Learning & Computer Vision",
+   "subtitle": "Neural networks from scratch",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Sarbagya R. Shakya",
+   "method": "Mathematical foundations followed by PyTorch implementation. Final project is a production computer vision model on Nepal-domain imagery.",
+   "modules": [
+    {
+     "title": "Neural Network Mathematics",
+     "topics": [
+      "Backpropagation derivation",
+      "Optimization landscapes & SGD variants",
+      "Regularization: dropout, batch norm",
+      "GPU parallelism & memory management"
+     ]
+    },
+    {
+     "title": "Convolutional Architectures",
+     "topics": [
+      "CNN architecture families (ResNet, EfficientNet)",
+      "Transfer learning & feature extraction",
+      "Data augmentation strategies",
+      "Nepal satellite imagery datasets"
+     ]
+    },
+    {
+     "title": "Detection & Segmentation",
+     "topics": [
+      "YOLO family object detection",
+      "Semantic & instance segmentation",
+      "Flood extent mapping from SAR",
+      "Devanagari OCR pipeline"
+     ]
+    },
+    {
+     "title": "Capstone: Flood Detection Model",
+     "topics": [
+      "ESA Sentinel-1 data preprocessing",
+      "Model training on Nepal flood imagery",
+      "Inference API deployment",
+      "Integration with DHM alert pipeline"
+     ]
+    }
+   ],
+   "outcome": "Implement, train, and deploy deep learning models — including a production flood detection system on Nepal SAR satellite imagery."
+  },
+  {
+   "key": "c08",
+   "category": "Data & Engineering",
+   "title": "Applied Data Science & Analytics",
+   "subtitle": "Statistical insight to production",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Tej Bahadur Shahi",
+   "method": "Statistical rigor meets production analytics. Work on real Nepal datasets from CBS, NRB, and open government sources throughout.",
+   "modules": [
+    {
+     "title": "Statistics & Probability Foundations",
+     "topics": [
+      "Hypothesis testing & p-value interpretation",
+      "Bayesian inference fundamentals",
+      "Regression modelling assumptions",
+      "Time series stationarity & decomposition"
+     ]
+    },
+    {
+     "title": "Exploratory & Visual Analysis",
+     "topics": [
+      "Pandas profiling & data quality audits",
+      "Plotly & Altair for interactive dashboards",
+      "Geospatial analysis with GeoPandas",
+      "Nepal census & DHM data exploration"
+     ]
+    },
+    {
+     "title": "Predictive Modelling",
+     "topics": [
+      "Forecasting with Prophet & ARIMA",
+      "Classification on imbalanced datasets",
+      "Survival analysis for churn modelling",
+      "Model interpretation with SHAP"
+     ]
+    },
+    {
+     "title": "Capstone: Nepal Economic Forecasting",
+     "topics": [
+      "NRB inflation & remittance data",
+      "Multi-variate forecasting pipeline",
+      "Interactive Streamlit dashboard",
+      "Automated report generation"
+     ]
+    }
+   ],
+   "outcome": "Build end-to-end data science pipelines using Nepal’s own open datasets — from raw ingestion through statistical modelling to interactive dashboard."
+  },
+  {
+   "key": "c09",
+   "category": "Security & Cloud",
+   "title": "MLOps & Model Operations",
+   "subtitle": "ML systems at production scale",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dilip Yogi",
+   "method": "Build the full MLOps lifecycle — experiment tracking, model registry, serving infrastructure, and drift monitoring. Every step implemented in lab.",
+   "modules": [
+    {
+     "title": "Experiment & Lifecycle Management",
+     "topics": [
+      "MLflow: runs, params, metrics, artifacts",
+      "DVC for data & model versioning",
+      "Experiment comparison & reproducibility",
+      "Model cards & documentation standards"
+     ]
+    },
+    {
+     "title": "Model Serving Architecture",
+     "topics": [
+      "FastAPI REST endpoints for models",
+      "NVIDIA Triton inference server",
+      "Batch vs online inference patterns",
+      "SLA management & latency budgets"
+     ]
+    },
+    {
+     "title": "Monitoring & Reliability",
+     "topics": [
+      "Data drift detection (Evidently AI)",
+      "Model performance degradation alerts",
+      "Feature store with Feast",
+      "Canary & shadow deployment patterns"
+     ]
+    },
+    {
+     "title": "Capstone: End-to-End MLOps Platform",
+     "topics": [
+      "Multi-model registry setup",
+      "Automated retraining triggers",
+      "Grafana monitoring dashboard",
+      "Incident runbook & rollback procedures"
+     ]
+    }
+   ],
+   "outcome": "Build and operate a production MLOps platform — from experiment tracking through automated retraining and drift monitoring."
+  },
+  {
+   "key": "c10",
+   "category": "Emerging Tech",
+   "title": "Blockchain & Distributed Systems",
+   "subtitle": "Decentralized infrastructure",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Sarbagya R. Shakya",
+   "method": "Theory-to-implementation: build smart contracts, deploy test chains, and explore Nepal-relevant use cases including land registry and supply chain.",
+   "modules": [
+    {
+     "title": "Distributed Systems Foundations",
+     "topics": [
+      "CAP theorem & consistency models",
+      "Consensus algorithms (Raft, PBFT)",
+      "Byzantine fault tolerance",
+      "P2P network architecture"
+     ]
+    },
+    {
+     "title": "Blockchain Architecture",
+     "topics": [
+      "Bitcoin UTXO vs Ethereum account model",
+      "Merkle trees & cryptographic proofs",
+      "Gas mechanics & EVM internals",
+      "Nepal NRB CBDC research context"
+     ]
+    },
+    {
+     "title": "Smart Contract Development",
+     "topics": [
+      "Solidity fundamentals & patterns",
+      "Hardhat development environment",
+      "Security: reentrancy, overflow, access control",
+      "Audit tooling with Slither & MythX"
+     ]
+    },
+    {
+     "title": "Applied Capstone: Land Registry DApp",
+     "topics": [
+      "Nepal land record data modelling",
+      "Smart contract for ownership transfer",
+      "IPFS document storage integration",
+      "Frontend DApp with ethers.js"
+     ]
+    }
+   ],
+   "outcome": "Build and audit smart contracts — with a Nepal land registry DApp as the production capstone."
+  },
+  {
+   "key": "c11",
+   "category": "Emerging Tech",
+   "title": "Quantum Computing Foundations",
+   "subtitle": "Qubits, circuits & algorithms",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Tej Bahadur Shahi",
+   "method": "Mathematical foundations with Qiskit implementation. Explore where quantum advantage applies — and where it does not. No PhD required.",
+   "modules": [
+    {
+     "title": "Quantum Mechanics for Computing",
+     "topics": [
+      "Qubit superposition & measurement",
+      "Bloch sphere representation",
+      "Entanglement & Bell states",
+      "Decoherence & noise models"
+     ]
+    },
+    {
+     "title": "Quantum Circuit Design",
+     "topics": [
+      "Single and multi-qubit gates",
+      "Qiskit circuit construction",
+      "Quantum teleportation protocol",
+      "Error correction fundamentals"
+     ]
+    },
+    {
+     "title": "Quantum Algorithms",
+     "topics": [
+      "Grover search algorithm",
+      "Shor factoring overview",
+      "Quantum Fourier Transform",
+      "QAOA for combinatorial optimisation"
+     ]
+    },
+    {
+     "title": "Quantum ML & Future Landscape",
+     "topics": [
+      "Variational quantum circuits",
+      "Quantum kernel methods",
+      "NISQ-era hardware constraints",
+      "Nepal quantum readiness assessment"
+     ]
+    }
+   ],
+   "outcome": "Understand quantum computing from qubits to algorithms — and assess where quantum advantage applies in Nepal’s near-term technology landscape."
+  },
+  {
+   "key": "c12",
+   "category": "Emerging Tech",
+   "title": "AI Ethics, Policy & Governance",
+   "subtitle": "Responsible AI for Nepal",
+   "hours": 40,
+   "price": "NPR 10,000 / USD 100",
+   "instructor": "Dr. Jhanak Parajuli",
+   "method": "Case-study driven with practical frameworks. Covers Nepal-specific regulatory context, bias auditing tools, and governance playbook writing.",
+   "modules": [
+    {
+     "title": "AI Ethics Foundations",
+     "topics": [
+      "Fairness: definitions, trade-offs, impossibility",
+      "Transparency & explainability obligations",
+      "Privacy-by-design for AI systems",
+      "Nepal's data protection landscape"
+     ]
+    },
+    {
+     "title": "Bias Auditing & Mitigation",
+     "topics": [
+      "Dataset bias detection (Fairlearn, AIF360)",
+      "Devanagari NLP bias sources",
+      "Model card & datasheet authoring",
+      "Algorithmic impact assessment"
+     ]
+    },
+    {
+     "title": "AI Governance Frameworks",
+     "topics": [
+      "EU AI Act analysis & Nepal implications",
+      "Institutional AI policy drafting",
+      "Procurement guidelines for AI systems",
+      "Nepal government AI strategy context"
+     ]
+    },
+    {
+     "title": "Capstone: AI Governance Playbook",
+     "topics": [
+      "Governance audit of a Nepal AI system",
+      "Risk register & mitigation matrix",
+      "Policy brief for a government stakeholder",
+      "Public consultation documentation"
+     ]
+    }
+   ],
+   "outcome": "Conduct bias audits, write governance policies, and produce a complete AI governance playbook for a Nepal institutional context."
+  }
+ ],
+ "professions": [
+  {
+   "key": "doctors",
+   "title": "AI for Doctors & Clinicians",
+   "summary": "Clinical documentation, decision support, imaging AI and patient safety",
+   "audience": "Doctors, residents, medical officers and clinical faculty; nurses and pharmacists may join",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Use AI to draft notes, discharge summaries and patient leaflets — and catch its errors",
+    "Use AI as a second opinion without falling into automation bias",
+    "Read the evidence behind an imaging or diagnostic AI tool before trusting it",
+    "Protect patient data and stay accountable for every clinical decision"
+   ],
+   "modules": [
+    {
+     "title": "Core: how medical AI works and fails",
+     "hours": "4 h",
+     "topics": [
+      "Language models vs. imaging models: what each can and cannot do",
+      "Why a fluent answer can be clinically wrong; automation bias",
+      "WHO guidance on generative AI in health: key principles for clinicians"
+     ],
+     "output": "Spot the planted errors in three AI answers to clinical questions"
+    },
+    {
+     "title": "Clinical documentation & communication",
+     "hours": "4 h",
+     "topics": [
+      "Drafting notes from consultation transcripts (ambient scribes)",
+      "Discharge summaries, referral letters, handover notes",
+      "Plain-language patient information in Nepali and English"
+     ],
+     "output": "Draft a discharge summary from a synthetic case, then audit it line by line"
+    },
+    {
+     "title": "Decision support & evidence",
+     "hours": "4 h",
+     "topics": [
+      "Prompting for differential diagnoses as a second opinion",
+      "Checking AI suggestions against national treatment protocols and drug references",
+      "AI-assisted literature search and critical appraisal; fake references"
+     ],
+     "output": "Work a synthetic case where the AI is confidently wrong in two places"
+    },
+    {
+     "title": "Imaging & diagnostic AI",
+     "hours": "4 h",
+     "topics": [
+      "How imaging AI is validated: sensitivity, specificity, external validation",
+      "Dataset shift: will a tool trained abroad work for Nepali patients?",
+      "Screening use cases: chest X-ray, retinal imaging, skin lesions"
+     ],
+     "output": "Work out what a 95%-sensitive screening tool means at district-hospital prevalence"
+    },
+    {
+     "title": "Ethics, privacy & governance",
+     "hours": "4 h",
+     "topics": [
+      "Consent and de-identification before any data leaves the hospital",
+      "Patient privacy under the Individual Privacy Act, 2075",
+      "Accountability, documentation and institutional AI policies"
+     ],
+     "output": "Draft an AI-use policy for one ward or department"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Map one workflow in your department",
+      "Decide where AI helps, where a human must check, and what is off-limits"
+     ],
+     "output": "Present a safe AI-supported workflow to peers"
+    }
+   ]
+  },
+  {
+   "key": "lawyers",
+   "title": "AI for Lawyers & Legal Professionals",
+   "summary": "Legal research, drafting, citation checking and professional duties",
+   "audience": "Advocates, government attorneys, in-house counsel, associates, paralegals and law students",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Use AI for research and first drafts without ever filing an unverified citation",
+    "Review contracts and documents faster while keeping professional judgement",
+    "Protect client confidentiality when choosing and using AI tools",
+    "Know what courts and professional rules allow"
+   ],
+   "modules": [
+    {
+     "title": "Core: how AI works and why it invents law",
+     "hours": "4 h",
+     "topics": [
+      "How language models generate text; why they fabricate cases and sections",
+      "Court filings abroad that cited non-existent cases — and the consequences",
+      "Nepal’s Supreme Court ICT Policy 2026: AI for research and case management, not judgments"
+     ],
+     "output": "Citation Detective: verify ten AI-generated authorities"
+    },
+    {
+     "title": "Legal research with AI",
+     "hours": "4 h",
+     "topics": [
+      "Finding statutes, rules and precedents in Nepali and English",
+      "Checking every authority against official sources (Nepal Law Commission, Nepal Kanoon Patrika)",
+      "Summarising long judgments; comparing lines of precedent"
+     ],
+     "output": "Research a question with AI, then build a verified authority table"
+    },
+    {
+     "title": "Drafting & document review",
+     "hours": "4 h",
+     "topics": [
+      "First drafts of notices, agreements, petitions and opinions",
+      "Clause extraction, risk flags and version comparison",
+      "Due-diligence summaries across many documents"
+     ],
+     "output": "Review a 20-page synthetic agreement for risky clauses"
+    },
+    {
+     "title": "Confidentiality & professional duties",
+     "hours": "4 h",
+     "topics": [
+      "Client confidentiality and privilege when using cloud AI",
+      "An advocate’s personal responsibility for every filing under the Nepal Bar Council Act",
+      "International reference: competence, confidentiality, communication, candour, supervision and fees"
+     ],
+     "output": "Decide which tasks and tools are acceptable for five realistic scenarios"
+    },
+    {
+     "title": "AI in practice operations",
+     "hours": "4 h",
+     "topics": [
+      "Matter intake, client updates and knowledge management",
+      "Translation between Nepali and English, and its limits for official use",
+      "When to use private or on-premise models for sensitive files"
+     ],
+     "output": "Build a reusable prompt library for your practice area"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Design an AI-use policy for a chamber, firm or legal department",
+      "Pilot one workflow with checks and sign-off"
+     ],
+     "output": "Present policy and workflow to the cohort"
+    }
+   ]
+  },
+  {
+   "key": "physicists",
+   "title": "AI for Physicists & Physical Scientists",
+   "summary": "Machine learning for physical data, physics-informed models and simulation",
+   "audience": "Physics faculty, researchers, MSc/PhD students and scientists in geophysics, astronomy and materials",
+   "hours": "32 h",
+   "level": "Python required",
+   "outcomes": [
+    "Apply modern ML to physical data with sound statistics and uncertainty",
+    "Build physics-informed models that respect known laws",
+    "Use simulation-based inference and fast surrogates for expensive simulations",
+    "Use AI assistants in research without compromising integrity"
+   ],
+   "modules": [
+    {
+     "title": "ML through a physicist’s lens",
+     "hours": "4 h",
+     "topics": [
+      "Fitting, loss and regularisation as familiar ideas",
+      "Bias–variance, validation and overfitting",
+      "Bayesian inference refresher; scikit-learn and PyTorch"
+     ],
+     "output": "Fit and validate a model on noisy experimental data"
+    },
+    {
+     "title": "Neural networks for physical data",
+     "hours": "4 h",
+     "topics": [
+      "CNNs for images and fields: telescopes, detectors, satellites",
+      "Graph neural networks for tracks and point clouds",
+      "Building symmetries into models"
+     ],
+     "output": "Classify simulated detector images"
+    },
+    {
+     "title": "Physics-informed machine learning",
+     "hours": "4 h",
+     "topics": [
+      "Physics-informed neural networks (PINNs)",
+      "Neural operators; Hamiltonian and Lagrangian networks",
+      "When physics-informed models help and when they don’t"
+     ],
+     "output": "Solve the heat equation with a PINN and compare to a numerical solver"
+    },
+    {
+     "title": "Simulation-based inference & uncertainty",
+     "hours": "4 h",
+     "topics": [
+      "Likelihood-free inference with normalising flows",
+      "Emulators and surrogates for expensive simulations",
+      "Calibrated uncertainty quantification"
+     ],
+     "output": "Infer parameters of a simulator without a likelihood"
+    },
+    {
+     "title": "Generative models & anomaly detection",
+     "hours": "4 h",
+     "topics": [
+      "Diffusion models and flows for fast simulation",
+      "Autoencoders for anomaly and new-signal searches"
+     ],
+     "output": "Search for planted anomalies in a synthetic dataset"
+    },
+    {
+     "title": "AI in the research workflow",
+     "hours": "4 h",
+     "topics": [
+      "AI for literature review, coding and writing",
+      "Reproducibility, data and code sharing",
+      "Citation integrity and disclosing AI use in papers"
+     ],
+     "output": "Audit an AI-written methods section"
+    },
+    {
+     "title": "Nepal-relevant physical data",
+     "hours": "4 h",
+     "topics": [
+      "Glaciers and glacial lakes from Sentinel imagery",
+      "Seismic signals and hydrological time series",
+      "Atmospheric and air-quality data"
+     ],
+     "output": "Start a mini-project on an open Nepal dataset"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Finish and present the mini research project"
+     ],
+     "output": "Short talk with results, uncertainties and limitations"
+    }
+   ]
+  },
+  {
+   "key": "retail",
+   "title": "AI for Retailers & Merchants",
+   "summary": "Sales analysis, forecasting, pricing, customer service and online selling",
+   "audience": "Shop owners, retail-chain and supermarket managers, e-commerce sellers, merchandisers and marketing staff",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Turn sales spreadsheets into clear decisions without writing code",
+    "Forecast demand around Dashain, Tihar and wedding seasons",
+    "Run promotions and pricing with evidence, not guesswork",
+    "Serve customers faster online while protecting their data"
+   ],
+   "modules": [
+    {
+     "title": "Core & quick wins",
+     "hours": "4 h",
+     "topics": [
+      "How AI tools work; prompting for business tasks",
+      "Product descriptions and social posts in Nepali and English",
+      "Checking AI output before it reaches customers"
+     ],
+     "output": "Write a week of product posts and fix what the AI got wrong"
+    },
+    {
+     "title": "Know your numbers",
+     "hours": "4 h",
+     "topics": [
+      "Asking questions of sales spreadsheets in plain language",
+      "Best-sellers, slow movers, margins and basket analysis",
+      "Simple dashboards from POS exports"
+     ],
+     "output": "Find the five products quietly losing money in a synthetic shop"
+    },
+    {
+     "title": "Demand forecasting & inventory",
+     "hours": "4 h",
+     "topics": [
+      "Seasonality and festival demand",
+      "Reorder points, supplier lead times and safety stock",
+      "Reducing waste for perishable goods"
+     ],
+     "output": "Forecast Dashain demand from two years of synthetic sales"
+    },
+    {
+     "title": "Pricing, promotions & loyalty",
+     "hours": "4 h",
+     "topics": [
+      "Did that discount actually work? Measuring promotions",
+      "Customer segments and loyalty offers",
+      "Fair pricing and consumer-protection limits"
+     ],
+     "output": "Evaluate three past promotions and plan the next"
+    },
+    {
+     "title": "Customer service & online selling",
+     "hours": "4 h",
+     "topics": [
+      "Chat replies on Facebook, WhatsApp and Viber",
+      "Review and complaint analysis",
+      "Spotting payment fraud and protecting customer data"
+     ],
+     "output": "Build a reply assistant for the ten most common questions"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Choose three AI uses for your business",
+      "Set targets and a 90-day plan"
+     ],
+     "output": "Present your 90-day AI plan"
+    }
+   ]
+  },
+  {
+   "key": "banking",
+   "title": "AI for Bankers & Financial Professionals",
+   "summary": "Credit, fraud, AML, customer service and model risk under NRB guidance",
+   "audience": "Credit, risk, compliance and operations staff, branch managers and IT teams in banks, microfinance institutions and payment providers",
+   "hours": "24 h",
+   "level": "No coding (optional lab track)",
+   "outcomes": [
+    "Understand how AI is used in credit, fraud and AML — and how it fails",
+    "Explain and challenge model decisions, including fairness",
+    "Use AI for documents, circulars and customer service safely",
+    "Apply model-risk governance in line with NRB’s direction"
+   ],
+   "modules": [
+    {
+     "title": "Core & the regulatory picture",
+     "hours": "4 h",
+     "topics": [
+      "How AI and machine-learning models work in finance",
+      "NRB’s draft AI Guidelines (2025): responsible, transparent, ethical use; steering committees; risk classification",
+      "Where AI is expected: credit scoring, fraud detection, risk management, customer service, supervision"
+     ],
+     "output": "Classify ten bank AI use cases by risk"
+    },
+    {
+     "title": "Credit & risk analytics",
+     "hours": "4 h",
+     "topics": [
+      "How credit-scoring models are built and validated",
+      "Explaining a decision: why was this loan declined?",
+      "Testing for bias and monitoring for drift"
+     ],
+     "output": "Interrogate a synthetic credit model and its explanations"
+    },
+    {
+     "title": "Fraud, AML & cyber",
+     "hours": "4 h",
+     "topics": [
+      "Anomaly detection on transactions; AML alert triage",
+      "KYC document extraction, including citizenship certificates",
+      "Deepfake and AI-assisted social-engineering scams"
+     ],
+     "output": "Triage a queue of synthetic AML alerts"
+    },
+    {
+     "title": "Customer service & operations",
+     "hours": "4 h",
+     "topics": [
+      "Nepali-language chat and complaint classification",
+      "Question-answering over NRB directives and internal circulars",
+      "Drafting reports and summaries with verification"
+     ],
+     "output": "Build a circular Q&A assistant that cites the paragraph it used"
+    },
+    {
+     "title": "Model risk & governance",
+     "hours": "4 h",
+     "topics": [
+      "AI inventory, risk tiers and human oversight",
+      "Vendor due diligence, audit trails and incident handling",
+      "Board and regulator reporting"
+     ],
+     "output": "Draft a one-page AI governance charter"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Design one AI use case end to end, with controls"
+     ],
+     "output": "Present to a mock AI steering committee"
+    }
+   ]
+  },
+  {
+   "key": "agri",
+   "title": "AI for Agriculture Professionals",
+   "summary": "Crop and pest diagnosis, weather and satellite data, markets and farmer advisory",
+   "audience": "Agriculture extension officers, agronomists, cooperative staff, agri-business and veterinary technicians",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Use photo-based diagnosis tools while knowing their limits",
+    "Turn weather forecasts and satellite images into farm advice",
+    "Analyse market prices and cooperative records",
+    "Give accurate advice to farmers in their own language"
+   ],
+   "modules": [
+    {
+     "title": "Core & quick wins",
+     "hours": "4 h",
+     "topics": [
+      "How AI tools work; prompting for field work",
+      "Checking AI advice against extension guidelines",
+      "Recording field visits and reports faster"
+     ],
+     "output": "Turn rough field notes into a clean visit report"
+    },
+    {
+     "title": "Crop & pest diagnosis from photos",
+     "hours": "4 h",
+     "topics": [
+      "Plant-disease and pest identification apps",
+      "Accuracy limits: lighting, varieties, look-alike diseases",
+      "When to confirm with a specialist or lab"
+     ],
+     "output": "Test diagnosis tools on a set of labelled crop photos"
+    },
+    {
+     "title": "Weather, climate & satellites",
+     "hours": "4 h",
+     "topics": [
+      "Using DHM and other forecasts for planting and harvest advice",
+      "Crop health from Sentinel-2 imagery (NDVI)",
+      "Drought, hailstorm and flood risk"
+     ],
+     "output": "Compare crop health across a district over a season"
+    },
+    {
+     "title": "Markets & farm records",
+     "hours": "4 h",
+     "topics": [
+      "Tracking prices from Kalimati and local markets",
+      "Cooperative records, yields and simple forecasts",
+      "Spotting the best time and place to sell"
+     ],
+     "output": "Analyse a season of synthetic vegetable prices"
+    },
+    {
+     "title": "Advisory in local languages",
+     "hours": "4 h",
+     "topics": [
+      "Voice notes and SMS advisories in Nepali",
+      "Translating into other local languages — and checking them",
+      "Countering agricultural misinformation"
+     ],
+     "output": "Produce a pest alert in two languages and verify it"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Design an AI-supported advisory service for one area or cooperative"
+     ],
+     "output": "Present the service and its safeguards"
+    }
+   ]
+  },
+  {
+   "key": "nurses",
+   "title": "AI for Nurses & Pharmacists",
+   "summary": "Care documentation, medication safety and patient education",
+   "audience": "Staff nurses, nursing in-charges, hospital and community pharmacists, and health assistants",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Draft handovers, care plans and reports faster — and check them",
+    "Use AI drug information without trusting it blindly",
+    "Produce clear patient instructions in Nepali",
+    "Keep patient data private and escalate when unsure"
+   ],
+   "modules": [
+    {
+     "title": "Core: how AI works and where it fails in care",
+     "hours": "4 h",
+     "topics": [
+      "How chat assistants generate answers; why drug facts can be wrong",
+      "Automation bias at the bedside and the counter",
+      "WHO principles for generative AI in health"
+     ],
+     "output": "Find the errors in five AI answers about common medicines"
+    },
+    {
+     "title": "Nursing documentation & handover",
+     "hours": "4 h",
+     "topics": [
+      "SBAR handover drafts from ward notes",
+      "Care plans, incident reports and shift summaries",
+      "What must always be written or checked by the nurse"
+     ],
+     "output": "Turn synthetic ward notes into an SBAR handover and correct it"
+    },
+    {
+     "title": "Medication safety",
+     "hours": "4 h",
+     "topics": [
+      "Interaction and contraindication checks — and their limits",
+      "Dose calculations: always recalculate by hand",
+      "Look-alike / sound-alike drugs; checking against the national formulary"
+     ],
+     "output": "A paediatric dose problem where the AI is wrong — catch it"
+    },
+    {
+     "title": "Patient education & counselling",
+     "hours": "4 h",
+     "topics": [
+      "Discharge and medication instructions in plain Nepali",
+      "Low-literacy and pictorial materials",
+      "Checking translations with a second speaker"
+     ],
+     "output": "Write a discharge leaflet for a diabetic patient and test it on a peer"
+    },
+    {
+     "title": "Privacy, ethics & safe use",
+     "hours": "4 h",
+     "topics": [
+      "De-identifying data before using any AI tool",
+      "Patient privacy under the Individual Privacy Act, 2075",
+      "When to stop and escalate to a doctor or senior pharmacist"
+     ],
+     "output": "Decide what is safe, risky or forbidden in ten ward scenarios"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Redesign one documentation or counselling task with AI and safety checks"
+     ],
+     "output": "Present the workflow and its checks to the cohort"
+    }
+   ]
+  },
+  {
+   "key": "accounts",
+   "title": "AI for Accountants & Auditors",
+   "summary": "Bookkeeping automation, audit analytics and tax research",
+   "audience": "Accountants, auditors, finance officers, tax practitioners and articled students",
+   "hours": "24 h",
+   "level": "No coding (Excel helpful)",
+   "outcomes": [
+    "Automate data entry from bills, invoices and bank statements",
+    "Test whole ledgers for anomalies instead of small samples",
+    "Research tax questions with AI and verify every answer against the law",
+    "Keep client data confidential and audit evidence sound"
+   ],
+   "modules": [
+    {
+     "title": "Core: AI for finance work",
+     "hours": "4 h",
+     "topics": [
+      "How AI tools work with documents and spreadsheets",
+      "Why AI gets numbers and tax rules wrong",
+      "Prompting for analysis, not just text"
+     ],
+     "output": "Catch the errors in an AI-prepared reconciliation"
+    },
+    {
+     "title": "Bookkeeping automation",
+     "hours": "4 h",
+     "topics": [
+      "Extracting VAT bills, invoices and receipts",
+      "Bank reconciliation and transaction categorisation",
+      "Exceptions a human must review"
+     ],
+     "output": "Extract and reconcile 50 synthetic bills against a bank statement"
+    },
+    {
+     "title": "Analysis & reporting",
+     "hours": "4 h",
+     "topics": [
+      "Variance analysis and management commentary",
+      "Drafting notes and disclosures for NFRS-based statements — then checking them",
+      "Excel and AI together: formulas, pivots, charts"
+     ],
+     "output": "Write the management report for a synthetic month-end"
+    },
+    {
+     "title": "Audit analytics",
+     "hours": "4 h",
+     "topics": [
+      "Full-population journal-entry testing",
+      "Anomaly detection and Benford’s law",
+      "Duplicate payments, round sums and weekend postings"
+     ],
+     "output": "Run journal-entry tests on a synthetic general ledger"
+    },
+    {
+     "title": "Tax research & professional ethics",
+     "hours": "4 h",
+     "topics": [
+      "Questions on the Income Tax Act, 2058 and VAT Act, 2052 — verified against the Acts and IRD notices",
+      "Confidentiality and client data under the professional code of ethics",
+      "Documenting AI use in working papers"
+     ],
+     "output": "Verify ten AI answers to tax questions and mark each right or wrong"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Automate one month-end or audit task with controls"
+     ],
+     "output": "Present the workflow, time saved and review points"
+    }
+   ]
+  },
+  {
+   "key": "media",
+   "title": "AI for Journalists & Media",
+   "summary": "Verification, research, transcription and deepfake detection",
+   "audience": "Reporters, editors, fact-checkers, producers and journalism students",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Transcribe, translate and summarise interviews and documents quickly",
+    "Verify images, video and viral claims, including deepfakes",
+    "Find stories in data with AI help",
+    "Use AI transparently under a clear newsroom policy"
+   ],
+   "modules": [
+    {
+     "title": "Core: generative AI and synthetic media",
+     "hours": "4 h",
+     "topics": [
+      "How text, image and voice generators work",
+      "Why AI fabricates quotes and sources",
+      "What AI-detection tools can and cannot tell you"
+     ],
+     "output": "Spot the invented quote in three AI-written news briefs"
+    },
+    {
+     "title": "Research, transcription & translation",
+     "hours": "4 h",
+     "topics": [
+      "Transcribing Nepali and mixed Nepali-English interviews",
+      "Translating and checking translations",
+      "Summarising long reports and document dumps"
+     ],
+     "output": "Transcribe and fact-check a synthetic interview"
+    },
+    {
+     "title": "Verification & fact-checking",
+     "hours": "4 h",
+     "topics": [
+      "Reverse image search, metadata and geolocation",
+      "Signs of manipulated images, cloned voices and deepfake video",
+      "Tracing a claim back to its original source"
+     ],
+     "output": "Verify or debunk five synthetic viral posts"
+    },
+    {
+     "title": "Data journalism with AI",
+     "hours": "4 h",
+     "topics": [
+      "Asking questions of budgets, election results and survey data",
+      "Cleaning data and checking AI analysis",
+      "Charts that don’t mislead"
+     ],
+     "output": "Find and verify a story in a synthetic municipal budget"
+    },
+    {
+     "title": "Ethics & newsroom policy",
+     "hours": "4 h",
+     "topics": [
+      "Disclosure, attribution and copyright",
+      "Protecting sources when using cloud tools",
+      "Journalistic codes of conduct applied to AI"
+     ],
+     "output": "Draft a one-page newsroom AI policy"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Produce a verified story using AI at two or more stages"
+     ],
+     "output": "Present the story and a log of how AI was used and checked"
+    }
+   ]
+  },
+  {
+   "key": "engineers",
+   "title": "AI for Civil & Hydropower Engineers",
+   "summary": "Inspection, monitoring, hydrology and project management",
+   "audience": "Civil, structural, hydropower and site engineers, consultants and project managers",
+   "hours": "24 h",
+   "level": "No coding (optional Python lab)",
+   "outcomes": [
+    "Use AI to read and check specifications, contracts and reports",
+    "Analyse inspection images and sensor data for early warnings",
+    "Apply AI to flow, sediment and hazard data",
+    "Never let an unchecked AI calculation reach a drawing"
+   ],
+   "modules": [
+    {
+     "title": "Core: AI for engineering work",
+     "hours": "4 h",
+     "topics": [
+      "What AI can and cannot calculate",
+      "Why every number must be re-derived",
+      "Prompting for engineering documents"
+     ],
+     "output": "Find the flaw in an AI-produced beam calculation"
+    },
+    {
+     "title": "Documents, codes & contracts",
+     "hours": "4 h",
+     "topics": [
+      "Summarising specifications, DPRs and EIAs",
+      "Checking requirements against the Nepal National Building Code",
+      "Contract clauses, variations and claims"
+     ],
+     "output": "Compare an AI answer on a code requirement with the actual clause"
+    },
+    {
+     "title": "Inspection & structural monitoring",
+     "hours": "4 h",
+     "topics": [
+      "Crack and defect detection from drone and phone images",
+      "Piezometer, inclinometer and strain-gauge data",
+      "Setting alert thresholds"
+     ],
+     "output": "Flag anomalies in a synthetic dam-monitoring dataset"
+    },
+    {
+     "title": "Hydrology, sediment & hazards",
+     "hours": "4 h",
+     "topics": [
+      "Inflow forecasting from gauge and rainfall data",
+      "Sediment load and turbine erosion in Himalayan rivers",
+      "Glacial lake and landslide risk to project sites"
+     ],
+     "output": "Forecast a week of inflow from a synthetic gauge series"
+    },
+    {
+     "title": "Project & site management",
+     "hours": "4 h",
+     "topics": [
+      "Progress reports, schedules and look-ahead plans",
+      "Safety observations and incident reports",
+      "Cost tracking and risk registers"
+     ],
+     "output": "Turn a week of site notes into a progress report and risk update"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Design an AI-supported monitoring or reporting workflow for a real project type"
+     ],
+     "output": "Present the workflow, thresholds and sign-off steps"
+    }
+   ]
+  },
+  {
+   "key": "tourism",
+   "title": "AI for Tourism & Hospitality",
+   "summary": "Guest communication, revenue management and marketing",
+   "audience": "Hotel and lodge managers, front-office and reservations staff, trekking and travel agencies, marketing teams",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Reply to guests and reviews quickly in many languages",
+    "Forecast occupancy and set prices around the seasons",
+    "Create marketing content that is accurate and honest",
+    "Protect guest data and payments"
+   ],
+   "modules": [
+    {
+     "title": "Core & quick wins",
+     "hours": "4 h",
+     "topics": [
+      "How AI tools work; prompting for hospitality tasks",
+      "Writing in English, Chinese, Hindi and other guest languages — and checking it",
+      "Where AI saves the most time"
+     ],
+     "output": "Rewrite five guest emails and fix the AI’s mistakes"
+    },
+    {
+     "title": "Guest communication & reviews",
+     "hours": "4 h",
+     "topics": [
+      "Booking enquiries, confirmations and pre-arrival messages",
+      "Responding to reviews on booking and travel sites",
+      "Complaint handling with a human touch"
+     ],
+     "output": "Reply to ten synthetic reviews, including two difficult ones"
+    },
+    {
+     "title": "Revenue & demand",
+     "hours": "4 h",
+     "topics": [
+      "Occupancy forecasting for spring and autumn trekking seasons and festivals",
+      "Room pricing and channel mix",
+      "Group and agency bookings"
+     ],
+     "output": "Forecast next season and propose a price plan"
+    },
+    {
+     "title": "Marketing & itineraries",
+     "hours": "4 h",
+     "topics": [
+      "Website, social and listing content",
+      "AI-assisted itineraries — checking permits, altitudes and distances",
+      "Honest images and claims"
+     ],
+     "output": "Catch the altitude and permit errors in an AI trekking itinerary"
+    },
+    {
+     "title": "Operations & guest data",
+     "hours": "4 h",
+     "topics": [
+      "Housekeeping and staff scheduling",
+      "Food demand forecasting to cut waste",
+      "Guest data privacy and payment security"
+     ],
+     "output": "Plan a week’s kitchen orders from a synthetic booking list"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Choose three AI uses for your property or agency"
+     ],
+     "output": "Present a 90-day plan with targets"
+    }
+   ]
+  },
+  {
+   "key": "hr",
+   "title": "AI for HR & Administration",
+   "summary": "Recruitment, policies, staff support and fair use of employee data",
+   "audience": "HR managers and officers, administrators and office managers in companies, NGOs and public bodies",
+   "hours": "24 h",
+   "level": "No coding",
+   "outcomes": [
+    "Write job descriptions and policies faster, in clear inclusive language",
+    "Use AI in recruitment without introducing bias",
+    "Build an assistant that answers staff questions from your handbook",
+    "Handle employee data lawfully and fairly"
+   ],
+   "modules": [
+    {
+     "title": "Core & quick wins",
+     "hours": "4 h",
+     "topics": [
+      "How AI tools work; prompting for HR and admin",
+      "Letters, notices and minutes in Nepali and English",
+      "Checking tone, accuracy and legality"
+     ],
+     "output": "Rewrite three HR letters and correct what the AI got wrong"
+    },
+    {
+     "title": "Recruitment",
+     "hours": "4 h",
+     "topics": [
+      "Job descriptions and inclusive language",
+      "Where AI screening goes wrong: bias in CVs and ranking",
+      "Structured interview questions and scoring"
+     ],
+     "output": "Audit a CV-screening prompt for bias"
+    },
+    {
+     "title": "Policies & employee support",
+     "hours": "4 h",
+     "topics": [
+      "Drafting policies and checking them against the Labour Act, 2074",
+      "A handbook Q&A assistant that cites its source",
+      "Leave, attendance and benefits queries"
+     ],
+     "output": "Build a Q&A assistant over a synthetic staff handbook"
+    },
+    {
+     "title": "Learning & performance",
+     "hours": "4 h",
+     "topics": [
+      "Training-needs analysis and learning plans",
+      "Drafting balanced performance feedback",
+      "Skills mapping for reskilling"
+     ],
+     "output": "Turn manager notes into fair, specific feedback"
+    },
+    {
+     "title": "Privacy, fairness & employee data",
+     "hours": "4 h",
+     "topics": [
+      "Consent and limits on monitoring staff",
+      "Personal data under the Individual Privacy Act, 2075",
+      "Decisions that must stay human"
+     ],
+     "output": "Classify ten HR AI uses as acceptable, risky or unacceptable"
+    },
+    {
+     "title": "Capstone",
+     "hours": "4 h",
+     "topics": [
+      "Redesign one HR process with AI and fairness checks"
+     ],
+     "output": "Present the process and safeguards"
+    }
+   ]
+  }
+ ]
+}

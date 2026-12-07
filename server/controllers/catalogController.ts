@@ -1,70 +1,34 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { courses as sampleCourses } from "../../src/courses";
+import { sessionUser } from "../middlewares/auth.js";
+import { teachingCourseIds } from "../utils/access.js";
 import { deleteDraft, draftConflict, getDraft, isNewer, needsDraft, saveDraft } from "../utils/drafts.js";
 
 const SAMPLE_IDS = new Set(sampleCourses.map((c) => c.id));
 
-// Serves the academic master handbook
-export function getSyllabus(req: Request, res: Response) {
-  const pdfBuffer = Buffer.from(
-    "%PDF-1.4\n" +
-    "1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n" +
-    "2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj\n" +
-    "3 0 obj <</Type/Page/Parent 2 0 R/Resources<</Font<</F1 4 0 R>>>>/MediaBox[0 0 595 842]/Contents 5 0 R>> endobj\n" +
-    "4 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\n" +
-    "5 0 obj <</Length 280>> stream\n" +
-    "BT\n" +
-    "/F1 20 Tf\n" +
-    "50 780 Td\n" +
-    "(MOUNTECH ACADEMY LAB COMPANION) Tj\n" +
-    "/F1 12 Tf\n" +
-    "0 -35 Td\n" +
-    "(Course overview) Tj\n" +
-    "0 -40 Td\n" +
-    "(1. CHATGPT & GEMINI PROMPT ENGINEERING BLUEPRINT) Tj\n" +
-    "0 -20 Td\n" +
-    "(   - Iterative few-shot models, system configurations, and delimiters) Tj\n" +
-    "0 -30 Td\n" +
-    "(2. MULTI-AGENT AUTONOMOUS DEBATE & RECURSIVE DEBUGGING) Tj\n" +
-    "0 -20 Td\n" +
-    "(   - Self-correction runtime logs and user middleware safeguards) Tj\n" +
-    "0 -30 Td\n" +
-    "(3. MATHEMATICAL DEEP LEARNING GRADIENT MATRIX CALCULUS) Tj\n" +
-    "0 -20 Td\n" +
-    "(   - Multi-layer neural nodes, backprogation chain rules & Self-Attention) Tj\n" +
-    "0 -50 Td\n" +
-    "(Payment instructions are provided by Mountech Academy staff.     ) Tj\n" +
-    "0 -20 Td\n" +
-    "(Mountech Academy, MounTech Solution) Tj\n" +
-    "ET\n" +
-    "endstream\n" +
-    "endobj\n" +
-    "xref\n" +
-    "0 6\n" +
-    "0000000000 65535 f\n" +
-    "0000000009 00000 n\n" +
-    "0000000058 00000 n\n" +
-    "0000000115 00000 n\n" +
-    "0000000222 00000 n\n" +
-    "0000000293 00000 n\n" +
-    "trailer <</Size 6/Root 1 0 R>>\n" +
-    "startxref\n" +
-    "625\n" +
-    "%%EOF"
-  );
+// Lesson material: a video, a document, published slides or a scheduled class
+const HAS_CONTENT = `(
+  EXISTS (SELECT 1 FROM lessons l WHERE l.course_id = c.id AND (l.video_playback_id IS NOT NULL OR l.document_key IS NOT NULL))
+  OR EXISTS (SELECT 1 FROM instructor_slides s WHERE s.lesson_id = c.id)
+  OR EXISTS (SELECT 1 FROM live_sessions ls WHERE ls.course_id = c.id AND datetime(ls.end_time) > datetime('now'))
+)`;
 
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", 'inline; filename="mountech_lab_companion.pdf"');
-  return res.send(pdfBuffer);
+// A hidden course stays visible to the people already registered on it or teaching it
+function ownHiddenCourseIds(req: Request): string[] {
+  const user = sessionUser(req);
+  if (!user) return [];
+  const enrolled = db.prepare("SELECT courseId FROM enrollments WHERE LOWER(email) = ?").all(user.email) as { courseId: string }[];
+  return [...enrolled.map((e) => e.courseId), ...teachingCourseIds(user)];
 }
 
-// List all courses from database (Public: returned where is_locked = 0 only)
+// Published courses, plus the caller's own hidden ones
 export function listCourses(req: Request, res: Response) {
   try {
     const rows = db.prepare(`
       SELECT c.*,
              (SELECT name FROM users WHERE users.email = c.syllabus_last_updated_by) AS syllabus_last_updated_by_name,
+             ${HAS_CONTENT} AS has_content,
              json_group_array(
                json_object(
                  'id', ip.id,
@@ -77,9 +41,9 @@ export function listCourses(req: Request, res: Response) {
       FROM courses c
       LEFT JOIN course_instructors ci ON c.id = ci.course_id
       LEFT JOIN instructor_profiles ip ON ci.instructor_profile_id = ip.id
-      WHERE c.is_locked = 0
+      WHERE c.is_locked = 0 OR c.id IN (SELECT value FROM json_each(?))
       GROUP BY c.id
-    `).all() as any[];
+    `).all(JSON.stringify(ownHiddenCourseIds(req))) as any[];
     const courses = rows.map((r) => {
       let instructors: any[] = [];
       try {
@@ -120,6 +84,8 @@ export function listCourses(req: Request, res: Response) {
         thumbnailIconCode: r.thumbnailIconCode,
         isPaid: r.isPaid === 1,
         price: r.price,
+        priceLabel: r.price_label,
+        hasContent: !!r.has_content,
         isLocked: r.is_locked === 1,
         instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar })),
         instructor: primaryInst ? {
@@ -142,6 +108,7 @@ export function listAdminCourses(req: Request, res: Response) {
     const rows = db.prepare(`
       SELECT c.*,
              (SELECT name FROM users WHERE users.email = c.syllabus_last_updated_by) AS syllabus_last_updated_by_name,
+             ${HAS_CONTENT} AS has_content,
              json_group_array(
                json_object(
                  'id', ip.id,
@@ -197,6 +164,8 @@ export function listAdminCourses(req: Request, res: Response) {
         thumbnailIconCode: r.thumbnailIconCode,
         isPaid: r.isPaid === 1,
         price: r.price,
+        priceLabel: r.price_label,
+        hasContent: !!r.has_content,
         isLocked: r.is_locked === 1,
         instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar })),
         instructor: primaryInst ? {
@@ -307,6 +276,16 @@ export function updateSharedSyllabus(req: Request, res: Response) {
   }
 }
 
+// Lessons carry their own copy of each module's text; keep it in step
+function syncLessonText(courseId: string, syllabus: { chapter: string; title: string; description?: string }[]) {
+  const update = db.prepare("UPDATE lessons SET chapter = ?, title = ?, description = ? WHERE course_id = ? AND order_index = ?");
+  const insert = db.prepare("INSERT INTO lessons (course_id, chapter, title, description, order_index) VALUES (?, ?, ?, ?, ?)");
+  syllabus.forEach((m, i) => {
+    const changed = update.run(m.chapter, m.title, m.description || "", courseId, i + 1).changes;
+    if (!changed) insert.run(courseId, m.chapter, m.title, m.description || "", i + 1);
+  });
+}
+
 // Update an existing course
 export function updateCourse(req: Request, res: Response) {
   const { id } = req.params;
@@ -329,6 +308,7 @@ export function updateCourse(req: Request, res: Response) {
     thumbnailIconCode,
     isPaid,
     price,
+    priceLabel,
     instructor_ids
   } = req.body;
 
@@ -374,6 +354,7 @@ export function updateCourse(req: Request, res: Response) {
           thumbnailIconCode = ?,
           isPaid = ?,
           price = ?,
+          price_label = COALESCE(?, price_label),
           instructor_profile_id = NULL
         WHERE id = ?
       `).run(
@@ -395,6 +376,7 @@ export function updateCourse(req: Request, res: Response) {
         thumbnailIconCode,
         isPaid ? 1 : 0,
         price ? Number(price) : 0,
+        priceLabel ?? null,
         id
       );
 
@@ -402,6 +384,7 @@ export function updateCourse(req: Request, res: Response) {
       if (JSON.stringify(syllabus || []) !== existing.syllabus) {
         db.prepare("UPDATE courses SET syllabus_last_updated_at = ?, syllabus_last_updated_by = ? WHERE id = ?")
           .run(new Date().toISOString(), req.user!.email, id);
+        syncLessonText(id, syllabus || []);
       }
 
       db.prepare("DELETE FROM course_instructors WHERE course_id = ?").run(id);
@@ -469,6 +452,7 @@ export function updateCourse(req: Request, res: Response) {
       thumbnailIconCode: updatedRow.thumbnailIconCode,
       isPaid: updatedRow.isPaid === 1,
       price: updatedRow.price,
+      priceLabel: updatedRow.price_label,
       isLocked: updatedRow.is_locked === 1,
       instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar })),
       instructor: primaryInst ? {
@@ -543,6 +527,7 @@ export function createCourse(req: Request, res: Response) {
     thumbnailIconCode,
     isPaid,
     price,
+    priceLabel,
     instructor_ids
   } = req.body;
 
@@ -583,7 +568,7 @@ export function createCourse(req: Request, res: Response) {
       id: targetId,
       title: title.trim(),
       type: type || 'Short Course',
-      difficulty: difficulty || 'Beginner',
+      difficulty: difficulty ?? 'Beginner',
       topic: topic || 'AI Essentials',
       description: description.trim(),
       fullDescription: fullDescription.trim(),
@@ -600,7 +585,8 @@ export function createCourse(req: Request, res: Response) {
       thumbnailBg: thumbnailBg || "bg-slate-900 text-slate-100",
       thumbnailIconCode: thumbnailIconCode || "default",
       isPaid: isPaid ? 1 : 0,
-      price: price ? Number(price) : 0
+      price: price ? Number(price) : 0,
+      priceLabel: (priceLabel || "").trim()
     };
 
     db.transaction(() => {
@@ -608,8 +594,8 @@ export function createCourse(req: Request, res: Response) {
         INSERT INTO courses (
           id, title, type, difficulty, topic, description, fullDescription,
           instructorName, instructorTitle, duration, lessonCount, rating, enrolledCount,
-          partnerName, skillsAcquired, requirements, syllabus, thumbnailBg, thumbnailIconCode, isPaid, price, instructor_profile_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+          partnerName, skillsAcquired, requirements, syllabus, thumbnailBg, thumbnailIconCode, isPaid, price, price_label, instructor_profile_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
       `).run(
         courseRecord.id,
         courseRecord.title,
@@ -631,7 +617,8 @@ export function createCourse(req: Request, res: Response) {
         courseRecord.thumbnailBg,
         courseRecord.thumbnailIconCode,
         courseRecord.isPaid,
-        courseRecord.price
+        courseRecord.price,
+        courseRecord.priceLabel
       );
 
       const insertCI = db.prepare(`
@@ -699,6 +686,7 @@ export function createCourse(req: Request, res: Response) {
       thumbnailIconCode: createdRow.thumbnailIconCode,
       isPaid: createdRow.isPaid === 1,
       price: createdRow.price,
+      priceLabel: createdRow.price_label,
       isLocked: createdRow.is_locked === 1,
       instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar })),
       instructor: primaryInst ? {

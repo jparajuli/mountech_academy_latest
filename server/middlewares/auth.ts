@@ -106,6 +106,17 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+// For public routes that show a little more to a signed-in person
+export function sessionUser(req: Request): { email: string; role: UserRole } | null {
+  const header = req.headers.authorization;
+  const payload = header?.startsWith("Bearer ") ? verifyToken(header.split(" ")[1]) : null;
+  if (!payload) return null;
+  const email = payload.email.trim().toLowerCase();
+  const user = db.prepare("SELECT role, is_active FROM users WHERE email = ?").get(email) as DbUser | undefined;
+  if (!user || user.is_active === 0) return null;
+  return { email, role: getBootstrapRole(email) ?? user.role };
+}
+
 export function requireRole(allowedRoles: UserRole[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     const user = req.user;

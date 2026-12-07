@@ -1,3 +1,4 @@
+import { feeLabel } from '../utils/fee';
 import React, { useState, useEffect } from 'react';
 import { adminGetPendingPayments, adminApprovePayment, PendingPayment } from '../api';
 import { Clock, ShieldCheck, AlertCircle, RefreshCw, Check, Info } from 'lucide-react';
@@ -137,8 +138,7 @@ export default function AdminPaymentApproval() {
 
                   {/* Price info */}
                   <td className="px-4 py-3.5 text-right font-semibold">
-                    <div className="text-gray-900 font-mono text-[11px]">NPR {((pay.price || 49) * 133).toLocaleString()}</div>
-                    <div className="text-[10px] text-gray-400 font-mono mt-0.5">${pay.price || 49}</div>
+                    <div className="text-gray-900 font-mono text-[11px]">{feeLabel({ ...pay, isPaid: true })}</div>
                   </td>
 
                   {/* Date */}

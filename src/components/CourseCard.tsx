@@ -1,3 +1,4 @@
+import { feeLabel } from '../utils/fee';
 import React from 'react';
 import { Course } from '../types';
 import { Clock, BookOpen } from 'lucide-react';
@@ -207,9 +208,9 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
             </span>
           )}
           {/* Difficulty indicator tag */}
-          <span id={`diff-badge-${course.id}`} className={`absolute top-3 left-3 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-sm ${getDifficultyColor(course.difficulty)}`}>
+          {course.difficulty && <span id={`diff-badge-${course.id}`} className={`absolute top-3 left-3 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-sm ${getDifficultyColor(course.difficulty)}`}>
             {course.difficulty}
-          </span>
+          </span>}
         </div>
 
         {/* Content Body */}
@@ -220,7 +221,7 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
               {course.type}
             </span>
             <span id={`price-badge-${course.id}`} className={`text-[10px] font-mono tracking-wider font-semibold ${course.isPaid ? 'text-blue-600 bg-blue-50 px-2 py-0.5 border border-blue-200 rounded' : 'text-emerald-600 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded'}`}>
-              {course.isPaid ? `$${course.price}` : 'FREE'}
+              {feeLabel(course)}
             </span>
           </div>
 

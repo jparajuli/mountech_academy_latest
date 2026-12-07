@@ -153,7 +153,7 @@ export default function SecureDocumentViewer({
   if (!isOpen) return null;
 
   // Make sure we strip any existing hash before appending ours
-  const baseUrl = documentUrl || "/api/download/syllabus";
+  const baseUrl = documentUrl || "";
   const cleanBaseUrl = baseUrl.split('#')[0];
   const viewerUrl = `${cleanBaseUrl}#page=${currentPage}&zoom=page-fit&view=Fit&toolbar=0&navpanes=0&scrollbar=0`;
 

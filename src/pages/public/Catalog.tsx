@@ -6,45 +6,58 @@ import { useCatalog } from './useCatalog';
 
 const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-2 focus:outline-[#163d63]';
 
+// The website's filter names, in its order; other topics keep their own name
+const CATEGORIES: [topic: string, label: string][] = [
+  ['Agentic AI & Systems', 'Agentic AI'],
+  ['Security & Cloud', 'Security'],
+  ['Data & Engineering', 'Data'],
+  ['Emerging Tech', 'Emerging'],
+  ['AI for Professions', 'Professions'],
+];
+
 export default function Catalog({ user }: { user: User | null }) {
   const { courses, loading, error } = useCatalog();
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ type: '', difficulty: '', topic: '' });
+  const [topic, setTopic] = useState('');
 
+  const present = new Set(courses.map((c) => c.topic));
+  const chips: [string, string][] = [
+    ['', 'All'],
+    ...CATEGORIES.filter(([t]) => present.has(t)),
+    ...[...present].filter((t) => !CATEGORIES.some(([k]) => k === t)).sort().map((t): [string, string] => [t, t]),
+  ];
+
+  const rank = (t: string) => {
+    const i = CATEGORIES.findIndex(([k]) => k === t);
+    return i < 0 ? CATEGORIES.length : i;
+  };
   const text = search.trim().toLowerCase();
-  const shown = courses.filter((c) =>
-    (!filters.type || c.type === filters.type) &&
-    (!filters.difficulty || c.difficulty === filters.difficulty) &&
-    (!filters.topic || c.topic === filters.topic) &&
-    (!text || [c.title, c.description, c.topic, ...(c.skillsAcquired || [])].join(' ').toLowerCase().includes(text)));
-
-  const select = (key: keyof typeof filters, label: string) => (
-    <label className="block text-sm font-medium text-slate-700">
-      {label}
-      <select className={`${field} mt-1`} value={filters[key]} onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
-        <option value="">All</option>
-        {Array.from(new Set(courses.map((c) => c[key]))).sort().map((v) => <option key={v} value={v}>{v}</option>)}
-      </select>
-    </label>
-  );
+  const shown = courses
+    .filter((c) =>
+      (!topic || c.topic === topic) &&
+      (!text || [c.title, c.description, c.topic, ...(c.skillsAcquired || [])].join(' ').toLowerCase().includes(text)))
+    .sort((a, b) => Number(a.type !== 'Masterclass') - Number(b.type !== 'Masterclass') || rank(a.topic) - rank(b.topic));
 
   const clear = () => {
     setSearch('');
-    setFilters({ type: '', difficulty: '', topic: '' });
+    setTopic('');
   };
 
   return (
     <PublicLayout user={user} title="Courses | Mountech Academy">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight">Courses</h1>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-          <label className="block text-sm font-medium text-slate-700">
-            Search
-            <input type="search" className={`${field} mt-1`} placeholder="Title, topic or skill" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
-          {select('type', 'Type')}
-          {select('difficulty', 'Level')}
-          {select('topic', 'Topic')}
+        <label className="mt-6 block max-w-md text-sm font-medium text-slate-700">
+          Search
+          <input type="search" className={`${field} mt-1`} placeholder="Title, topic or skill" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Category">
+          {chips.map(([value, label]) => (
+            <button key={label} type="button" aria-pressed={topic === value} onClick={() => setTopic(value)}
+              className={`rounded-full border px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163d63] ${topic === value ? 'border-[#163d63] bg-[#163d63] text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
+              {label}
+            </button>
+          ))}
         </div>
 
         <p role="status" className="mt-6 text-sm text-slate-600">

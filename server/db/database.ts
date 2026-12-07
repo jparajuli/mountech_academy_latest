@@ -3,6 +3,7 @@ import Libsql from "libsql";
 import path from "path";
 import { courses } from "../../src/courses";
 import { removeInventedContent } from "./contentCleanup";
+import { importCatalog } from "./importCatalog";
 import { EXAM_DATABASE } from "../../src/exams";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
@@ -171,6 +172,9 @@ try {
 } catch (_) {}
 try {
   db.exec("ALTER TABLE courses ADD COLUMN is_locked INTEGER NOT NULL DEFAULT 0;");
+} catch (_) {}
+try {
+  db.exec("ALTER TABLE courses ADD COLUMN price_label TEXT NOT NULL DEFAULT '';");
 } catch (_) {}
 try {
   db.exec("ALTER TABLE live_sessions ADD COLUMN reminder_sent INTEGER NOT NULL DEFAULT 0;");
@@ -808,6 +812,12 @@ try {
     console.error("Failed to update JAX chapter exams type:", err.message);
   }
 
+  try {
+    importCatalog(db);
+  } catch (err: any) {
+    console.error("[CATALOG IMPORT ERROR]", err.message);
+  }
+
   // Sync existing baseline course syllabus elements with lessons table
   try {
     const allCourses = db.prepare("SELECT id, syllabus FROM courses").all() as { id: string; syllabus: string }[];
@@ -860,7 +870,10 @@ try {
     `);
     console.log("[DB SETUP] lesson_problems table guaranteed.");
 
-    const allLessons = db.prepare("SELECT id, title FROM lessons").all() as { id: number; title: string }[];
+    // Practice exercises belong to the sample courses only
+    const allLessons = db
+      .prepare(`SELECT id, title FROM lessons WHERE course_id IN (${courses.map(() => "?").join(",")})`)
+      .all(...courses.map((c) => c.id)) as { id: number; title: string }[];
     const checkProblems = db.prepare("SELECT count(*) as count FROM lesson_problems WHERE lesson_id = ?");
     const insertProblem = db.prepare(`
       INSERT INTO lesson_problems (lesson_id, title, description_markdown, starter_code)

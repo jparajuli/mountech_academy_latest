@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Course, User, InstructorProfile } from '../types';
-import { courses } from '../courses';
+import { feeLabel } from '../utils/fee';
 import CourseCard from '../components/CourseCard';
 import FilterBar from '../components/FilterBar';
 import AdminUserAccess from '../components/AdminUserAccess';
@@ -62,7 +62,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
   const [loadingEnrollments, setLoadingEnrollments] = useState(false);
 
   // Dynamic courses and dynamic creation states
-  const [coursesList, setCoursesList] = useState<Course[]>(courses); // Start with static baseline
+  const [coursesList, setCoursesList] = useState<Course[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(true);
   const [showCreateCourseSection, setShowCreateCourseSection] = useState(false);
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
@@ -70,8 +70,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
   // Create course Form states
   const [newCourseTitle, setNewCourseTitle] = useState('');
-  const [newCourseType, setNewCourseType] = useState<'Short Course' | 'Course' | 'Professional Certificate'>('Short Course');
-  const [newCourseDifficulty, setNewCourseDifficulty] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Beginner');
+  const [newCourseType, setNewCourseType] = useState<Course['type']>('Short Course');
+  const [newCourseDifficulty, setNewCourseDifficulty] = useState<Course['difficulty']>('Beginner');
   const [newCourseTopic, setNewCourseTopic] = useState('');
   const [newCourseDescription, setNewCourseDescription] = useState('');
   const [newCourseFullDesc, setNewCourseFullDesc] = useState('');
@@ -87,6 +87,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
   const [newCourseThumbnailIcon, setNewCourseThumbnailIcon] = useState('agents');
   const [newCourseIsPaid, setNewCourseIsPaid] = useState(false);
   const [newCoursePrice, setNewCoursePrice] = useState('49');
+  const [newCoursePriceLabel, setNewCoursePriceLabel] = useState('');
 
   // Interactive content sublists
   const [skillsList, setSkillsList] = useState<string[]>([]);
@@ -123,6 +124,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     setNewCourseThumbnailIcon('agents');
     setNewCourseIsPaid(false);
     setNewCoursePrice('49');
+    setNewCoursePriceLabel('');
     setSkillsList([]);
     setReqsList([]);
     setSyllabusList([]);
@@ -241,7 +243,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     setNewCourseThumbnailBg(course.thumbnailBg || 'bg-indigo-950 text-indigo-400');
     setNewCourseThumbnailIcon(course.thumbnailIconCode || 'agents');
     setNewCourseIsPaid(!!course.isPaid);
-    setNewCoursePrice(String(course.price || '49'));
+    setNewCoursePrice(String(course.price ?? 0));
+    setNewCoursePriceLabel(course.priceLabel || '');
     setSkillsList(course.skillsAcquired || []);
     setReqsList(course.requirements || []);
     setSyllabusList(course.syllabus || []);
@@ -291,6 +294,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         thumbnailIconCode: newCourseThumbnailIcon,
         isPaid: newCourseIsPaid,
         price: newCourseIsPaid ? Number(newCoursePrice) : 0,
+        priceLabel: newCourseIsPaid ? newCoursePriceLabel : '',
         instructor_ids: newCourseInstProfileIds.filter(Boolean)
       };
 
@@ -361,6 +365,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         thumbnailIconCode: newCourseThumbnailIcon,
         isPaid: newCourseIsPaid,
         price: newCourseIsPaid ? Number(newCoursePrice) : 0,
+        priceLabel: newCourseIsPaid ? newCoursePriceLabel : '',
         instructor_profile_id: null,
         instructor_ids: newCourseInstProfileIds.filter(Boolean)
       };
@@ -405,22 +410,28 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     }
   }, [currentMenuTab, user.role]);
 
+  // Hidden courses stay in the admin's course table, not in the catalog
+  const catalogList = useMemo(
+    () => (user.role === 'admin' ? coursesList.filter((c) => !c.isLocked) : coursesList),
+    [coursesList, user.role]
+  );
+
   // Compute unique lists for filter options
   const types = useMemo(() => {
-    return Array.from(new Set(coursesList.map((c) => c.type)));
-  }, [coursesList]);
+    return Array.from(new Set(catalogList.map((c) => c.type)));
+  }, [catalogList]);
 
   const difficulties = useMemo(() => {
-    return Array.from(new Set(coursesList.map((c) => c.difficulty)));
-  }, [coursesList]);
+    return Array.from(new Set(catalogList.map((c) => c.difficulty).filter(Boolean)));
+  }, [catalogList]);
 
   const topics = useMemo(() => {
-    return Array.from(new Set(coursesList.map((c) => c.topic)));
-  }, [coursesList]);
+    return Array.from(new Set(catalogList.map((c) => c.topic)));
+  }, [catalogList]);
 
   // Filter courses based on selections
   const filteredCourses = useMemo(() => {
-    return coursesList.filter((course) => {
+    return catalogList.filter((course) => {
       const matchesSearch =
         course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         course.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -433,7 +444,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
       return matchesSearch && matchesType && matchesDifficulty && matchesTopic;
     });
-  }, [coursesList, searchQuery, selectedType, selectedDifficulty, selectedTopic]);
+  }, [catalogList, searchQuery, selectedType, selectedDifficulty, selectedTopic]);
 
   return (
     <div id="courses-root" className="min-h-screen bg-white text-dark-gray font-sans flex flex-col justify-between">
@@ -612,11 +623,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
             Practical IT and AI training from MounTech Solution.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono font-medium text-[#4b5563]">
-            <span className="bg-white px-3 py-1 rounded-md border border-[#e5e7eb]">Large Language Models</span>
-            <span className="bg-white px-3 py-1 rounded-md border border-[#e5e7eb]">AI Multi-Agent Systems</span>
-            <span className="bg-white px-3 py-1 rounded-md border border-[#e5e7eb]">Vector Databases & RAG</span>
-          </div>
         </div>
       </div>
       )}
@@ -844,6 +850,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             <option value="Short Course">Short Course</option>
                             <option value="Course">Regular Course</option>
                             <option value="Professional Certificate">Professional Certificate</option>
+                            <option value="Masterclass">Masterclass</option>
+                            <option value="Professional Programme">Professional Programme</option>
                           </select>
                         </div>
 
@@ -856,6 +864,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             onChange={(e: any) => setNewCourseDifficulty(e.target.value)}
                             className="w-full px-3.5 py-2 text-xs bg-white border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           >
+                            <option value="">Not stated</option>
                             <option value="Beginner">Beginner Level</option>
                             <option value="Intermediate">Intermediate Level</option>
                             <option value="Advanced">Advanced Level</option>
@@ -1103,13 +1112,26 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             <span className="text-xs font-bold text-gray-600">$ USD</span>
                             <input
                               type="number"
-                              min="1"
+                              min="0"
                               value={newCoursePrice}
                               onChange={(e) => setNewCoursePrice(e.target.value)}
                               placeholder="49"
                               className="w-full px-3 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                             />
                           </div>
+                        )}
+                        {newCourseIsPaid && (
+                          <label className="block text-xs font-semibold text-gray-700">
+                            Fee as shown to learners (leave empty to show the dollar price)
+                            <input
+                              type="text"
+                              maxLength={60}
+                              value={newCoursePriceLabel}
+                              onChange={(e) => setNewCoursePriceLabel(e.target.value)}
+                              placeholder="NPR 10,000 / USD 100"
+                              className="mt-1 w-full px-3 py-1.5 text-xs font-normal border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                            />
+                          </label>
                         )}
                       </div>
 
@@ -1375,7 +1397,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                         </span>
                                       )}
                                       <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.2 uppercase font-mono tracking-wider">
-                                        {course.isPaid ? `PAID ($${course.price})` : 'FREE'}
+                                        {feeLabel(course)}
                                       </span>
                                     </div>
                                   </td>
@@ -1447,7 +1469,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                 {adminEnrollments.map((reg: any, regIdx: number) => {
                                   const matchC = coursesList.find((c) => c.id === reg.courseId);
                                   const isPaidCourse = matchC ? matchC.isPaid : false;
-                                  const tuitionFee = matchC ? (isPaidCourse ? `$${matchC.price}` : 'FREE') : 'FREE';
+                                  const tuitionFee = matchC ? feeLabel(matchC) : 'Free';
                                   
                                   return (
                                     <tr key={regIdx} id={`reg-row-${regIdx}`} className="hover:bg-gray-50/50 transition-all">
@@ -1464,9 +1486,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                         {isPaidCourse ? (
                                           <div className="flex flex-col">
                                             <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded font-bold px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider inline-block w-fit">
-                                              PAID {tuitionFee}
+                                              {tuitionFee}
                                             </span>
-                                            <span className="text-[8px] text-gray-400 font-mono mt-0.5">NPR {(matchC!.price * 133).toLocaleString()} via digital wallet</span>
                                           </div>
                                         ) : (
                                           <span className="text-blue-700 bg-blue-50 border border-blue-200 rounded font-bold px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider inline-block w-fit">
@@ -1630,10 +1651,9 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           <div className="space-y-3">
             <h4 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Pathways</h4>
             <ul className="text-xs space-y-2 text-[#6b7280]">
-              <li><button onClick={() => setSelectedTopic('LLMs')} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">Large Language Models (LLMs)</button></li>
-              <li><button onClick={() => setSelectedTopic('Agents')} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">Autonomous AI Agents</button></li>
-              <li><button onClick={() => setSelectedTopic('Deep Learning')} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">Deep Learning Core Foundations</button></li>
-              <li><button onClick={() => setSelectedTopic('RAG')} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">Retrieval-Augmented Generation (RAG)</button></li>
+              {topics.map((t) => (
+                <li key={t}><button onClick={() => setSelectedTopic(t)} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">{t}</button></li>
+              ))}
             </ul>
           </div>
 

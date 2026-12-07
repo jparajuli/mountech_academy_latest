@@ -102,7 +102,7 @@ export const PreFlightSetup: React.FC<PreFlightSetupProps> = ({
       </div>
 
       <p className="text-xs text-gray-400 leading-relaxed mb-6">
-        Prepare the broadcast settings, secure Jitsi passcode parameters, and inspect hardware pipelines before initiating presentation sync to online students.
+        Set up the room and check your camera and microphone before starting.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -201,16 +201,6 @@ export const PreFlightSetup: React.FC<PreFlightSetupProps> = ({
               </span>
             </div>
 
-            {/* Network sync check */}
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="flex items-center gap-2 text-gray-400">
-                <Wifi className="w-4 h-4 text-indigo-400" />
-                Broadcaster Node
-              </span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400">
-                SECURE
-              </span>
-            </div>
           </div>
 
           <div className="space-y-3 pt-1">
@@ -248,14 +238,14 @@ export const PreFlightSetup: React.FC<PreFlightSetupProps> = ({
         className="w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold font-mono uppercase tracking-wider py-3 rounded-lg transition-all duration-300 cursor-pointer flex items-center justify-center gap-2 mt-4 shadow-lg hover:shadow-indigo-600/15"
       >
         <Play className="w-4 h-4 fill-current text-white animate-pulse" />
-        <span>Initialize Jitsi Secure Broadcast</span>
+        <span>Start Jitsi room</span>
       </button>
 
       {/* Safety Info Alert */}
       <div className="mt-4 flex items-start gap-2.5 bg-indigo-950/20 border border-indigo-900/45 rounded-lg p-3 text-[11px] text-indigo-300">
         <ShieldCheck className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
         <span>
-          Jitsi Room lock encryption active. After initiating the Jitsi instance, the room is locked dynamically, and a secure password requirement is pushed to students automatically.
+          Experimental: the live room has not been tested on this site. Check that students can join before relying on it.
         </span>
       </div>
     </div>

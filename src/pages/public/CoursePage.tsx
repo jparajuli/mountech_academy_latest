@@ -3,6 +3,7 @@ import { Link, rememberReturnTo } from '../../utils/router';
 import PublicLayout, { button } from '../../components/public/PublicLayout';
 import { Badges } from '../../components/public/PublicCourseCard';
 import { useCatalog } from './useCatalog';
+import { feeLabel } from '../../utils/fee';
 
 export default function CoursePage({ courseId }: { courseId: string }) {
   const { courses, loading, error } = useCatalog();
@@ -19,14 +20,19 @@ export default function CoursePage({ courseId }: { courseId: string }) {
     );
   }
 
-  // Only people with a real instructor profile are shown
-  const instructors = course.instructors || [];
+  // Profiles first; otherwise the name stated for the course (never for samples)
+  const instructors = course.instructors?.length
+    ? course.instructors
+    : course.instructorName && !course.isSample
+      ? [{ id: undefined, name: course.instructorName, title: course.instructorTitle, avatar: '' }]
+      : [];
   const here = `/courses/${course.id}`;
 
   const action = (
     <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <p className="text-2xl font-bold">{course.isPaid ? `$${course.price}` : 'Free'}</p>
+      <p className="text-2xl font-bold">{feeLabel(course)}</p>
       <p className="mt-1 text-sm text-slate-600">{course.type} · {course.duration} · {course.lessonCount}</p>
+      {!course.hasContent && !course.isSample && <p className="mt-3 text-sm font-semibold text-slate-800">Cohort dates to be announced</p>}
       <Link href={`/signin?mode=signup&next=${encodeURIComponent(here)}`} onClick={() => rememberReturnTo(here)} className={`${button.primary} mt-4 w-full`}>
         {course.isPaid ? 'Sign in to register' : 'Sign in to enroll'}
       </Link>
@@ -42,8 +48,20 @@ export default function CoursePage({ courseId }: { courseId: string }) {
           <div className="min-w-0">
             <Badges course={course} />
             <h1 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight">{course.title}</h1>
-            <p className="mt-4 text-slate-700 leading-relaxed">{course.fullDescription || course.description}</p>
+            <p className="mt-4 text-lg text-slate-800">{course.description}</p>
+            {course.fullDescription && course.fullDescription !== course.description && (
+              <p className="mt-3 text-slate-700 leading-relaxed">{course.fullDescription}</p>
+            )}
             <div className="mt-6 lg:hidden">{action}</div>
+
+            {course.skillsAcquired?.length > 0 && (
+              <section className="mt-10">
+                <h2 className="text-xl font-bold">What you will achieve</h2>
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-700">
+                  {course.skillsAcquired.map((s) => <li key={s}>{s}</li>)}
+                </ul>
+              </section>
+            )}
 
             {course.syllabus?.length > 0 && (
               <section className="mt-10">
