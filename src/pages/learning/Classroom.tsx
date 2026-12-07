@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from '../dashboard/ui';
-import Shell, { day, input, label, small, useData } from './Shell';
+import LinkedInShare from './LinkedInShare';
+import Shell, { day, issuedOn, input, label, small, useData } from './Shell';
 import { ClassroomData, download, getClassroom, markModules, Submission, submitWork } from './api';
 
 const STATUS = { submitted: 'Waiting for feedback', passed: 'Passed', needs_work: 'Needs more work' };
@@ -82,11 +83,14 @@ function Certificate({ data }: { data: ClassroomData }) {
   return (
     <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-5">
       <h2 className="text-lg font-bold text-emerald-950">Your certificate is ready</h2>
-      <p className="mt-1 text-sm text-emerald-950">Issued {day(certificate.issuedAt)} · Code <span className="font-mono font-bold">{certificate.code}</span></p>
+      <p className="mt-1 text-sm text-emerald-950">Issued {issuedOn(certificate.issuedAt)} · Code <span className="font-mono font-bold">{certificate.code}</span></p>
       <p className="mt-1 text-sm text-emerald-950">Course materials stay open for 15 days after your first download.</p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" onClick={() => get()} className={`${button.primary} cursor-pointer`}>Download PDF</button>
         <Link href={`/certificates/${certificate.code}`} className={`${textLink} text-sm`}>Page an employer can check</Link>
+      </div>
+      <div className="mt-4 border-t border-emerald-200 pt-4">
+        <LinkedInShare courseTitle={course.title} certificate={certificate} />
       </div>
       {message && <p role="alert" className="mt-2 text-sm text-red-700">{message}</p>}
     </div>

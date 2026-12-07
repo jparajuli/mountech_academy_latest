@@ -10,6 +10,10 @@ export const small = 'inline-flex cursor-pointer items-center justify-center rou
 export const day = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** A certificate carries one date everywhere: the day in Kathmandu. */
+export const issuedOn = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kathmandu' });
+
 /** Loads a page's data and runs its changes, reloading after each one. */
 export function useData<T>(load: () => Promise<T>, key: string) {
   const [data, setData] = useState<T | null>(null);

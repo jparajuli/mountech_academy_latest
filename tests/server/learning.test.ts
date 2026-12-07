@@ -243,6 +243,21 @@ describe('completion and certificates', () => {
     expect((await request(app).get('/api/certificates/MTA-NOTREAL000')).status).toBe(404);
   });
 
+  it('gives link crawlers a preview, and leaves people on the normal page', async () => {
+    const { code, url } = (await get('asha', `${A}/classroom`)).body.certificate;
+    expect(url).toContain(`/certificates/${code}`);
+    const crawl = (path: string) => request(app).get(path).set('User-Agent', 'LinkedInBot/1.0 (compatible)');
+    for (const path of [`/certificates/${code}`, `/api/share/certificates/${code}`]) {
+      const res = await crawl(path);
+      expect(res.status).toBe(200);
+      expect(res.text).toContain('content="Asha Rai completed learn-a"');
+      expect(res.text).toContain('/certificate-share.png');
+      expect(res.text).not.toContain(people.asha);
+    }
+    expect((await crawl('/certificates/MTA-NOTREAL000')).status).toBe(404);
+    expect((await request(app).get(`/certificates/${code}`)).text).not.toContain('Asha Rai');
+  });
+
   it('downloads as a PDF for its owner', async () => {
     const res = await get('asha', `${A}/certificate`);
     expect(res.status).toBe(200);

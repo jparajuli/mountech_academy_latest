@@ -147,7 +147,7 @@ export interface LearningCourse {
   id: string;
   title: string;
   completed: boolean;
-  certificate: string | null;
+  certificate: { code: string; issuedAt: string; url: string } | null;
   lessons: { title: string; done: boolean }[];
   lastOpenedAt: string | null;
 }

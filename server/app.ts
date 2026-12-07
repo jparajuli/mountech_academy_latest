@@ -7,6 +7,7 @@ import developerRoutes from "./routes/developerRoutes.js";
 import instructorRoutes from "./routes/instructorRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import learningRoutes from "./routes/learningRoutes.js";
+import { certificatePreview } from "./controllers/sharePreviewController.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
 // Prefer IPv4 for local container stability
@@ -24,6 +25,8 @@ app.use("/api", courseRoutes); // maps /api/enroll, /api/ratings, etc.
 app.use("/api", instructorRoutes); // maps /api/instructors, /api/instructors/:id, etc.
 app.use("/api", dashboardRoutes); // start pages, progress, announcements, drafts
 app.use("/api", learningRoutes); // cohorts, attendance, submissions, gradebook, certificates
+// Link previews for shared certificates (crawlers only; everyone else falls through)
+app.get(["/certificates/:code", "/api/share/certificates/:code"], certificatePreview);
 
 // Global Error Handler Middleware
 app.use(errorHandler);

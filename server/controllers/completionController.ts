@@ -2,6 +2,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { userName } from "../utils/drafts.js";
+import { certificateUrl } from "../utils/certificateCode.js";
 import {
   APPROVED,
   accessExpired,
@@ -28,7 +29,8 @@ const submissionView = (s: any) => ({
   gradedBy: s.graded_by ? userName(s.graded_by) : null,
 });
 
-const certificateView = (c: any) => (c ? { code: c.code, issuedAt: c.issued_at, withdrawn: !!c.revoked_at } : null);
+const certificateView = (c: any) =>
+  c ? { code: c.code, issuedAt: c.issued_at, url: certificateUrl(c.code), withdrawn: !!c.revoked_at } : null;
 
 export function getClassroom(req: Request, res: Response) {
   const course = courseRow(req.params.courseId);

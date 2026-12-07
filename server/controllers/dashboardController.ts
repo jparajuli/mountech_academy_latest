@@ -4,6 +4,7 @@ import { Request, Response } from "express";
 import db from "../db/database.js";
 import { teachingCourseIds } from "../utils/access.js";
 import { issueIfEarned } from "../utils/completion.js";
+import { certificateUrl } from "../utils/certificateCode.js";
 import { deleteDraft, describeDraft, getDraft, userName } from "../utils/drafts.js";
 
 const parseList = (json: string | null | undefined): any[] => {
@@ -49,7 +50,9 @@ function learning(email: string) {
       id: course.id,
       title: course.title,
       completed: e.status === "Completed",
-      certificate: certificate && !certificate.revoked_at ? certificate.code : null,
+      certificate: certificate && !certificate.revoked_at
+        ? { code: certificate.code, issuedAt: certificate.issued_at, url: certificateUrl(certificate.code) }
+        : null,
       cohortId: e.cohort_id ?? null,
       lessons,
       lastOpenedAt: progress.lastOpenedAt,

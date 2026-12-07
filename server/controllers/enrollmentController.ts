@@ -7,7 +7,7 @@ import { sendEmail } from "../utils/mailer.js";
 import { escapeHtml } from "../utils/html.js";
 import { generateCertificatePDF } from "../services/CertificateService.js";
 import { issueIfEarned } from "../utils/completion.js";
-import { getBaseUrl } from "../utils/baseUrl.js";
+import { certificateUrl } from "../utils/certificateCode.js";
 
 // Get Enrolled Courses list for authenticated user
 export async function getEnrollments(req: Request, res: Response) {
@@ -157,7 +157,7 @@ export async function certificateDownload(req: Request, res: Response) {
       instructorName: certificate.instructor_name,
       issuedAt: certificate.issued_at,
       code: certificate.code,
-      verifyUrl: `${getBaseUrl().replace(/\/$/, "")}/certificates/${certificate.code}`,
+      verifyUrl: certificateUrl(certificate.code),
     });
 
     db.prepare("UPDATE enrollments SET certificate_downloaded_at = datetime('now') WHERE LOWER(email) = ? AND courseId = ? AND certificate_downloaded_at IS NULL")

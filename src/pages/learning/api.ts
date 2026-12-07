@@ -6,7 +6,7 @@ export interface Submission {
   id: number; kind: 'capstone' | 'project'; url: string; note: string; submittedAt: string;
   status: 'submitted' | 'passed' | 'needs_work'; grade: number | null; feedback: string; gradedBy: string | null;
 }
-export interface CertificateState { code: string; issuedAt: string; withdrawn: boolean }
+export interface CertificateState { code: string; issuedAt: string; url: string; withdrawn: boolean }
 
 export interface ClassroomData {
   course: { id: string; title: string; delivery: 'cohort' | 'self-paced' };

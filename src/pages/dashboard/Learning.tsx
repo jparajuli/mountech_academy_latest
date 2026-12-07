@@ -2,6 +2,7 @@ import React from 'react';
 import { DashboardData, LearningCourse } from '../../types';
 import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
+import LinkedInShare from '../learning/LinkedInShare';
 import { card, Section, textLink, when } from './ui';
 
 const done = (c: LearningCourse) => c.lessons.filter((l) => l.done).length;
@@ -107,12 +108,15 @@ export default function Learning({ data }: { data: DashboardData['learning'] }) 
         {certificates.length ? (
           <ul className="space-y-2">
             {certificates.map((c) => (
-              <li key={c.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-                <span className="font-semibold">{c.title}</span>
-                <span className="flex flex-wrap gap-4 text-sm">
-                  <Link href={`/courses/${c.id}/learn`} className={textLink}>Download</Link>
-                  {c.certificate && <Link href={`/certificates/${c.certificate}`} className={textLink}>Check page ({c.certificate})</Link>}
-                </span>
+              <li key={c.id} className={`${card} space-y-3`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-semibold">{c.title}</span>
+                  <span className="flex flex-wrap gap-4 text-sm">
+                    <Link href={`/courses/${c.id}/learn`} className={textLink}>Download</Link>
+                    {c.certificate && <Link href={`/certificates/${c.certificate.code}`} className={textLink}>Check page ({c.certificate.code})</Link>}
+                  </span>
+                </div>
+                {c.certificate && <LinkedInShare courseTitle={c.title} certificate={c.certificate} />}
               </li>
             ))}
           </ul>
