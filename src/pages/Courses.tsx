@@ -3,7 +3,6 @@ import { Course, User, InstructorProfile } from '../types';
 import { courses } from '../courses';
 import CourseCard from '../components/CourseCard';
 import FilterBar from '../components/FilterBar';
-import ResourcePortal from '../components/ResourcePortal';
 import AdminUserAccess from '../components/AdminUserAccess';
 import ManageInstructors from '../components/ManageInstructors';
 import AdminPaymentApproval from '../components/AdminPaymentApproval';
@@ -37,9 +36,9 @@ interface CoursesProps {
 }
 
 export default function Courses({ user, onSignOut, onSelectCourse, enrolledCourseIds, teachingCourseIds = [] }: CoursesProps) {
-  const [currentMenuTab, setCurrentMenuTab] = useState<'catalog' | 'resources' | 'admin' | 'instructor-profile' | 'grades'>(() => {
+  const [currentMenuTab, setCurrentMenuTab] = useState<'catalog' | 'admin' | 'instructor-profile' | 'grades'>(() => {
     const saved = localStorage.getItem("mountech_courses_tab");
-    if (saved === 'resources' || saved === 'catalog' || saved === 'admin' || saved === 'instructor-profile' || saved === 'grades') {
+    if (saved === 'catalog' || saved === 'admin' || saved === 'instructor-profile' || saved === 'grades') {
       localStorage.removeItem("mountech_courses_tab");
       return saved;
     }
@@ -277,11 +276,11 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         topic: newCourseTopic || "Artificial Intelligence",
         description: newCourseDescription,
         fullDescription: newCourseFullDesc,
-        instructorName: newCourseInstName || user.name,
-        instructorTitle: newCourseInstTitle || "Mountech Academy Instructor",
+        instructorName: newCourseInstName,
+        instructorTitle: newCourseInstTitle,
         duration: newCourseDuration || "2 hours",
         lessonCount: newCourseLessonCount || `${syllabusList.length} lessons`,
-        partnerName: newCoursePartner || "Mountech Academy",
+        partnerName: newCoursePartner,
         skillsAcquired: skillsList,
         requirements: reqsList,
         syllabus: syllabusList,
@@ -347,11 +346,11 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         topic: newCourseTopic || "Artificial Intelligence",
         description: newCourseDescription,
         fullDescription: newCourseFullDesc,
-        instructorName: newCourseInstName || user.name,
-        instructorTitle: newCourseInstTitle || "Mountech Academy Instructor",
+        instructorName: newCourseInstName,
+        instructorTitle: newCourseInstTitle,
         duration: newCourseDuration || "2 hours",
         lessonCount: newCourseLessonCount || `${syllabusList.length} lessons`,
-        partnerName: newCoursePartner || "Mountech Academy",
+        partnerName: newCoursePartner,
         skillsAcquired: skillsList,
         requirements: reqsList,
         syllabus: syllabusList,
@@ -455,23 +454,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               >
                 Catalog
               </button>
-              {user.role === 'admin' || enrolledCourseIds.length + teachingCourseIds.length > 0 ? (
-                <button
-                  onClick={() => setCurrentMenuTab('resources')}
-                  className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'resources' ? 'text-[#0070f3] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
-                >
-                  Lecture Resources & GitLab Hub
-                </button>
-              ) : (
-                <button
-                  disabled
-                  title="Enroll in a course first to unlock the lecture resources and GitLab hub."
-                  className="transition-colors py-1 border-b-2 text-gray-300 border-transparent cursor-not-allowed flex items-center gap-1.5"
-                >
-                  <span className="opacity-50">Lecture Resources & GitLab Hub</span>
-                  <span className="text-[9px] bg-gray-100 border border-gray-200 text-gray-400 px-1 py-0.2 rounded font-mono font-bold uppercase scale-90">Locked</span>
-                </button>
-              )}
               <button
                 onClick={() => { setCurrentMenuTab('grades'); setSearchQuery(''); }}
                 className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'grades' ? 'text-[#0070f3] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
@@ -565,23 +547,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         >
           Catalog
         </button>
-        {user.role === 'admin' || enrolledCourseIds.length + teachingCourseIds.length > 0 ? (
-          <button 
-            onClick={() => setCurrentMenuTab('resources')} 
-            className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'resources' ? 'text-[#0070f3] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
-          >
-            Resources
-          </button>
-        ) : (
-          <button 
-            disabled
-            title="Enroll in a course first to unlock resources."
-            className="pb-1 transition-all text-gray-350 cursor-not-allowed flex items-center gap-1"
-          >
-            <span className="opacity-50">Resources</span>
-            <span className="text-[8px] bg-gray-100 border border-gray-150 text-gray-400 px-1 rounded font-mono scale-90">🔒</span>
-          </button>
-        )}
         <button 
           onClick={() => { setCurrentMenuTab('grades'); setSearchQuery(''); }} 
           className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'grades' ? 'text-[#0070f3] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
@@ -623,15 +588,15 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           {/* Subtle icon category badge */}
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0070f3]/10 text-[#0070f3] text-[11px] font-mono font-bold tracking-wider uppercase rounded-full mb-4">
             <GraduationCap className="w-3.5 h-3.5" />
-            <span>EXPERT-LED IT & AI TRAININGS</span>
+            <span>IT & AI TRAININGS</span>
           </div>
 
           <h1 id="hero-main-title" className="text-3xl md:text-5xl font-sans font-extrabold text-[#111827] tracking-tight leading-tight mb-4">
-            Engineer your career trail at Mountech
+            Learn by building. Climb without limits.
           </h1>
           
           <p className="text-[#6b7280] text-sm md:text-lg leading-relaxed max-w-2xl mx-auto mb-6">
-            Learn from industry veterans in computing and artificial intelligence. Gain robust engineering skills, develop smart models, and launch containerized code playgrounds in real time.
+            Practical IT and AI training from MounTech Solution.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono font-medium text-[#4b5563]">
@@ -646,12 +611,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
       <main className="max-w-7xl mx-auto px-6 lg:px-8 py-10 flex-grow w-full font-sans">
         {currentMenuTab === 'instructor-profile' ? (
           <MyProfileSettings user={user} />
-        ) : currentMenuTab === 'resources' ? (
-          <ResourcePortal
-            courses={coursesList}
-            user={user}
-            enrolledCourseIds={user.role === 'admin' ? coursesList.map((c) => c.id) : Array.from(new Set([...enrolledCourseIds, ...teachingCourseIds]))}
-          />
         ) : currentMenuTab === 'grades' ? (
           <StudentGradingDashboard
             enrolledCourseIds={enrolledCourseIds}
@@ -1639,22 +1598,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         )}
       </main>
 
-      {/* Trust Badge Bar */}
-      <section className="bg-white border-t border-[#e5e7eb] py-8 w-full mt-6">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 text-center">
-          <span className="text-[10px] font-mono text-[#9ca3af] tracking-widest font-bold uppercase block mb-4">
-            INTEGRATED PRACTICE LANDSCAPES
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-10 text-xs text-[#6b7280] font-bold font-mono">
-            <span className="hover:text-[#111827] transition-colors">OPENAI WORKSPACE</span>
-            <span className="hover:text-[#111827] transition-colors">AZURE COGNITIVE</span>
-            <span className="hover:text-[#111827] transition-colors">AWS BEDROCK</span>
-            <span className="hover:text-[#111827] transition-colors">PINECONE VECTOR</span>
-            <span className="hover:text-[#111827] transition-colors">LANGCHAIN SYSTEM</span>
-          </div>
-        </div>
-      </section>
-
       {/* Footer Bar (Clean White / Light Slate Footer) */}
       <footer id="courses-footer" className="bg-[#f9fafb] text-[#4b5563] py-12 border-t border-[#e5e7eb]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -1666,7 +1609,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
             </div>
             <p className="text-xs font-bold text-[#163d63]">Learn by building. Climb without limits.</p>
             <p className="text-xs text-[#6b7280] leading-relaxed max-w-xs">
-              Mountech Academy is an interactive education platform delivering world-class software development, database orchestration, and core machine learning models.
+              Mountech Academy is the training platform of MounTech Solution.
             </p>
           </div>
 
@@ -1683,21 +1626,21 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           <div className="space-y-3">
             <h4 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Support Desk</h4>
             <p className="text-xs text-[#6b7280] leading-relaxed">
-              Have questions regarding Service Account access or enrollment states?
+              Questions about your account or enrollment?
             </p>
             <div className="text-xs text-[#0070f3] font-mono font-semibold">
-              support@mountech.academy
+              aimldsn@gmail.com
             </div>
           </div>
         </div>
 
         <div className="max-w-7xl mx-auto px-6 lg:px-8 mt-10 pt-6 border-t border-[#e5e7eb] flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#9ca3af]">
           <div>
-            © 2026 Mountech Academy. All rights reserved. Designed with premium visual cues.
+            © 2026 MounTech Solution
           </div>
           <div className="flex gap-4 mt-4 sm:mt-0">
-            <a href="#" className="hover:text-[#4b5563]">Terms of Service</a>
-            <a href="#" className="hover:text-[#4b5563]">Privacy Policy</a>
+            <a href="/terms" target="_blank" rel="noreferrer" className="hover:text-[#4b5563]">Terms of Service</a>
+            <a href="/privacy" target="_blank" rel="noreferrer" className="hover:text-[#4b5563]">Privacy Policy</a>
           </div>
         </div>
       </footer>

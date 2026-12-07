@@ -71,10 +71,10 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
 
   // Logo embedment
   try {
-    const logoPath = path.join(process.cwd(), "src", "assets", "images", "mountech_logo_1781293059155.jpg");
+    const logoPath = path.join(process.cwd(), "src", "assets", "images", "mountech_solution_logo.png");
     if (fs.existsSync(logoPath)) {
       const logoBytes = fs.readFileSync(logoPath);
-      const logoImage = await pdfDoc.embedJpg(logoBytes);
+      const logoImage = await pdfDoc.embedPng(logoBytes);
       const logoDims = logoImage.scaleToFit(140, 52);
       
       page.drawImage(logoImage, {
@@ -89,7 +89,7 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
   }
 
   drawCenteredText("MOUNTECH ACADEMY", 15, 460, fontHelveticaBold, rgb(0.06, 0.09, 0.16));
-  drawCenteredText("GLOBAL LAB PLATFORM FOR DEEP RESEARCH & ENGINE CERTIFICATIONS", 8.5, 442, fontHelvetica, rgb(0.4, 0.45, 0.55));
+  drawCenteredText("A TRAINING PLATFORM OF MOUNTECH SOLUTION", 8.5, 442, fontHelvetica, rgb(0.4, 0.45, 0.55));
 
   page.drawLine({
     start: { x: 340, y: 425 },
@@ -99,7 +99,7 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
   });
 
   drawCenteredText("CERTIFICATE OF COMPLETION", 21, 385, fontHelveticaBold, rgb(0.74, 0.58, 0.20));
-  drawCenteredText("This is proudly presented to", 12, 345, fontTimesRomanItalic, rgb(0.35, 0.38, 0.45));
+  drawCenteredText("This is presented to", 12, 345, fontTimesRomanItalic, rgb(0.35, 0.38, 0.45));
 
   const nameToDraw = cleanName.toUpperCase();
   drawCenteredText(nameToDraw, 26, 302, fontHelveticaBold, rgb(0.06, 0.09, 0.16));
@@ -113,72 +113,10 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
     thickness: 1.5
   });
 
-  drawCenteredText("for successfully mastering and completing the professional curriculum of", 11.5, 258, fontTimesRomanItalic, rgb(0.35, 0.38, 0.45));
+  drawCenteredText("for completing the course", 11.5, 258, fontTimesRomanItalic, rgb(0.35, 0.38, 0.45));
   drawCenteredText(cleanTitle, 16.5, 222, fontHelveticaBold, rgb(0.0, 0.44, 0.85));
 
-  // Signatures date
-  const leftCenterX = 210;
-  page.drawText("Sarah Sterling", {
-    x: leftCenterX - fontTimesRomanItalic.widthOfTextAtSize("Sarah Sterling", 16) / 2,
-    y: 132,
-    size: 16,
-    font: fontTimesRomanItalic,
-    color: rgb(0.12, 0.18, 0.28)
-  });
-  page.drawLine({
-    start: { x: leftCenterX - 100, y: 122 },
-    end: { x: leftCenterX + 100, y: 122 },
-    color: rgb(0.65, 0.70, 0.75),
-    thickness: 0.8
-  });
-  const label1 = "DIRECTOR OF ACADEMIC AFFAIRS";
-  page.drawText(label1, {
-    x: leftCenterX - fontHelveticaBold.widthOfTextAtSize(label1, 8.5) / 2,
-    y: 110,
-    size: 8.5,
-    font: fontHelveticaBold,
-    color: rgb(0.40, 0.45, 0.55)
-  });
-  const dateLabel = `Issued: ${dateStr}`;
-  page.drawText(dateLabel, {
-    x: leftCenterX - fontHelvetica.widthOfTextAtSize(dateLabel, 9) / 2,
-    y: 96,
-    size: 9,
-    font: fontHelvetica,
-    color: rgb(0.45, 0.50, 0.60)
-  });
-
-  // Right Block
-  const rightCenterX = 632;
-  page.drawText("Sterling Vance", {
-    x: rightCenterX - fontTimesRomanItalic.widthOfTextAtSize("Sterling Vance", 16) / 2,
-    y: 132,
-    size: 16,
-    font: fontTimesRomanItalic,
-    color: rgb(0.12, 0.18, 0.28)
-  });
-  page.drawLine({
-    start: { x: rightCenterX - 100, y: 122 },
-    end: { x: rightCenterX + 100, y: 122 },
-    color: rgb(0.65, 0.70, 0.75),
-    thickness: 0.8
-  });
-  const label2 = "ACADEMIC REGISTER & CHANCELLOR";
-  page.drawText(label2, {
-    x: rightCenterX - fontHelveticaBold.widthOfTextAtSize(label2, 8.5) / 2,
-    y: 110,
-    size: 8.5,
-    font: fontHelveticaBold,
-    color: rgb(0.40, 0.45, 0.55)
-  });
-  const verifyIdLabel = `ID: ${certId}`;
-  page.drawText(verifyIdLabel, {
-    x: rightCenterX - fontHelvetica.widthOfTextAtSize(verifyIdLabel, 9) / 2,
-    y: 96,
-    size: 9,
-    font: fontHelvetica,
-    color: rgb(0.45, 0.50, 0.60)
-  });
+  drawCenteredText(`Issued: ${dateStr}  |  ID: ${certId}`, 10, 175, fontHelvetica, rgb(0.40, 0.45, 0.55));
 
   // Seal badge
   const centerSealX = 421;
@@ -223,7 +161,7 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
     font: fontHelveticaBold,
     color: rgb(0.06, 0.09, 0.16)
   });
-  const labelSeal = "VERIFIED SCHOLAR";
+  const labelSeal = "COMPLETED";
   page.drawText(labelSeal, {
     x: centerSealX - fontHelveticaBold.widthOfTextAtSize(labelSeal, 7) / 2,
     y: centerSealY - 42,
@@ -232,7 +170,7 @@ export async function generateCertificatePDF(studentName: string, courseTitle: s
     color: rgb(0.85, 0.67, 0.12)
   });
 
-  const authenticityText = "Authenticity dynamically verified via Mountech Global Cryptographic Nodes";
+  const authenticityText = "Questions about this certificate: aimldsn@gmail.com";
   drawCenteredText(authenticityText, 8, 48, fontHelvetica, rgb(0.45, 0.50, 0.60));
 
   const pdfBytes = await pdfDoc.save();

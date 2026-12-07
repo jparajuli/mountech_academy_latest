@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import Libsql from "libsql";
 import path from "path";
 import { courses } from "../../src/courses";
+import { removeInventedContent } from "./contentCleanup";
 import { EXAM_DATABASE } from "../../src/exams";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
@@ -997,6 +998,12 @@ try {
 
 } catch (seedingError: any) {
   console.error("[DB SEEDER ERROR] Seeding aborted because:", seedingError.message);
+}
+
+try {
+  removeInventedContent(db);
+} catch (err: any) {
+  console.error("[DB SETUP] Content clean-up failed:", err.message);
 }
 
 export default db;

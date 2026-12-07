@@ -131,7 +131,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
 
   // Database Ratings States
   const [ratings, setRatings] = useState<ReviewRating[]>([]);
-  const [averageRating, setAverageRating] = useState<number>(course.rating);
+  const [averageRating, setAverageRating] = useState<number>(0);
   const [ratingCount, setRatingCount] = useState<number>(0);
   const [loadingRatings, setLoadingRatings] = useState(false);
 
@@ -159,7 +159,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
         setAverageRating(res.average);
         setRatingCount(res.count);
       } else {
-        setAverageRating(course.rating);
+        setAverageRating(0);
         setRatingCount(0);
       }
       
@@ -620,39 +620,13 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const [runLoading, setRunLoading] = useState(false);
 
   // Interactive Online Q&A Desk State
-  const [lectureQuestions, setLectureQuestions] = useState<Array<{ id: number; sender: string; text: string; answer?: string; isApproved?: boolean }>>([
-    { 
-      id: 1, 
-      sender: 'Marcus Chen (AI Practitioner)', 
-      text: 'Do these design patterns apply to smaller models like Llama-3-8B?', 
-      answer: 'Instructor: Excellent question. Yes! But expect lower reasoning thresholds, meaning few-shot templates must be significantly more explicit to prevent prompt drift.'
-    },
-    { 
-      id: 2, 
-      sender: 'Elena Rostova (DevOps Engineer)', 
-      text: 'Are slides and mathematical formulas available offline?', 
-      answer: 'Instructor: Yes, all formulas and PDF companions can be downloaded directly from the resources hub on the left.'
-    }
-  ]);
+  const [lectureQuestions, setLectureQuestions] = useState<Array<{ id: number; sender: string; text: string; answer?: string; isApproved?: boolean }>>([]);
   const [myQuestion, setMyQuestion] = useState('');
   const [qaSubmitting, setQaSubmitting] = useState(false);
 
   // Downloadable Lecture Study Summary States
   const [lectureSideTab, setLectureSideTab] = useState<'chat' | 'summary'>('chat');
-  const [pinnedQAs, setPinnedQAs] = useState<{ id: number; question: string; answer: string; author: string }[]>([
-    {
-      id: 1,
-      question: "What does JAX compiles numerical grids mean?",
-      answer: "JAX compiles standard Python + NumPy code into highly optimized XLA machine code that can target GPUs and TPUs for rapid parallel processing.",
-      author: "Dr. Evelyn Carter"
-    },
-    {
-      id: 2,
-      question: "Is pyodide actually running Python locally?",
-      answer: "Yes! Pyodide loads the fully operational Python interpreter inside WebAssembly, ensuring assertions and evaluations happen directly inside your secure browser sandbox.",
-      author: "System"
-    }
-  ]);
+  const [pinnedQAs, setPinnedQAs] = useState<{ id: number; question: string; answer: string; author: string }[]>([]);
 
   const [sharedSnippets, setSharedSnippets] = useState<{ id: number; title: string; code: string; language: string; description: string }[]>([
     {
@@ -1412,9 +1386,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
       setRunLoading(false);
       setTerminalOutput((prev) => [
         ...prev,
-        `[SUCCESS] Connected to OpenAI/Mountech API gateway. Checked service worker.`,
-        `[INFO] Inferred sentiment scoring completed with temperature=0.1`,
-        `[STATUS] Model Response: Hello, ${user.name}! Welcome to Mountech Academy Course "${course.title}". Execution complete (0.31s).`,
+        `[SAMPLE OUTPUT] This is a demonstration. No model was called.`,
+        `[EXAMPLE] Hello, ${user.name}! Welcome to Mountech Academy Course "${course.title}".`,
         `>>> Active sandbox sandbox-v2 is listening for custom prompts...`
       ]);
     }, 1000);
@@ -1440,15 +1413,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     // Simulate real-time instructor answering in the lecture stream
     setTimeout(() => {
       setQaSubmitting(false);
-      let generatedAnswer = "Instructor: Thanks for raising that. We cover this exact performance bottleneck in the next slide deck. Keep scaling!";
-      
-      if (inputSaved.toLowerCase().includes('database') || inputSaved.toLowerCase().includes('sheet')) {
-        generatedAnswer = `Instructor: Great question, ${user.name}. We synchronize sheets asynchronously. The Google Sheets API is triggered securely server-side so keys are hidden from malicious inspect panels.`;
-      } else if (inputSaved.toLowerCase().includes('paid') || inputSaved.toLowerCase().includes('payment') || inputSaved.toLowerCase().includes('stripe')) {
-        generatedAnswer = `Instructor: High-grade security, indeed. All payment data is validated server-side and approved via isolated 3D-Secure tokens.`;
-      } else if (inputSaved.toLowerCase().includes('lecture') || inputSaved.toLowerCase().includes('video')) {
-        generatedAnswer = `Instructor: Yes, ${user.name}! Delivering online lectures gives students immediate synchronization of drawing coordinates, code nodes, and Q&A chat alongside raw streaming video content.`;
-      }
+      const generatedAnswer = "Sample reply: no instructor is connected to this practice chat.";
 
       setLectureQuestions((prev) => 
         prev.map((q) => q.id === newIdx ? { ...q, answer: generatedAnswer } : q)
@@ -1485,12 +1450,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             <span>Back to Catalog</span>
           </button>
           
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold text-[#0070f3] bg-[#0070f3]/5 px-3 py-1 rounded-md border border-[#0070f3]/10 flex items-center gap-1.5">
-              <img src={brandLogo} alt="Mountech Academy" className="w-5 h-5 rounded-md object-cover border border-gray-150" referrerPolicy="no-referrer" />
-              MOUNTECH LABS : <span className="font-semibold text-emerald-600">ONLINE</span>
-            </span>
-          </div>
+          
         </div>
       </header>
 
@@ -1515,7 +1475,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               className="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Award className="w-4 h-4" />
-              <span>{downloadingCert ? 'Generating Certificate...' : 'Download Official Certificate'}</span>
+              <span>{downloadingCert ? 'Generating Certificate...' : 'Download Certificate'}</span>
             </button>
             {!hasPassedFinalExam && (
               <p className="text-[10px] text-red-500 font-semibold text-center mt-1">
@@ -1589,17 +1549,16 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
 
             {/* Ratings & Metadata Row */}
             <div className="flex flex-wrap items-center gap-6 pt-2 text-xs font-mono text-gray-500">
-              <div className="flex items-center gap-1" id="detail-rating">
-                <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <span className="font-bold text-[#111827]">{averageRating.toFixed(1)}</span>
-                <span>/ 5.0</span>
-                {ratingCount > 0 ? (
-                  <span className="text-blue-600 font-semibold opacity-90">({ratingCount} verified scholar {ratingCount === 1 ? 'rating' : 'ratings'})</span>
-                ) : (
-                  <span className="text-gray-400 font-normal opacity-80">(historic benchmark)</span>
-                )}
-              </div>
-              <div className="h-3.5 w-px bg-gray-200" />
+              {course.isSample && (
+                <span className="rounded border border-amber-400 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">Sample course</span>
+              )}
+              {ratingCount > 0 && (
+                <div className="flex items-center gap-1" id="detail-rating">
+                  <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                  <span className="font-bold text-[#111827]">{averageRating.toFixed(1)}</span>
+                  <span>/ 5.0 ({ratingCount} {ratingCount === 1 ? 'rating' : 'ratings'})</span>
+                </div>
+              )}
               <div id="detail-duration">
                 <span>Duration: </span>
                 <span className="text-[#111827] font-semibold">{course.duration}</span>
@@ -1609,21 +1568,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 <span>Lectures: </span>
                 <span className="text-[#111827] font-semibold">{course.lessonCount}</span>
               </div>
-              <div className="h-3.5 w-px bg-gray-200" />
-              <div id="detail-students">
-                <span className="text-[#111827] font-semibold">{course.enrolledCount} trained</span>
-              </div>
             </div>
-
-            {/* In partnership with row */}
-            {course.partnerName && (
-              <div id="detail-partner-row" className="flex items-center gap-2 pt-4 border-t border-gray-200 max-w-md">
-                <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider font-semibold">Curriculum Partner:</span>
-                <span className="text-xs font-bold text-[#0070f3] tracking-widest font-mono">
-                  {course.partnerName.toUpperCase()}
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Hero Right Visual Column - Card Illustration with Price badge */}
@@ -3097,23 +3042,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     </div>
                   </a>
 
-                  {/* Item 2 */}
-                  <button 
-                    onClick={() => {
-                      localStorage.setItem("mountech_courses_tab", "resources");
-                      onBack();
-                    }}
-                    className="p-4 bg-white border border-gray-200 hover:border-[#0070f3] rounded-lg transition-all flex flex-col justify-between group h-32 text-left shrink-0 cursor-pointer w-full"
-                  >
-                    <div className="flex justify-between items-start">
-                      <Code className="w-6 h-6 text-orange-600 bg-orange-50 p-1 rounded" />
-                      <span className="text-[9px] font-mono bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-bold uppercase">GITLAB</span>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#111827] line-clamp-1 group-hover:text-[#0070f3]">GitLab Classroom Hub</h4>
-                      <p className="text-[10px] text-gray-450 mt-1">Synchronize your repositories & stream pipelines</p>
-                    </div>
-                  </button>
 
                   {/* Item 3 */}
                   <a 
@@ -3825,6 +3753,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             </div>
 
             {/* Meet the Instructor Box */}
+            {(course.instructors?.length || course.instructorName) ? (
             <div id="instructor-profile-box" className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 shadow-3xs">
               <h2 className="text-lg md:text-xl font-bold text-[#111827] tracking-tight mb-5">
                 Meet Your Instructors
@@ -3875,10 +3804,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                             {inst.name}
                           </h4>
                           <p className="text-gray-405 font-mono text-xs">
-                            {inst.title || "Academic Facilitator"}
-                          </p>
-                          <p className="text-gray-500 mt-2 leading-relaxed text-xs">
-                            Pioneering educator in advanced code architectures and machine learning systems. Our Mountech faculty works alongside industry lead developers to verify rigorous standards.
+                            {inst.title}
                           </p>
                         </div>
                       </div>
@@ -3887,6 +3813,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 })()}
               </div>
             </div>
+            ) : null}
 
             {/* Scholar Feedback & Star Rating Box */}
             <div id="course-rating-reviews-hub" className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 shadow-3xs space-y-8">
@@ -4114,16 +4041,14 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 </span>
                 <div className="text-3xl font-sans font-black text-[#111827] flex items-center gap-1.5 justify-center md:justify-start">
                   <span>{course.isPaid ? `$${course.price}` : 'FREE'}</span>
-                  {course.isPaid ? (
+                  {course.isPaid && (
                     <span className="text-gray-400 font-semibold text-xs font-mono mt-2 uppercase tracking-wide">One-Time Fee</span>
-                  ) : (
-                    <span className="text-neutral-300 font-normal text-xs font-mono line-through mt-2">($39/mo)</span>
                   )}
                 </div>
                 <span className="text-[10px] font-mono text-gray-400 block leading-tight">
                   {course.isPaid 
-                    ? 'Premium course with authorized labs, live lecture access and verified certificates.' 
-                    : 'Courtesy of global Mountech Academy development partnerships'}
+                    ? 'Includes lessons, live classes and a certificate on completion.' 
+                    : 'Free to enroll.'}
                 </span>
               </div>
 
@@ -4134,7 +4059,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold block text-emerald-950">Enrollment Verified</span>
-                      Registered via Google Sheets. Access active lecture rooms below.
+                      You are enrolled. Access active lecture rooms below.
                     </div>
                   </div>
 
@@ -4144,7 +4069,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         <Award className="w-5 h-5 text-blue-600 shrink-0 mt-0.5 animate-pulse" />
                         <div>
                           <span className="font-bold block text-blue-950 text-sm">Course Completed!</span>
-                          <p className="text-gray-650 mt-0.5 leading-tight">Your formal graduation record has been logged in Google Sheets. Download your official PDF certificate below.</p>
+                          <p className="text-gray-650 mt-0.5 leading-tight">Your completion is recorded. Download your official PDF certificate below.</p>
                         </div>
                       </div>
                       <button
@@ -4179,7 +4104,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         title="You must pass the Final Exam with at least an 80% passing score before completing this course."
                       >
                         <Lock className="w-4 h-4 text-gray-400 shrink-0" />
-                        <span>85% Exam Pass Required</span>
+                        <span>80% Exam Pass Required</span>
                       </button>
                       <p className="text-[10px] text-center text-gray-500 leading-relaxed">
                         To unlock graduation, review all syllabus units and achieve 80%+ on the multiple-choice final exam below.
@@ -4253,17 +4178,17 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
 
                 <div className="flex gap-2 items-center">
                   <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>Simultaneous live streaming whiteboard lecture</span>
+                  <span>Live classes when scheduled</span>
                 </div>
 
                 <div className="flex gap-2 items-center">
                   <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>Jupyter terminal interactive playground</span>
+                  <span>Python practice in the browser</span>
                 </div>
 
                 <div className="flex gap-2 items-center">
                   <Check className="w-3.5 h-3.5 text-[#0070f3] shrink-0" />
-                  <span>Official Certificate of Completion</span>
+                  <span>Certificate of Completion</span>
                 </div>
               </div>
 
@@ -4276,7 +4201,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 <h4 className="text-[10px] font-mono font-bold text-gray-700 uppercase">Need assistance?</h4>
               </div>
               <p className="text-[11px] text-gray-500 leading-relaxed">
-                Problems running model cell scripts, processing cards, or saving spreadsheet logs? Reach us at: <span className="font-semibold text-brand-blue">support@mountech.academy</span>
+                Questions or problems? Reach us at: <span className="font-semibold text-brand-blue">aimldsn@gmail.com</span>
               </p>
             </div>
 
@@ -4418,11 +4343,11 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
       <footer className="bg-[#f9fafb] text-gray-400 py-8 border-t border-[#e5e7eb]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400">
           <div>
-            © 2026 Mountech Academy. All rights reserved. Designed with clean minimalism.
+            © 2026 MounTech Solution
           </div>
           <div className="flex gap-4 mt-4 sm:mt-0">
-            <a href="#" className="hover:text-gray-600 font-semibold" onClick={(e) => e.preventDefault()}>Terms of Service</a>
-            <a href="#" className="hover:text-gray-600 font-semibold" onClick={(e) => e.preventDefault()}>Privacy Policy</a>
+            <a href="/terms" target="_blank" rel="noreferrer" className="hover:text-gray-600 font-semibold">Terms of Service</a>
+            <a href="/privacy" target="_blank" rel="noreferrer" className="hover:text-gray-600 font-semibold">Privacy Policy</a>
           </div>
         </div>
       </footer>

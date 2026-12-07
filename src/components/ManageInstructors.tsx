@@ -298,7 +298,7 @@ export const ManageInstructors: React.FC = () => {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Prof. Jhanak Sterling"
+                  placeholder="e.g. Full name"
                   className="w-full px-3 py-1.5 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                 />
               </div>
@@ -314,7 +314,7 @@ export const ManageInstructors: React.FC = () => {
                   required
                   value={academicTitle}
                   onChange={(e) => setAcademicTitle(e.target.value)}
-                  placeholder="e.g. Dr. of Artificial Intelligence, Oxford Fellow"
+                  placeholder="e.g. AI Instructor"
                   className="w-full px-3 py-1.5 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                 />
               </div>

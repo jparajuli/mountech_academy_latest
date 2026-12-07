@@ -201,10 +201,9 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
           {/* Custom SVG Illustration */}
           {renderSVGIcon(course.thumbnailIconCode)}
 
-          {/* Tag indicating partner on the bottom right of thumbnail */}
-          {course.partnerName && (
-            <span id={`partner-badge-${course.id}`} className="absolute bottom-3 right-3 bg-black/60 text-white font-mono text-[9px] tracking-wider px-2 py-0.5 rounded backdrop-blur-xs font-semibold">
-              {course.partnerName.toUpperCase()}
+          {course.isSample && (
+            <span id={`sample-badge-${course.id}`} className="absolute bottom-3 right-3 rounded border border-amber-400 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+              Sample
             </span>
           )}
           {/* Difficulty indicator tag */}
@@ -240,6 +239,7 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
       {/* Footer Details */}
       <div className="p-5 border-t border-gray-100 flex items-center justify-between bg-neutral-50/50">
         <div id={`instructor-info-${course.id}`} className="flex items-center gap-2">
+          {course.instructorName && (<>
           {/* Minimalist avatar icon */}
           {course.instructor?.avatar ? (
             <img 
@@ -261,6 +261,7 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
               {course.instructors && course.instructors.length > 1 ? `${course.instructors.length} Instructors` : 'Instructor'}
             </span>
           </div>
+          </>)}
         </div>
 
         <div className="flex items-center gap-3 text-xs text-gray-400 font-mono font-medium">

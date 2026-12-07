@@ -175,7 +175,7 @@ export const MyProfileSettings: React.FC<MyProfileSettingsProps> = ({ user }) =>
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Dr. Arthur Vance"
+              placeholder="e.g. Full name"
               className="w-full px-3.5 py-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
