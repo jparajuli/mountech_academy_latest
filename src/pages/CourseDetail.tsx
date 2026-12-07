@@ -13,6 +13,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { auth, GoogleAuthProvider, signInWithPopup } from '../firebase';
 import { io } from 'socket.io-client';
 import { getToken, getCourseRatings, submitCourseRating, ReviewRating, fetchLiveSessions, joinLiveSessionRequest, fetchInstructors, fetchStudentExams, checkoutManual, fetchCourseLessons, updateLessonConfig } from '../api';
+import { fetchProgress, saveProgress } from '../api';
+import Announcements from './dashboard/Announcements';
 import InstructorCard from '../components/InstructorCard';
 import { StudentExamTaker } from '../components/StudentExamTaker';
 import { PythonSandbox } from '../components/PythonSandbox';
@@ -471,13 +473,31 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const isExamRequirementPassed = hasExamsDesigned ? dbFinalPassed : examPassed;
   const hasPassedFinalExam = isExamRequirementPassed;
 
+  const progressKey = `mountech_completed_lessons_${user?.email || 'guest'}_${course.id}`;
+
+  const storeLessons = (updated: number[]) => {
+    setCompletedLessons(updated);
+    localStorage.setItem(progressKey, JSON.stringify(updated));
+    saveProgress(course.id, updated).catch((err) => console.warn('Progress not saved to the server:', err.message));
+  };
+
+  // The server's progress wins; progress kept only in this browser is uploaded once.
+  // Saving also records that this course was the last one opened.
+  useEffect(() => {
+    if (!hasEnrolledAccess) return;
+    fetchProgress(course.id)
+      .then((res) => {
+        if (!res.saved) return saveProgress(course.id, completedLessons);
+        setCompletedLessons(res.completed);
+        localStorage.setItem(progressKey, JSON.stringify(res.completed));
+        return saveProgress(course.id);
+      })
+      .catch((err) => console.warn('Could not load progress:', err.message));
+  }, [course.id, hasEnrolledAccess]);
+
   // Helper helper to flag lesson as finished
   const markLessonCompleted = (idx: number) => {
-    if (!completedLessons.includes(idx)) {
-      const updated = [...completedLessons, idx];
-      setCompletedLessons(updated);
-      localStorage.setItem(`mountech_completed_lessons_${user?.email || 'guest'}_${course.id}`, JSON.stringify(updated));
-    }
+    if (!completedLessons.includes(idx)) storeLessons([...completedLessons, idx]);
   };
 
   const handleToggleLesson = (idx: number) => {
@@ -487,8 +507,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     } else {
       updated = [...completedLessons, idx];
     }
-    setCompletedLessons(updated);
-    localStorage.setItem(`mountech_completed_lessons_${user?.email || 'guest'}_${course.id}`, JSON.stringify(updated));
+    storeLessons(updated);
   };
 
   const examQuestions = EXAM_DATABASE[course.id] || [];
@@ -1447,7 +1466,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             className="flex items-center gap-2 text-xs uppercase font-mono tracking-wider font-bold text-[#4b5563] hover:text-[#0070f3] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to Catalog</span>
+            <span>Back to dashboard</span>
           </button>
           
           
@@ -1486,7 +1505,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               onClick={onBack}
               className="py-3 px-6 bg-white hover:bg-gray-50 border border-gray-250 text-gray-700 font-bold rounded-xl text-xs transition-colors cursor-pointer"
             >
-              Return to Catalog
+              Back to dashboard
             </button>
           </div>
         </div>
@@ -1589,6 +1608,12 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
       {/* Main Content Layout */}
       <main className="max-w-7xl mx-auto px-6 lg:px-8 py-10 flex-grow w-full">
         
+        {hasEnrolledAccess && (
+          <div className="mb-8 empty:hidden">
+            <Announcements courseId={course.id} />
+          </div>
+        )}
+
         {/* ENROLLMENT WELCOME HEADER WITH PERSONALIZED ACCOUNT MESSAGE */}
         {hasEnrolledAccess && (
           <div 

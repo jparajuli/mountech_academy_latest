@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { courses as sampleCourses } from "../../src/courses";
+import { deleteDraft, draftConflict, getDraft, isNewer, needsDraft, saveDraft } from "../utils/drafts.js";
 
 const SAMPLE_IDS = new Set(sampleCourses.map((c) => c.id));
 
@@ -247,6 +248,27 @@ export function updateSharedSyllabus(req: Request, res: Response) {
     // Retrieve user database identifier (email)
     let userId = user.email;
 
+    if (needsDraft(user.role, courseId)) {
+      if (draftConflict(courseId, userId, clientLastUpdatedAt)) {
+        return res.status(409).json({ error: "Conflict: Another instructor saved a draft since you opened this syllabus.", code: "CONCURRENCY_CONFLICT" });
+      }
+      const draftAt = saveDraft(courseId, syllabus_content, syllabus, userId);
+      return res.json({
+        success: true,
+        draft: true,
+        message: "Draft saved. Students see it after an admin publishes it.",
+        syllabus_content,
+        syllabus_last_updated_at: draftAt,
+        syllabus_last_updated_by_name: user.name || "Unknown Author",
+      });
+    }
+
+    // An admin who opened the draft is publishing it with this save
+    const pending = getDraft(courseId);
+    if (user.role === "admin" && pending && clientLastUpdatedAt && !isNewer(pending.updated_at, clientLastUpdatedAt)) {
+      deleteDraft(courseId);
+    }
+
     const lastUpdatedInstant = new Date().toISOString();
 
     if (syllabus && Array.isArray(syllabus)) {
@@ -311,7 +333,7 @@ export function updateCourse(req: Request, res: Response) {
   } = req.body;
 
   try {
-    const existing = db.prepare("SELECT 1 FROM courses WHERE id = ?").get(id);
+    const existing = db.prepare("SELECT syllabus FROM courses WHERE id = ?").get(id) as { syllabus: string } | undefined;
     if (!existing) {
       return res.status(404).json({ error: "Course not found" });
     }
@@ -375,6 +397,12 @@ export function updateCourse(req: Request, res: Response) {
         price ? Number(price) : 0,
         id
       );
+
+      // A changed syllabus makes any waiting instructor draft out of date
+      if (JSON.stringify(syllabus || []) !== existing.syllabus) {
+        db.prepare("UPDATE courses SET syllabus_last_updated_at = ?, syllabus_last_updated_by = ? WHERE id = ?")
+          .run(new Date().toISOString(), req.user!.email, id);
+      }
 
       db.prepare("DELETE FROM course_instructors WHERE course_id = ?").run(id);
 

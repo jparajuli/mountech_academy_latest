@@ -7,6 +7,7 @@ import { requireCourseAccess, requireCourseManage } from "../middlewares/rbac.js
 import multer from "multer";
 import { getHomeSettings, updateHomeSettings } from "../controllers/siteController.js";
 import { HomeSettingsSchema } from "../schemas/site.js";
+import { logChange } from "../middlewares/changeLog.js";
 import {
   getSyllabus,
   getEnrollments,
@@ -52,15 +53,15 @@ const upload = multer({
 const router = Router();
 
 router.get("/site/home", getHomeSettings);
-router.put("/admin/site/home", requireAuth, requireRole(["admin"]), validateRequest(HomeSettingsSchema), updateHomeSettings);
+router.put("/admin/site/home", requireAuth, requireRole(["admin"]), validateRequest(HomeSettingsSchema), logChange("Changed the home page"), updateHomeSettings);
 
 router.get("/courses", listCourses);
 router.get("/admin/courses", requireAuth, requireRole(["admin"]), listAdminCourses);
-router.post("/courses", requireAuth, requireRole(["admin"]), createCourse);
-router.put("/admin/courses/:id", requireAuth, requireRole(["admin"]), validateRequest(AdminCourseSchema), updateCourse);
-router.patch("/admin/courses/:id/lock", requireAuth, requireRole(["admin"]), toggleCourseLock);
+router.post("/courses", requireAuth, requireRole(["admin"]), logChange("Created a course"), createCourse);
+router.put("/admin/courses/:id", requireAuth, requireRole(["admin"]), validateRequest(AdminCourseSchema), logChange("Edited a course"), updateCourse);
+router.patch("/admin/courses/:id/lock", requireAuth, requireRole(["admin"]), logChange("Locked or unlocked a course"), toggleCourseLock);
 router.get("/download/syllabus", getSyllabus);
-router.put("/courses/:courseId/syllabus", requireAuth, requireSyllabusEditAuth, validateRequest(UpdateSyllabusSchema), updateSharedSyllabus);
+router.put("/courses/:courseId/syllabus", requireAuth, requireSyllabusEditAuth, validateRequest(UpdateSyllabusSchema), logChange("Changed a syllabus"), updateSharedSyllabus);
 router.get("/enrollments", requireAuth, getEnrollments);
 router.post("/enroll", requireAuth, validateRequest(EnrollSchema), enroll);
 router.post("/checkout/manual", requireAuth, createManualCheckout);

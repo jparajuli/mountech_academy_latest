@@ -1,3 +1,4 @@
+import type { Announcement, DashboardData, DraftInfo } from './types';
 import { User, Course, LiveSession, InstructorProfile, Exam, ExamQuestion, Lesson, HomeSettings } from './types';
 
 // Read existing token from local storage
@@ -465,6 +466,7 @@ export async function updateCourseSyllabus(
   syllabus_last_updated_at?: string;
   syllabus_last_updated_by?: number;
   syllabus_last_updated_by_name?: string;
+  draft?: boolean;
 }> {
   return apiFetch(`/api/courses/${courseId}/syllabus`, {
     method: 'PUT',
@@ -696,4 +698,41 @@ export async function fetchHomeSettings(): Promise<{ settings: HomeSettings }> {
 
 export async function saveHomeSettings(settings: HomeSettings): Promise<{ settings: HomeSettings; message: string }> {
   return apiFetch('/api/admin/site/home', { method: 'PUT', body: JSON.stringify(settings) });
+}
+
+// Start pages, lesson progress, announcements and syllabus drafts
+export async function fetchDashboard(): Promise<DashboardData> {
+  return apiFetch('/api/dashboard');
+}
+
+export async function fetchProgress(courseId: string): Promise<{ completed: number[]; saved: boolean }> {
+  return apiFetch(`/api/courses/${courseId}/progress`);
+}
+
+export async function saveProgress(courseId: string, completed?: number[]) {
+  return apiFetch(`/api/courses/${courseId}/progress`, { method: 'PUT', body: JSON.stringify({ completed }) });
+}
+
+export async function fetchAnnouncements(courseId: string): Promise<{ announcements: Announcement[] }> {
+  return apiFetch(`/api/courses/${courseId}/announcements`);
+}
+
+export async function postAnnouncement(courseId: string, body: string) {
+  return apiFetch(`/api/courses/${courseId}/announcements`, { method: 'POST', body: JSON.stringify({ body }) });
+}
+
+export async function deleteAnnouncement(courseId: string, id: number) {
+  return apiFetch(`/api/courses/${courseId}/announcements/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchDraft(courseId: string): Promise<{ draft: (DraftInfo & { syllabus: any[] | null; syllabus_content: string | null }) | null }> {
+  return apiFetch(`/api/courses/${courseId}/draft`);
+}
+
+export async function publishDraft(courseId: string) {
+  return apiFetch(`/api/courses/${courseId}/draft/publish`, { method: 'POST' });
+}
+
+export async function discardDraft(courseId: string) {
+  return apiFetch(`/api/courses/${courseId}/draft`, { method: 'DELETE' });
 }

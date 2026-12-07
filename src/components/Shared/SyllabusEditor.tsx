@@ -1,3 +1,5 @@
+import { fetchDraft } from '../../api';
+import type { DraftInfo } from '../../types';
 import React, { useState, useEffect } from 'react';
 import { Save, AlertCircle, CheckCircle2, Loader2, FileEdit, BookOpen, Clock, Plus, Trash2, Shield, AlertTriangle } from 'lucide-react';
 import { updateCourseSyllabus, fetchCoursesList, fetchAdminCoursesList, fetchInstructorDashboard } from '../../api';
@@ -38,6 +40,8 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
   const [currentLastUpdatedAt, setCurrentLastUpdatedAt] = useState<string | null>(null);
   const [isConflict, setIsConflict] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [draft, setDraft] = useState<(DraftInfo & { syllabus: any[] | null; syllabus_content: string | null }) | null>(null);
+  const [savedAsDraft, setSavedAsDraft] = useState(false);
 
   // Load course details (markdown + structured chapter list)
   const loadCourseData = async () => {
@@ -86,6 +90,15 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
           const parsedSyllabus = typeof match.syllabus === 'string' ? JSON.parse(match.syllabus) : match.syllabus;
           setLessons(parsedSyllabus || []);
         }
+      }
+
+      // Unpublished changes replace the live text in the editor
+      const { draft: saved } = await fetchDraft(courseId);
+      const current = saved && !saved.outdated ? saved : null;
+      setDraft(saved);
+      if (current) {
+        if (current.syllabus_content) setSyllabus(current.syllabus_content);
+        if (current.syllabus) setLessons(current.syllabus);
       }
     } catch (err) {
       console.warn("Could not lazily pre-fill structured syllabus from lists:", err);
@@ -146,6 +159,9 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
     loadCoordinationAudit();
   }, [courseId]);
 
+  // Saving is checked against the newest version shown, draft or live
+  const openedAt = draft && !draft.outdated ? draft.updatedAt : currentLastUpdatedAt;
+
   // Handle saving both structured and markdown syllabus together
   const handleSaveSyllabus = async () => {
     setSaving(true);
@@ -155,13 +171,15 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
 
     try {
       // Submit syllabus content and structural lessons matrix to backend
-      const res = await updateCourseSyllabus(courseId, syllabus, currentLastUpdatedAt || undefined, lessons);
+      const res = await updateCourseSyllabus(courseId, syllabus, openedAt || undefined, lessons);
       if (res.success) {
         setSuccess(true);
         setIsConflict(false);
         
+        setSavedAsDraft(!!res.draft);
+
         // Update local coordination state immediately with the saved values
-        if (res.syllabus_last_updated_at && res.syllabus_last_updated_by_name) {
+        if (!res.draft && res.syllabus_last_updated_at && res.syllabus_last_updated_by_name) {
           setLastUpdated({
             date: res.syllabus_last_updated_at,
             user: res.syllabus_last_updated_by_name
@@ -172,7 +190,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
           await loadCoordinationAudit();
         }
 
-        if (onSyllabusSaved) {
+        if (onSyllabusSaved && !res.draft) {
           onSyllabusSaved(syllabus);
         }
         
@@ -250,6 +268,14 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
   return (
     <div className="bg-white border border-gray-150 rounded-xl shadow-sm p-6 space-y-6 animate-fade-in" id="unified-syllabus-editor-container">
       
+      {draft && (
+        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950">
+          {draft.outdated
+            ? 'An older draft was saved before the latest published change. You are seeing the published syllabus.'
+            : `You are seeing an unpublished draft saved by ${draft.updatedByName}. Students still see the published syllabus.`}
+        </div>
+      )}
+
       {/* Coordination / Auditing UI Banner */}
       {lastUpdated ? (
         <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-indigo-900 shadow-3xs" id="syllabus-audit-banner">
@@ -357,8 +383,8 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
         <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-start gap-2 text-xs text-emerald-850">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold text-emerald-950">Curriculum Published Successfully 🟢</p>
-            <p className="text-gray-500 text-[11px] mt-0.5">The course profile description, structured chapter matrix, and markdown syllabus are synchronized. Students have immediate access.</p>
+            <p className="font-semibold text-emerald-950">{savedAsDraft ? 'Draft saved' : 'Syllabus published'}</p>
+            <p className="text-gray-600 text-[11px] mt-0.5">{savedAsDraft ? 'Students see these changes after an admin publishes them.' : 'Students now see these changes.'}</p>
           </div>
         </div>
       )}
@@ -493,7 +519,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
           ) : (
             <Save className="w-4 h-4" />
           )}
-          <span>{saving ? 'Publishing Changes...' : 'Save Syllabus'}</span>
+          <span>{saving ? 'Saving…' : 'Save Syllabus'}</span>
         </button>
       </div>
     </div>

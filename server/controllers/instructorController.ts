@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { generateSlidesFromInstructions } from "../services/geminiService.js";
+import { draftConflict, needsDraft, saveDraft } from "../utils/drafts.js";
 
 // GET /api/instructors - Return all instructor profiles
 export function listInstructors(req: Request, res: Response) {
@@ -345,9 +346,18 @@ export function createCourseMaterial(req: Request, res: Response) {
 // PUT /api/instructor/courses/:courseId/syllabus - Update Syllabus Markdown
 export function updateCourseSyllabus(req: Request, res: Response) {
   const { courseId } = req.params;
-  const { syllabus_content, syllabus } = req.body;
+  const { syllabus_content, syllabus, clientLastUpdatedAt } = req.body;
+  const user = req.user!;
 
   try {
+    if (needsDraft(user.role, courseId)) {
+      if (draftConflict(courseId, user.email, clientLastUpdatedAt)) {
+        return res.status(409).json({ error: "Conflict: Another instructor saved a draft since you opened this syllabus.", code: "CONCURRENCY_CONFLICT" });
+      }
+      saveDraft(courseId, syllabus_content, syllabus, user.email);
+      return res.json({ success: true, draft: true, message: "Draft saved. Students see it after an admin publishes it.", syllabus_content });
+    }
+
     if (syllabus && Array.isArray(syllabus)) {
       db.prepare(`
         UPDATE courses SET syllabus_content = ?, syllabus = ? WHERE id = ?
@@ -357,6 +367,8 @@ export function updateCourseSyllabus(req: Request, res: Response) {
         UPDATE courses SET syllabus_content = ? WHERE id = ?
       `).run(syllabus_content || "", courseId);
     }
+    db.prepare("UPDATE courses SET syllabus_last_updated_at = ?, syllabus_last_updated_by = ? WHERE id = ?")
+      .run(new Date().toISOString(), user.email, courseId);
 
     return res.json({
       success: true,

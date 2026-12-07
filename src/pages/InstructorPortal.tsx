@@ -92,7 +92,7 @@ export default function InstructorPortal({ user, onSignOut }: InstructorPortalPr
                 window.dispatchEvent(new Event('popstate'));
               }}
               className="mr-1 inline-flex items-center justify-center p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer"
-              title="Return to Scholar Catalog"
+              title="Back to dashboard"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -280,7 +280,10 @@ interface CourseManagementProps {
 }
 
 function CourseManagementView({ course, onBack }: CourseManagementProps) {
-  const [activeTab, setActiveTab] = useState<'students' | 'materials' | 'syllabus' | 'exams'>('students');
+  const [activeTab, setActiveTab] = useState<'students' | 'materials' | 'syllabus' | 'exams'>(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    return (['materials', 'syllabus', 'exams'] as const).find((t) => t === wanted) || 'students';
+  });
   const [students, setStudents] = useState<EnrolledStudent[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [studentsError, setStudentsError] = useState<string | null>(null);
