@@ -3,7 +3,7 @@ import Libsql from "libsql";
 import path from "path";
 import { courses } from "../../src/courses";
 import { removeInventedContent } from "./contentCleanup";
-import { importCatalog } from "./importCatalog";
+import { importCatalog, removeDuplicateLessons } from "./importCatalog";
 import { EXAM_DATABASE } from "../../src/exams";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
@@ -828,7 +828,8 @@ try {
         const syllabus = JSON.parse(course.syllabus || "[]") as { chapter: string; title: string; description?: string }[];
         const insertLesson = db.prepare(`
           INSERT INTO lessons (course_id, chapter, title, description, order_index)
-          VALUES (?, ?, ?, ?, ?)
+          SELECT ?, ?, ?, ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM lessons WHERE course_id = ? AND order_index = ?)
         `);
         syllabus.forEach((item, idx) => {
           insertLesson.run(
@@ -836,7 +837,9 @@ try {
             item.chapter || `Lesson ${idx + 1}`,
             item.title || "",
             item.description || "",
-            idx + 1 // 1-based order_index
+            idx + 1, // 1-based order_index
+            course.id,
+            idx + 1
           );
         });
       }
@@ -1048,6 +1051,7 @@ db.exec(`
 
 try {
   removeInventedContent(db);
+  removeDuplicateLessons(db);
 } catch (err: any) {
   console.error("[DB SETUP] Content clean-up failed:", err.message);
 }
