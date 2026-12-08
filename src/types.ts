@@ -84,7 +84,8 @@ export interface LiveSession {
 
 export interface InstructorProfile {
   id: number;
-  user_email: string;
+  user_email?: string; // sent to admins and to the instructor
+  courseIds?: string[]; // sent to admins
   full_name: string;
   academic_title: string;
   short_bio: string;

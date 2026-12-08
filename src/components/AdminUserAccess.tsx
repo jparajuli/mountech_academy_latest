@@ -63,7 +63,7 @@ function UserDialog({ user, courses, isSelf, onClose, onSaved }: {
           ...(locked ? {} : { role, active }),
           ...(role === 'admin' ? {} : { courseIds }),
         });
-        onSaved(res.message);
+        onSaved(res.message, res.inviteLink);
       } else {
         const res = await adminAddUser({ name, email, role, courseIds: role === 'admin' ? [] : courseIds });
         onSaved(

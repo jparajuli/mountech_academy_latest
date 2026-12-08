@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import { emailAssignedInstructors } from "../utils/notifications.js";
 import { sessionUser } from "../middlewares/auth.js";
 import { teachingCourseIds } from "../utils/access.js";
 import { deleteDraft, draftConflict, getDraft, isNewer, needsDraft, saveDraft } from "../utils/drafts.js";
@@ -298,7 +299,7 @@ function syncLessonText(courseId: string, syllabus: { chapter: string; title: st
 }
 
 // Update an existing course
-export function updateCourse(req: Request, res: Response) {
+export async function updateCourse(req: Request, res: Response) {
   const { id } = req.params;
   const {
     title,
@@ -344,6 +345,7 @@ export function updateCourse(req: Request, res: Response) {
       }
     }
 
+    let added: number[] = [];
     db.transaction(() => {
       db.prepare(`
         UPDATE courses SET
@@ -397,6 +399,9 @@ export function updateCourse(req: Request, res: Response) {
           .run(new Date().toISOString(), req.user!.email, id);
         syncLessonText(id, syllabus || []);
       }
+
+      const before = db.prepare("SELECT instructor_profile_id AS id FROM course_instructors WHERE course_id = ?").all(id) as { id: number }[];
+      added = resolvedInstructorIds.map(Number).filter((profileId) => !before.some((b) => b.id === profileId));
 
       db.prepare("DELETE FROM course_instructors WHERE course_id = ?").run(id);
 
@@ -476,7 +481,8 @@ export function updateCourse(req: Request, res: Response) {
     return res.json({
       success: true,
       message: `Course "${title}" successfully updated.`,
-      course: updatedCourse
+      course: updatedCourse,
+      emailFailed: await emailAssignedInstructors(added, id)
     });
   } catch (err: any) {
     console.error("[UPDATE COURSE ERR]", err);
@@ -517,7 +523,7 @@ export function toggleCourseLock(req: Request, res: Response) {
 }
 
 // Create a new course and content from the frontend
-export function createCourse(req: Request, res: Response) {
+export async function createCourse(req: Request, res: Response) {
   const user = (req as any).user;
   const {
     title,
@@ -710,7 +716,8 @@ export function createCourse(req: Request, res: Response) {
     return res.status(201).json({
       success: true,
       message: `Course "${courseRecord.title}" successfully initialized and created.`,
-      course: returnedCourse
+      course: returnedCourse,
+      emailFailed: await emailAssignedInstructors(resolvedInstructorIds.map(Number), courseRecord.id)
     });
   } catch (err: any) {
     console.error("[CREATE COURSE DB ERR]", err);

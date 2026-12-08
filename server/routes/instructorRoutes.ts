@@ -14,6 +14,7 @@ import {
   getInstructorByEmail,
   createInstructorProfile,
   updateInstructorProfile,
+  resendInstructorEmail,
   getInstructorDashboard,
   getCourseStudents,
   getCourseMaterials,
@@ -47,14 +48,18 @@ router.post(
   requireAuth,
   requireRole(["admin"]),
   validateRequest(CreateInstructorProfileSchema),
+  logChange("Added an instructor"),
   createInstructorProfile
 );
+
+router.post("/admin/instructors/:id/notify", requireAuth, requireRole(["admin"]), logChange("Emailed an instructor"), resendInstructorEmail);
 
 // Secure edit route (Middleware requireAuth, checks custom auth in controller)
 router.put(
   "/instructors/:id",
   requireAuth,
   validateRequest(UpdateInstructorProfileSchema),
+  logChange("Edited an instructor"),
   updateInstructorProfile
 );
 

@@ -7,6 +7,7 @@ export const CreateInstructorProfileSchema = z.object({
   short_bio: z.string().trim().max(500, { message: "Bio must be 500 characters or fewer." }).optional().nullable().default(""),
   linkedin_url: z.string().trim().url({ message: "A valid URL is required for LinkedIn." }).or(z.literal("")).optional().nullable().default(""),
   avatar_url: z.string().trim().url({ message: "A valid image URL is required for your avatar." }).or(z.literal("")).optional().nullable().default(""),
+  courseIds: z.array(z.string()).optional(), // admins only
 });
 
 export const UpdateInstructorProfileSchema = z.object({
@@ -15,6 +16,7 @@ export const UpdateInstructorProfileSchema = z.object({
   short_bio: z.string().trim().max(500, { message: "Bio must be 500 characters or fewer." }).optional().nullable().default(""),
   linkedin_url: z.string().trim().url({ message: "A valid URL is required for LinkedIn." }).or(z.literal("")).optional().nullable().default(""),
   avatar_url: z.string().trim().url({ message: "A valid image URL is required for your avatar." }).or(z.literal("")).optional().nullable().default(""),
+  courseIds: z.array(z.string()).optional(), // admins only
 });
 
 export const UpdateSyllabusSchema = z.object({

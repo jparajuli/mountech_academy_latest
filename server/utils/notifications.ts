@@ -5,6 +5,7 @@ import { getBaseUrl } from "./baseUrl.js";
 import { teachingCourseIds } from "./access.js";
 import { escapeHtml } from "./html.js";
 import { sendEmail } from "./mailer.js";
+import { createInviteLink, INVITE_DAYS } from "./invite.js";
 
 export interface Recipient {
   email: string;
@@ -115,4 +116,45 @@ export async function notifySignIn(user: Recipient, method: string) {
   } catch (err: any) {
     console.error("[SIGN-IN NOTICE] failed:", err.message);
   }
+}
+
+// Tells someone they have been added as an instructor, or given a course to teach.
+// An account that was never set up also gets a link to choose a password; that
+// link is handed back to the admin only when the email could not be sent.
+export async function sendInstructorEmail(email: string, courseIds: string[] = []): Promise<{ emailSent: boolean; inviteLink?: string }> {
+  const user = db.prepare("SELECT email, name, role, isVerified, is_active FROM users WHERE LOWER(email) = ?")
+    .get(email.toLowerCase()) as (Recipient & { isVerified: number; is_active: number }) | undefined;
+  if (!user || user.is_active === 0) return { emailSent: false };
+
+  const courses = courseIds.map((id) => {
+    const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(id) as { title: string } | undefined;
+    const url = escapeHtml(`${siteUrl()}/courses/${encodeURIComponent(id)}/manage`);
+    return `<a href="${url}" style="color: #163d63;">${escapeHtml(course?.title ?? id)}</a>`;
+  });
+  const link = user.isVerified === 1 ? undefined : createInviteLink(user.email);
+
+  const emailSent = await sendEmail(
+    user.email,
+    "You have been added as an instructor at Mountech Academy",
+    layout(user, "You have been added as an instructor", `
+      <p>An administrator has added you as an instructor.</p>
+      ${courses.length ? `<p>Courses added for you:</p>${list(courses)}` : "<p>No course has been assigned to you yet.</p>"}
+      ${link
+        ? `<p>Choose your password to sign in. The link works for ${INVITE_DAYS} days.</p>
+           <p><a href="${escapeHtml(link)}" style="background: #163d63; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none;">Set your password</a></p>`
+        : "<p>Sign in with this email address to see your courses.</p>"}
+    `),
+  );
+  return { emailSent, ...(!emailSent && link ? { inviteLink: link } : {}) };
+}
+
+// Emails each newly assigned instructor and returns the names of any not reached
+export async function emailAssignedInstructors(profileIds: number[], courseId: string): Promise<string[]> {
+  const missed: string[] = [];
+  for (const id of profileIds) {
+    const profile = db.prepare("SELECT user_email, full_name FROM instructor_profiles WHERE id = ?")
+      .get(id) as { user_email: string; full_name: string } | undefined;
+    if (profile && !(await sendInstructorEmail(profile.user_email, [courseId])).emailSent) missed.push(profile.full_name);
+  }
+  return missed;
 }

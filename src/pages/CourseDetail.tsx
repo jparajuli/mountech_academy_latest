@@ -3157,7 +3157,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       (p) =>
                         (inst.id && p.id === Number(inst.id)) ||
                         p.full_name.trim().toLowerCase() === (inst.name || '').trim().toLowerCase() ||
-                        p.user_email.trim().toLowerCase() === (inst.name || '').trim().toLowerCase() ||
                         (inst.name || '').toLowerCase().includes(p.full_name.trim().toLowerCase())
                     );
 
