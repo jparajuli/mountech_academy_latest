@@ -2951,8 +2951,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                         <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-950 flex gap-2.5">
                           <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-bold block">SQLite Examination Suite Enabled</span>
-                            The instructor has author-configured formal assessments for this course. Click **"Launch Assessment"** to begin your test attempt. Correctly resolving responses above the configured threshold will approve your graduation status!
+                            <span className="font-bold block">How the assessments work</span>
+                            Press "Launch Assessment" to start an attempt. Your answers are marked when you submit them. Where a final exam is set, you must pass it to receive your certificate.
                           </div>
                         </div>
 

@@ -69,6 +69,14 @@ export function setupLearningSchema(db: any) {
       created_by TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS lesson_notes (
+      lesson_id INTEGER PRIMARY KEY,
+      body TEXT NOT NULL,
+      published INTEGER NOT NULL DEFAULT 0,
+      updated_by TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      published_by TEXT
+    );
   `);
 
   // Certificates handed out before codes existed get one, so they can be checked too

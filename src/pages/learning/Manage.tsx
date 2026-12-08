@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { Link } from '../../utils/router';
 import { button } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from '../dashboard/ui';
 import Shell, { day, input, label, small, useData } from './Shell';
+import Notes from './Notes';
 import * as api from './api';
 
 type Run = (action: () => Promise<unknown>) => Promise<boolean>;
@@ -61,8 +63,8 @@ function Cohorts(props: Props) {
           </label>
           <p className="mt-2 text-sm text-slate-600">
             {data.course.delivery === 'cohort'
-              ? 'Certificate: cohort finished, at least 80% attendance, capstone passed and project submitted.'
-              : 'Certificate: all modules completed, capstone passed and project submitted.'}
+              ? 'Certificate: cohort finished, at least 80% attendance, capstone passed, project submitted and any published final exam passed.'
+              : 'Certificate: all modules completed, capstone passed, project submitted and any published final exam passed.'}
           </p>
         </div>
       )}
@@ -210,12 +212,48 @@ function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => P
   );
 }
 
+function ModuleNotes({ courseId, module, busy, run }: { courseId: string; module: api.ManageData['modules'][number]; busy: boolean; run: Run }) {
+  const saved = module.notes?.body ?? '';
+  const [body, setBody] = useState(saved);
+  const published = !!module.notes?.published;
+  const save = (publish: boolean) => run(() => api.saveNotes(courseId, module.lessonId, { body, published: publish }));
+
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm font-semibold text-slate-700">
+        Lesson notes:{' '}
+        <span className={published ? 'text-emerald-700' : module.notes ? 'text-amber-800' : 'text-slate-600'}>
+          {published ? 'Published' : module.notes ? 'Draft, learners cannot see it' : 'None yet'}
+        </span>
+      </summary>
+      <div className="mt-2 space-y-3">
+        <label className={label}>
+          Notes (## heading, - list, ``` code)
+          <textarea className={`${input} font-mono text-xs`} rows={12} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />
+        </label>
+        {body.trim() && (
+          <div className="rounded-lg border border-slate-200 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">What learners will see</p>
+            <Notes text={body} />
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={small} disabled={busy || !body.trim()} onClick={() => save(published)}>{published ? 'Save changes' : 'Save draft'}</button>
+          <button type="button" className={small} disabled={busy || !body.trim()} onClick={() => save(!published)}>{published ? 'Unpublish' : 'Publish'}</button>
+          {body !== saved && <span className="self-center text-sm text-amber-800">Not saved yet</span>}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function ModuleLinks({ data, module, index, busy, run }: Props & { module: api.ManageData['modules'][number]; index: number }) {
   const [form, setForm] = useState({ kind: 'video', title: '', url: '' });
   const id = data.course.id;
   return (
     <li className={`${card} space-y-3`}>
       <h3 className="font-bold">{index + 1}. {module.title}</h3>
+      <ModuleNotes courseId={id} module={module} busy={busy} run={run} />
       {module.resources.length > 0 && (
         <ul className="space-y-1 text-sm">
           {module.resources.map((r) => (
@@ -356,7 +394,7 @@ function Gradebook({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }
   );
 }
 
-const TABS = [['cohorts', 'Cohorts and learners'], ['classes', 'Classes and attendance'], ['modules', 'Lesson links'], ['grades', 'Grading']] as const;
+const TABS = [['cohorts', 'Cohorts and learners'], ['classes', 'Classes and attendance'], ['modules', 'Lessons and exams'], ['grades', 'Grading']] as const;
 
 export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }) {
   const { data, error, busy, run } = useData(() => api.getManage(courseId), courseId);
@@ -370,7 +408,7 @@ export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmi
   };
 
   return (
-    <Shell courseId={courseId} title={data?.course.title || 'Manage course'} subtitle="Cohorts, attendance, lesson links and grading" error={error} loading={!data}>
+    <Shell courseId={courseId} title={data?.course.title || 'Manage course'} subtitle="Cohorts, attendance, lessons, exams and grading" error={error} loading={!data}>
       {props && (
         <>
           <nav aria-label="Sections" className="flex flex-wrap gap-2">
@@ -380,7 +418,19 @@ export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmi
           </nav>
           {tab === 'cohorts' && <Cohorts {...props} />}
           {tab === 'classes' && <Classes {...props} reload={() => run(async () => {})} />}
-          {tab === 'modules' && <ol className="space-y-3">{props.data.modules.map((m, i) => <ModuleLinks key={i} {...props} module={m} index={i} />)}</ol>}
+          {tab === 'modules' && (
+            <div className="space-y-4">
+              <div className={`${card} space-y-1 text-sm`}>
+                <p className="font-semibold">
+                  Quizzes and exams
+                  {props.data.draftExams > 0 && <span className="text-amber-800"> · {props.data.draftExams} waiting to be checked and published</span>}
+                </p>
+                <p className="text-slate-600">Once a final exam is published, learners must pass it to receive a certificate.</p>
+                <p><Link href={`/instructor/courses/${courseId}?tab=exams`} className={textLink}>Open the exam builder</Link></p>
+              </div>
+              <ol className="space-y-3">{props.data.modules.map((m, i) => <ModuleLinks key={m.lessonId} {...props} module={m} index={i} />)}</ol>
+            </div>
+          )}
           {tab === 'grades' && <Gradebook courseId={courseId} isAdmin={isAdmin} />}
         </>
       )}

@@ -3,6 +3,7 @@ import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from '../dashboard/ui';
 import LinkedInShare from './LinkedInShare';
+import Notes from './Notes';
 import Shell, { day, issuedOn, input, label, small, useData } from './Shell';
 import { ClassroomData, download, getClassroom, markModules, Submission, submitWork } from './api';
 
@@ -126,6 +127,9 @@ export default function Classroom({ courseId }: { courseId: string }) {
                   </li>
                 ))}
               </ul>
+              {open && data.checks.some((c) => c.key === 'exam' && !c.met) && (
+                <p className="text-sm"><Link href={`/courses/${courseId}`} className={textLink}>Take the final exam on the course page</Link> <span className="text-slate-600">after marking every module done.</span></p>
+              )}
               {data.course.delivery === 'cohort' && !data.cohort && (
                 <p className="text-sm text-slate-600">The academy will place you in a cohort when dates are set.</p>
               )}
@@ -173,6 +177,12 @@ export default function Classroom({ courseId }: { courseId: string }) {
                     )}
                   </div>
                   {m.description && <p className="text-sm text-slate-600">{m.description}</p>}
+                  {m.notes && (
+                    <details>
+                      <summary className="cursor-pointer text-sm font-semibold text-slate-800">Lesson notes</summary>
+                      <div className="mt-2"><Notes text={m.notes} /></div>
+                    </details>
+                  )}
                   {(m.resources.length > 0 || m.quizzes.length > 0 || m.uploads) && (
                     <ul className="space-y-1 text-sm">
                       {m.resources.map((r) => (

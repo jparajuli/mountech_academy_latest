@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { canManageCourse, canViewCourse } from "../utils/access.js";
+import { issueIfEarned } from "../utils/completion.js";
 
 // GET /api/courses/:courseId/student-exams - List published exams for student in a course
 export function getCourseExamsForStudent(req: Request, res: Response) {
@@ -265,7 +266,7 @@ export function startStudentExam(req: Request, res: Response) {
 
     // 2. Fetch exam and verify it exists & is published
     const exam = db.prepare(`
-      SELECT id, title, description, questions_to_display, passing_score_percentage, is_published, duration_minutes, chapter_id, quiz_data
+      SELECT id, title, description, questions_to_display, passing_score_percentage, is_published, duration_minutes, exam_type, lesson_id, quiz_data
       FROM exams
       WHERE id = ? AND course_id = ?
     `).get(examId, courseId) as any;
@@ -278,8 +279,8 @@ export function startStudentExam(req: Request, res: Response) {
       return res.status(403).json({ error: "Access Denied: This exam is not currently published." });
     }
 
-    // A. 3-Hour Cooldown restriction for course final exams/generic exams (where chapter_id is null, empty string or 'final')
-    const isFinalExam = !exam.chapter_id || exam.chapter_id === 'final' || exam.chapter_id === '';
+    // A. 3-hour wait between attempts at a final exam; module quizzes have none
+    const isFinalExam = exam.exam_type !== 'lesson';
     if (isFinalExam && !canManageCourse(user, courseId)) {
       const lastAttempt = db.prepare(`
         SELECT started_at, completed_at 
@@ -312,12 +313,9 @@ export function startStudentExam(req: Request, res: Response) {
         const syllabus = JSON.parse(course.syllabus || "[]") as { chapter: string; title: string }[];
         let targetIndex = syllabus.length;
         if (!isFinalExam) {
-          const matchIndex = syllabus.findIndex(
-            item => item.chapter && item.chapter.trim().toLowerCase() === exam.chapter_id.trim().toLowerCase()
-          );
-          if (matchIndex !== -1) {
-            targetIndex = matchIndex + 1;
-          }
+          // A module quiz asks only for the modules before it
+          const lesson = db.prepare("SELECT order_index FROM lessons WHERE id = ?").get(exam.lesson_id) as { order_index: number } | undefined;
+          targetIndex = lesson ? Math.min(lesson.order_index - 1, syllabus.length) : 0;
         }
 
         if (targetIndex > 0) {
@@ -517,7 +515,7 @@ export function submitStudentExamResponse(req: Request, res: Response) {
     `).run(percentage, passed, Number(attemptId));
 
     // Update course_completed_at if passing final exam
-    const isFinalExam = !exam.chapter_id || exam.chapter_id === 'final' || exam.chapter_id === '' || exam.exam_type === 'final';
+    const isFinalExam = exam.exam_type !== 'lesson';
     if (passed === 1 && isFinalExam) {
       try {
         db.prepare(`
@@ -529,6 +527,9 @@ export function submitStudentExamResponse(req: Request, res: Response) {
         console.error("Failed to mark course completion timestamp in DB:", completionErr.message);
       }
     }
+
+    // Passing may be the last thing the certificate was waiting for
+    if (passed === 1) issueIfEarned(attempt.user_id.trim().toLowerCase(), exam.course_id);
 
     return res.json({
       success: true,

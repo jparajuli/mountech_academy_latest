@@ -50,3 +50,8 @@ export const GradeSchema = z.object({
   grade: z.number().int().min(0).max(100).nullable().optional(),
   feedback: z.string().trim().max(2000).optional().default(""),
 });
+
+export const NotesSchema = z.object({
+  body: z.string().trim().min(1, { message: "Write some notes first." }).max(20000),
+  published: z.boolean(),
+});

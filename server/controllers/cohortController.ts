@@ -61,9 +61,11 @@ export function getManage(req: Request, res: Response) {
   const modules = moduleList(course.syllabus).map((m, i) => {
     const title = String(m?.title || `Module ${i + 1}`);
     const lessonId = lessonFor(course.id, i + 1, String(m?.chapter || `Module ${i + 1}`), title);
+    const notes = db.prepare("SELECT body, published FROM lesson_notes WHERE lesson_id = ?").get(lessonId) as any;
     return {
       lessonId,
       title,
+      notes: notes ? { body: notes.body as string, published: notes.published === 1 } : null,
       resources: db.prepare("SELECT id, kind, title, url FROM lesson_resources WHERE lesson_id = ? ORDER BY id").all(lessonId),
     };
   });
@@ -74,6 +76,7 @@ export function getManage(req: Request, res: Response) {
     cohorts,
     classes,
     modules,
+    draftExams: count("SELECT COUNT(*) AS n FROM exams WHERE course_id = ? AND is_published = 0", course.id),
     learners: learnersOf(course.id),
     ...(isAdmin
       ? { instructors: db.prepare("SELECT id, full_name AS name FROM instructor_profiles ORDER BY full_name").all() }
@@ -215,6 +218,22 @@ export function saveAttendance(req: Request, res: Response) {
     issueIfEarned(m.email, courseId);
   }
   res.json({ success: true, attendance: marks.map((m) => ({ email: m.email, ...attendanceOf(m.email, session.cohort_id) })) });
+}
+
+// Written notes for a module. Learners see them only once someone publishes them.
+export function saveNotes(req: Request, res: Response) {
+  const { courseId, lessonId } = req.params;
+  if (!db.prepare("SELECT 1 FROM lessons WHERE id = ? AND course_id = ?").get(lessonId, courseId)) {
+    return res.status(404).json({ error: "Module not found." });
+  }
+  const { body, published } = req.body;
+  db.prepare(`
+    INSERT INTO lesson_notes (lesson_id, body, published, updated_by, updated_at, published_by)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(lesson_id) DO UPDATE SET body = excluded.body, published = excluded.published,
+      updated_by = excluded.updated_by, updated_at = excluded.updated_at, published_by = excluded.published_by
+  `).run(Number(lessonId), body, published ? 1 : 0, req.user!.email, new Date().toISOString(), published ? req.user!.email : null);
+  res.json({ success: true });
 }
 
 // Links to a video, document or slide deck, shown under a module

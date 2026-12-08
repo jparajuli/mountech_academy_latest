@@ -1,7 +1,7 @@
 // The rules for finishing a course, and the certificate that follows.
 // Cohort courses: the cohort has ended, at least 80% of its classes attended,
 // capstone passed and project submitted. Self-paced courses use lesson
-// completion in place of attendance.
+// completion in place of attendance. A published final exam must also be passed.
 import db from "../db/database.js";
 import { newCertificateCode } from "./certificateCode.js";
 
@@ -66,6 +66,11 @@ export function latestSubmission(email: string, courseId: string, kind: Kind) {
     .get(courseId, lower(email), kind) as any;
 }
 
+export function questionCount(exam: { id: number; quiz_data?: string | null }): number {
+  if (exam.quiz_data) return moduleList(exam.quiz_data).length;
+  return (db.prepare("SELECT COUNT(*) AS n FROM exam_questions WHERE exam_id = ?").get(exam.id) as { n: number }).n;
+}
+
 export function completionStatus(email: string, courseId: string) {
   const course = db.prepare("SELECT id, delivery, syllabus FROM courses WHERE id = ?").get(courseId) as any;
   const enrolment = course ? enrolmentOf(email, courseId) : undefined;
@@ -119,6 +124,21 @@ export function completionStatus(email: string, courseId: string) {
     met: !!project,
     detail: project ? "Submitted" : "Not submitted",
   });
+
+  // Every published final exam that has questions must be passed
+  const finals = (db.prepare("SELECT id, quiz_data FROM exams WHERE course_id = ? AND exam_type = 'final' AND is_published = 1").all(courseId) as any[])
+    .filter((e) => questionCount(e) > 0);
+  if (finals.length) {
+    const passed = finals.filter((e) =>
+      db.prepare("SELECT 1 FROM exam_attempts WHERE exam_id = ? AND LOWER(user_id) = ? AND passed = 1").get(e.id, lower(email))
+    ).length;
+    checks.push({
+      key: "exam",
+      label: finals.length > 1 ? "Final exams passed" : "Final exam passed",
+      met: passed === finals.length,
+      detail: finals.length > 1 ? `${passed} of ${finals.length} passed` : passed ? "Passed" : "Not passed yet",
+    });
+  }
 
   return { delivery, enrolment, cohort, attendance, modules: { total, done }, checks, eligible: checks.every((c) => c.met) };
 }

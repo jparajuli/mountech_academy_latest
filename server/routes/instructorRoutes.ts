@@ -124,6 +124,7 @@ router.post(
   requireRole(["instructor", "admin"]),
   requireCourseOwnership,
   validateRequest(CreateExamSchema),
+  logChange("Created an exam"),
   createCourseExam
 );
 
@@ -134,6 +135,7 @@ router.put(
   requireRole(["instructor", "admin"]),
   requireCourseOwnership,
   validateRequest(CreateExamSchema),
+  logChange("Saved an exam"),
   updateCourseExam
 );
 
@@ -143,6 +145,7 @@ router.put(
   requireRole(["instructor", "admin"]),
   requireCourseOwnership,
   validateRequest(CreateExamSchema),
+  logChange("Saved an exam"),
   updateCourseExam
 );
 
@@ -152,6 +155,7 @@ router.delete(
   requireAuth,
   requireRole(["instructor", "admin"]),
   requireCourseOwnership,
+  logChange("Deleted an exam"),
   deleteCourseExam
 );
 
@@ -160,6 +164,7 @@ router.delete(
   requireAuth,
   requireRole(["instructor", "admin"]),
   requireCourseOwnership,
+  logChange("Deleted an exam"),
   deleteCourseExam
 );
 

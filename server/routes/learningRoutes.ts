@@ -9,6 +9,7 @@ import {
   CohortSchema,
   DeliverySchema,
   GradeSchema,
+  NotesSchema,
   ResourceSchema,
   SubmissionSchema,
 } from "../schemas/learning.js";
@@ -21,6 +22,7 @@ import {
   getManage,
   removeResource,
   saveAttendance,
+  saveNotes,
   setDelivery,
   setLearnerCohort,
   updateCohort,
@@ -49,6 +51,7 @@ router.get("/courses/:courseId/gradebook", ...staff, getGradebook);
 router.get("/courses/:courseId/sessions/:sessionId/attendance", ...staff, getAttendance);
 router.put("/courses/:courseId/sessions/:sessionId/attendance", ...staff, validateRequest(AttendanceSchema), logChange("Marked attendance"), saveAttendance);
 router.put("/courses/:courseId/submissions/:submissionId/grade", ...staff, validateRequest(GradeSchema), logChange("Graded a submission"), gradeSubmission);
+router.put("/courses/:courseId/lessons/:lessonId/notes", ...staff, validateRequest(NotesSchema), logChange("Saved lesson notes"), saveNotes);
 router.post("/courses/:courseId/lessons/:lessonId/resources", ...staff, validateRequest(ResourceSchema), logChange("Added a lesson link"), addResource);
 router.delete("/courses/:courseId/resources/:resourceId", ...staff, logChange("Removed a lesson link"), removeResource);
 

@@ -181,7 +181,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
     // Audit completeness
     const unansweredCount = questions.filter(q => !answers[q.id!]).length;
     if (unansweredCount > 0) {
-      if (!window.confirm(`Audit Log Alert: You have ${unansweredCount} unanswered questions remaining. Are you sure you wish to submit the current responses?`)) {
+      if (!window.confirm(`${unansweredCount} questions are not answered. Submit anyway?`)) {
         return;
       }
     }
@@ -238,7 +238,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
               </div>
               <div>
                 <h3 className="text-lg font-bold text-gray-900">{exam.title}</h3>
-                <p className="text-xs text-gray-500">Secure University Evaluation Node</p>
+                <p className="text-xs text-gray-500">Read this before you start</p>
               </div>
             </div>
 
@@ -250,12 +250,11 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
                   {exam.description || "No specific guidelines provided."}
                 </p>
                 <ul className="list-disc pl-5 space-y-1.5 font-sans">
-                  <li>This assessment utilizes a **localized database Question Bank system**.</li>
-                  <li>Questions are randomly drawn upon initiation so each candidate receives a custom-ordered pool.</li>
-                  <li>Correct answers are evaluated **strictly server-side** on submit.</li>
-                  <li>The exam threshold requires a passing grade of **{exam.passing_score_percentage || 70}%** to pass.</li>
-                  <li>This attempt pulls exactly **{exam.questions_to_display || 5} questions** from the bank.</li>
-                  <li>A strict countdown time limit of **{exam.duration_minutes || 30} minutes** applies. The exam will automatically submit when time expires.</li>
+                  <li>Questions are chosen at random when you start.</li>
+                  <li>Your answers are marked when you submit.</li>
+                  <li>You need {exam.passing_score_percentage || 70}% to pass.</li>
+                  <li>This attempt has {exam.questions_to_display || 5} questions.</li>
+                  <li>You have {exam.duration_minutes || 30} minutes. When time runs out, your answers are submitted.</li>
                 </ul>
               </div>
 
@@ -303,7 +302,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5 text-white fill-current" />
-                    <span>Start Secure Assessment</span>
+                    <span>Start assessment</span>
                   </>
                 )}
               </button>

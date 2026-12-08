@@ -9,6 +9,7 @@ import { deleteDraft, draftConflict, getDraft, isNewer, needsDraft, saveDraft } 
 const HAS_CONTENT = `(
   EXISTS (SELECT 1 FROM lessons l WHERE l.course_id = c.id AND (l.video_playback_id IS NOT NULL OR l.document_key IS NOT NULL))
   OR EXISTS (SELECT 1 FROM instructor_slides s WHERE s.lesson_id = c.id)
+  OR EXISTS (SELECT 1 FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = c.id AND n.published = 1)
   OR EXISTS (SELECT 1 FROM lesson_resources r JOIN lessons l ON l.id = r.lesson_id WHERE l.course_id = c.id)
   OR EXISTS (SELECT 1 FROM live_sessions ls WHERE ls.course_id = c.id AND datetime(ls.end_time) > datetime('now'))
 )`;
