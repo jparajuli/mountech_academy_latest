@@ -19,8 +19,6 @@ import {
   HelpCircle, 
   Save, 
   AlertCircle, 
-  ToggleLeft, 
-  ToggleRight, 
   ArrowLeft,
   Briefcase,
   Layers,
@@ -49,7 +47,6 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
   const [showCreateExam, setShowCreateExam] = useState<boolean>(false);
   const [examTitle, setExamTitle] = useState<string>('');
   const [examDescription, setExamDescription] = useState<string>('');
-  const [examIsPublished, setExamIsPublished] = useState<boolean>(false);
   const [examQuestionsToDisplay, setExamQuestionsToDisplay] = useState<number>(5);
   const [examPassingScorePercentage, setExamPassingScorePercentage] = useState<number>(70);
   const [examDurationMinutes, setExamDurationMinutes] = useState<number>(30);
@@ -141,7 +138,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
       const res = await createCourseExam(courseId, {
         title: examTitle.trim(),
         description: examDescription.trim(),
-        is_published: examIsPublished,
+        is_published: false,
         questions_to_display: Number(examQuestionsToDisplay) || 5,
         passing_score_percentage: Number(examPassingScorePercentage) || 70,
         duration_minutes: Number(examDurationMinutes) || 30,
@@ -154,7 +151,6 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
       if (res.success) {
         setExamTitle('');
         setExamDescription('');
-        setExamIsPublished(false);
         setExamQuestionsToDisplay(5);
         setExamPassingScorePercentage(70);
         setExamDurationMinutes(30);
@@ -176,7 +172,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
 
   // Handle Exam Delete
   const handleDeleteExam = async (examId: number) => {
-    if (!window.confirm('Are you sure you want to permanently delete this exam? This will erase all integrated question nodes.')) {
+    if (!window.confirm('Delete this exam and its questions? An exam that learners have taken cannot be deleted.')) {
       return;
     }
 
@@ -354,7 +350,8 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
   const isChanged = JSON.stringify(localQuestions) !== JSON.stringify(originalQuestions);
 
   // Submit all local questions to the server
-  const handleSaveChanges = async () => {
+  const handleSaveChanges = async (publish?: boolean) => {
+    const published = publish ?? !!selectedExam?.is_published;
     if (!selectedExam || !selectedExam.id) return;
     setSavingAll(true);
     setError(null);
@@ -363,7 +360,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
       const res = await updateCourseExamDetails(selectedExam.id, {
         title: selectedExam.title,
         description: selectedExam.description || '',
-        is_published: selectedExam.is_published,
+        is_published: published,
         questions_to_display: selectedExam.questions_to_display,
         passing_score_percentage: selectedExam.passing_score_percentage,
         duration_minutes: selectedExam.duration_minutes,
@@ -378,8 +375,8 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
         // Reload course exams to update UI and keep states synchronized
         await loadExams();
         // Force reset pristine comparison baseline to the newly saved questions list
-        setSelectedExam(prev => prev ? { ...prev, questions: localQuestions } : null);
-        setQuestionSuccess('All exam questions and configurations synchronized with backend successfully!');
+        setSelectedExam(prev => prev ? { ...prev, questions: localQuestions, is_published: published } : null);
+        setQuestionSuccess(publish === undefined ? 'Saved.' : published ? 'Published. Learners can now take this exam.' : 'Unpublished. Learners no longer see it.');
       } else {
         setError('Failed to update the exam on the server.');
       }
@@ -538,20 +535,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setExamIsPublished(!examIsPublished)}
-                    className="text-gray-600 flex items-center gap-2 text-xs font-semibold select-none bg-white border border-gray-200 rounded-lg px-3 py-2 cursor-pointer hover:bg-gray-50"
-                  >
-                    {examIsPublished ? (
-                      <ToggleRight className="w-6 h-6 text-emerald-500" />
-                    ) : (
-                      <ToggleLeft className="w-6 h-6 text-gray-400" />
-                    )}
-                    <span>Published to Students</span>
-                  </button>
-                </div>
+                <p className="text-xs text-gray-600">A new exam starts as a draft. Add its questions, check them, then publish it.</p>
 
                 <div>
                   <label className="block text-[10px] font-bold font-mono text-gray-500 uppercase tracking-wider mb-1">Description / Guidelines</label>
@@ -751,12 +735,25 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
               <span>Back to Course Exam Schemes</span>
             </button>
 
-            <div className="text-right">
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <span className={`text-xs font-semibold ${selectedExam.is_published ? 'text-emerald-700' : 'text-amber-800'}`}>
+                {selectedExam.is_published ? 'Published' : 'Draft, learners cannot see it'}
+              </span>
+              <button
+                type="button"
+                disabled={savingAll || (!selectedExam.is_published && localQuestions.length === 0)}
+                onClick={() => handleSaveChanges(!selectedExam.is_published)}
+                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {selectedExam.is_published ? 'Unpublish' : 'Publish exam'}
+              </button>
               <span className="text-[10px] font-bold font-mono tracking-wider text-indigo-650 bg-indigo-50 border border-indigo-150 px-2.5 py-1 rounded-full select-none inline-block">
                 Assigned: {selectedExam.title}
               </span>
             </div>
           </div>
+
+          {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* LEFT COLUMN: Dynamic Question Form */}
@@ -1074,7 +1071,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
               <button
                 type="button"
                 disabled={savingAll}
-                onClick={handleSaveChanges}
+                onClick={() => handleSaveChanges()}
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 text-white text-[11px] font-bold rounded-lg transition-all cursor-pointer shadow-md shadow-indigo-900/40"
               >
                 {savingAll ? (

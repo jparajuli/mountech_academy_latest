@@ -16,7 +16,7 @@ export interface ClassroomData {
   classes: { id: number; title: string; start: string; end: string; counts: boolean; present: boolean | null }[];
   modules: {
     chapter: string; title: string; description: string; done: boolean; uploads: boolean;
-    resources: Resource[]; quizzes: { id: number; title: string; passed: boolean }[];
+    notes: string; resources: Resource[]; quizzes: { id: number; title: string; passed: boolean }[];
   }[];
   checks: Check[];
   submissions: Submission[];
@@ -31,7 +31,8 @@ export interface ManageData {
   course: { id: string; title: string; delivery: 'cohort' | 'self-paced' };
   cohorts: Cohort[];
   classes: { id: number; title: string; start: string; end: string; cohortId: number | null; marked: number }[];
-  modules: { lessonId: number; title: string; resources: Resource[] }[];
+  modules: { lessonId: number; title: string; resources: Resource[]; notes: { body: string; published: boolean } | null }[];
+  draftExams: number;
   learners: { email: string; name: string; cohortId: number | null }[];
   instructors?: { id: number; name: string }[];
 }
@@ -58,6 +59,7 @@ export const getAttendance = (id: string, session: number): Promise<{ learners: 
   send('GET', `${course(id)}/sessions/${session}/attendance`);
 export const saveAttendance = (id: string, session: number, marks: object[]) => send('PUT', `${course(id)}/sessions/${session}/attendance`, { marks });
 export const gradeWork = (id: string, submission: number, body: object) => send('PUT', `${course(id)}/submissions/${submission}/grade`, body);
+export const saveNotes = (id: string, lesson: number, body: { body: string; published: boolean }) => send('PUT', `${course(id)}/lessons/${lesson}/notes`, body);
 export const addResource = (id: string, lesson: number, body: object) => send('POST', `${course(id)}/lessons/${lesson}/resources`, body);
 export const removeResource = (id: string, resource: number) => send('DELETE', `${course(id)}/resources/${resource}`);
 

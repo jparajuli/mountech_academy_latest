@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { generateSlidesFromInstructions } from "../services/geminiService.js";
+import { questionCount } from "../utils/completion.js";
 import { draftConflict, needsDraft, saveDraft } from "../utils/drafts.js";
 
 // GET /api/instructors - Return all instructor profiles
@@ -384,10 +385,9 @@ export function updateCourseSyllabus(req: Request, res: Response) {
 // POST /api/instructor/courses/:courseId/exams - Create a course exam
 export function createCourseExam(req: Request, res: Response) {
   const { courseId } = req.params;
-  const { title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id } = req.body;
+  const { title, description, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id } = req.body;
 
   try {
-    const publishedVal = (is_published === true || is_published === 1) ? 1 : 0;
     const questionsToDisplayVal = Number(questions_to_display) || 5;
     const passingScoreVal = Number(passing_score_percentage) || 70;
     const durationMinutesVal = Number(duration_minutes) || 30;
@@ -398,7 +398,7 @@ export function createCourseExam(req: Request, res: Response) {
     const result = db.prepare(`
       INSERT INTO exams (course_id, title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(courseId, title.trim(), (description || "").trim(), publishedVal, questionsToDisplayVal, passingScoreVal, durationMinutesVal, examTypeVal, lessonRefVal, lessonIdVal);
+    `).run(courseId, title.trim(), (description || "").trim(), 0, questionsToDisplayVal, passingScoreVal, durationMinutesVal, examTypeVal, lessonRefVal, lessonIdVal);
 
     return res.status(201).json({
       success: true,
@@ -425,6 +425,10 @@ export function updateCourseExam(req: Request, res: Response) {
     const lessonRefVal = lesson_reference !== undefined ? (lesson_reference || null) : null;
     const lessonIdVal = lesson_id !== undefined && lesson_id !== null && lesson_id !== "" ? Number(lesson_id) : null;
     const quizDataStr = typeof quiz_data === "string" ? quiz_data : (quiz_data ? JSON.stringify(quiz_data) : null);
+
+    if (publishedVal && !questionCount({ id: Number(examId), quiz_data: quizDataStr })) {
+      return res.status(400).json({ error: "Add at least one question before publishing." });
+    }
 
     db.prepare(`
       UPDATE exams
@@ -546,6 +550,10 @@ export function deleteCourseExam(req: Request, res: Response) {
   const { examId } = req.params;
 
   try {
+    // Results are never deleted: an exam someone has sat can only be unpublished
+    if (db.prepare("SELECT 1 FROM exam_attempts WHERE exam_id = ?").get(examId)) {
+      return res.status(409).json({ error: "Learners have taken this exam, so it cannot be deleted. Unpublish it instead." });
+    }
     db.prepare("DELETE FROM exams WHERE id = ?").run(examId);
 
     return res.json({

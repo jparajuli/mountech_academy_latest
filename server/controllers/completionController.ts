@@ -76,6 +76,9 @@ export function getClassroom(req: Request, res: Response) {
       title: String(m?.title || `Module ${i + 1}`),
       description: String(m?.description || ""),
       done: done.includes(i),
+      notes: open
+        ? ((db.prepare("SELECT body FROM lesson_notes WHERE lesson_id = ? AND published = 1").get(lesson.id) as any)?.body ?? "")
+        : "",
       resources: open ? db.prepare("SELECT id, kind, title, url FROM lesson_resources WHERE lesson_id = ? ORDER BY id").all(lesson.id) : [],
       uploads: open && !!(lesson.document_key || lesson.video_playback_id || db.prepare("SELECT 1 FROM instructor_slides WHERE lesson_id = ?").get(String(lesson.id))),
       quizzes,
