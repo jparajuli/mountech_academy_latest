@@ -1,5 +1,5 @@
+import type { Course } from '../types';
 import React, { useState, useEffect } from 'react';
-import { courses } from '../courses';
 import { 
   fetchCourseExams, 
   createCourseExam, 
@@ -36,11 +36,10 @@ import {
 
 interface InstructorExamBuilderProps {
   courseId: string;
+  syllabus: Course['syllabus'];
 }
 
-export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ courseId }) => {
-  const courseObj = courses.find((c) => c.id === courseId);
-  const courseSyllabus = courseObj?.syllabus || [];
+export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ courseId, syllabus: courseSyllabus }) => {
 
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

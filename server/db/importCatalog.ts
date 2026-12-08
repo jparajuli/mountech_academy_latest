@@ -2,6 +2,7 @@
 // company website (see ./../data/mountechCatalog.json); a course that already
 // exists is left alone, so an admin's edits survive every restart.
 import catalog from "../data/mountechCatalog.json";
+import { REWRITES } from "../data/shortCourses";
 import { courses as formerSamples } from "../../src/courses";
 import type { HomeSettings } from "../../src/types";
 
@@ -113,12 +114,40 @@ export function openFormerSamplesOnce(db: any) {
     db.prepare("UPDATE exams SET is_published = 0 WHERE course_id = ?").run(c.id);
   }
 
-  // A claim in one description that nothing supports
-  db.prepare("UPDATE courses SET description = REPLACE(description, ?, '') WHERE id = 'build-train-llm-jax'")
-    .run(", leveraging the exact high-performance computing principles behind Gemini");
+  for (const c of formerSamples) useOwnText(db, c);
 
   db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES ('samples_opened', '1', 'system', ?)")
     .run(new Date().toISOString());
+}
+
+// Swaps in MounTech's own title and outline. A course an admin has renamed is
+// left as it is, and so is any single field they have changed.
+function useOwnText(db: any, old: (typeof formerSamples)[number]) {
+  const own = REWRITES[old.id];
+  const row = db.prepare("SELECT title, syllabus FROM courses WHERE id = ?").get(old.id) as { title: string; syllabus: string } | undefined;
+  if (!own || row?.title !== old.title) return;
+
+  const swap = (column: string, from: string, to: string) =>
+    db.prepare(`UPDATE courses SET ${column} = ? WHERE id = ? AND ${column} = ?`).run(to, old.id, from);
+  swap("title", old.title, own.title);
+  swap("description", old.description, own.description);
+  swap("fullDescription", old.fullDescription, own.fullDescription);
+  swap("skillsAcquired", JSON.stringify(old.skillsAcquired), JSON.stringify(own.skills));
+  swap("requirements", JSON.stringify(old.requirements), JSON.stringify(own.requirements));
+
+  const titles = (modules: { title: string }[]) => modules.map((m) => m.title).join("\n");
+  if (titles(JSON.parse(row.syllabus || "[]")) === titles(old.syllabus)) {
+    const syllabus = own.modules.map(([title, description], i) => ({ chapter: `${own.chapter} ${i + 1}`, title, description }));
+    db.prepare("UPDATE courses SET syllabus = ? WHERE id = ?").run(JSON.stringify(syllabus), old.id);
+    syllabus.forEach((m, i) => {
+      db.prepare("UPDATE lessons SET chapter = ?, title = ?, description = ? WHERE course_id = ? AND order_index = ? AND title = ?")
+        .run(m.chapter, m.title, m.description, old.id, i + 1, old.syllabus[i].title);
+    });
+  }
+
+  db.prepare("UPDATE enrollments SET courseTitle = ? WHERE courseId = ? AND courseTitle = ?").run(own.title, old.id, old.title);
+  db.prepare("UPDATE exams SET title = REPLACE(title, ?, ?), description = REPLACE(description, ?, ?) WHERE course_id = ?")
+    .run(old.title, own.title, old.title, own.title, old.id);
 }
 
 // Two server copies starting at once could both add a course's modules. Remove

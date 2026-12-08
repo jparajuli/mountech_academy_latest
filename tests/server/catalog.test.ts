@@ -5,6 +5,7 @@ import db from '../../server/db/database';
 import { createToken } from '../../server/middlewares/auth';
 import { importCatalog, openFormerSamplesOnce, removeDuplicateLessons, HOME_DEFAULTS } from '../../server/db/importCatalog';
 import { courses as samples } from '../../src/courses';
+import { REWRITES } from '../../server/data/shortCourses';
 import catalog from '../../server/data/mountechCatalog.json';
 
 const as = (email: string) => ({ Authorization: `Bearer ${createToken({ email, name: 'x' })}` });
@@ -78,6 +79,29 @@ describe('the courses that were samples', () => {
         duration: '', lessonCount: '', instructorName: '', rating: 0, enrolledCount: '', partnerName: null,
       });
     }
+  });
+
+  it("carry MounTech's own titles and outlines where they matched another provider's", async () => {
+    const courses = await list();
+    for (const sample of samples) {
+      const course = courses.find((c) => c.id === sample.id);
+      const own = REWRITES[sample.id];
+      expect(course.title).toBe(own ? own.title : sample.title);
+      expect(course.syllabus).toHaveLength(sample.syllabus.length);
+      if (!own) continue;
+      expect(own.modules).toHaveLength(sample.syllabus.length);
+      const lessons = db.prepare('SELECT title FROM lessons WHERE course_id = ? ORDER BY order_index').all(sample.id) as any[];
+      expect(lessons.map((l) => l.title)).toEqual(own.modules.map((m) => m[0]));
+    }
+    expect(courses.map((c) => c.title).filter((t) => samples.some((s) => REWRITES[s.id] && s.title === t))).toEqual([]);
+  });
+
+  it('keep a title an admin has typed', () => {
+    const sample = samples[1];
+    db.prepare("UPDATE courses SET title = 'Our own name', description = ? WHERE id = ?").run(sample.description, sample.id);
+    db.prepare("DELETE FROM site_settings WHERE key = 'samples_opened'").run();
+    openFormerSamplesOnce(db);
+    expect(row(sample.id)).toMatchObject({ title: 'Our own name', description: sample.description });
   });
 
   it('have no published exam', () => {

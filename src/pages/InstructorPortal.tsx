@@ -688,7 +688,7 @@ function CourseManagementView({ course, onBack }: CourseManagementProps) {
           </div>
         ) : (
           <div className="animate-fade-in">
-            <InstructorExamBuilder courseId={course.id} />
+            <InstructorExamBuilder courseId={course.id} syllabus={course.syllabus} />
           </div>
         )}
       </div>
