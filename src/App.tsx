@@ -8,7 +8,10 @@ import Legal from './pages/public/Legal';
 import { SchoolPage, TrainingPage } from './pages/public/Programme';
 import InstructorRoute from './components/InstructorRoute';
 import { navigate, rememberReturnTo, safeNext, takeReturnTo, usePath } from './utils/router';
-import { getProfile, getEnrollments, enrollInCourse, completeCourse, clearToken, getToken, fetchCoursesList, fetchAdminCoursesList } from './api';
+import { getProfile, getEnrollments, enrollInCourse, clearToken, getToken, fetchCoursesList, fetchAdminCoursesList } from './api';
+import Classroom from './pages/learning/Classroom';
+import Manage from './pages/learning/Manage';
+import Verify from './pages/learning/Verify';
 
 // The signed-in screens are large, so visitors do not download them
 const Courses = lazy(() => import('./pages/Courses'));
@@ -195,35 +198,6 @@ export default function App() {
     }
   };
 
-  // Submit completion securely to backend (syncs with Google Sheet status)
-  const handleCompleteCourse = async (courseId: string) => {
-    if (!user) return;
-
-    try {
-      const response = await completeCourse(courseId);
-      const enrollmentsData = await getEnrollments();
-      setEnrolledCourseIds(enrollmentsData.enrollments);
-      setCompletedCourseIds(enrollmentsData.completions || []);
-      setRawEnrollments(enrollmentsData.rawEnrollments || []);
-      setTeachingCourseIds(enrollmentsData.teaching || []);
-
-      setSyncStatus({
-        sheetsSynced: response.sheetsSynced,
-        message: response.warning || response.message
-      });
-    } catch (error: any) {
-      console.error('Completion submission issue:', error);
-      // Local optimistic fallback
-      if (!completedCourseIds.includes(courseId)) {
-        setCompletedCourseIds([...completedCourseIds, courseId]);
-      }
-      setSyncStatus({
-        sheetsSynced: false,
-        message: "Marked completed in local container memory fallback."
-      });
-    }
-  };
-
   if (loading) return <Loader />;
 
   const signIn = <SignIn onSignInSuccess={handleSignInSuccess} />;
@@ -235,6 +209,8 @@ export default function App() {
     if (path === '/ai-training') return <TrainingPage user={user} />;
     if (path === '/privacy') return <Legal user={user} name="Privacy" />;
     if (path === '/terms') return <Legal user={user} name="Terms" />;
+    const certificate = path.match(/^\/certificates(?:\/([^/]*))?\/?$/);
+    if (certificate) return <Verify user={user} code={certificate[1] ? decodeURIComponent(certificate[1]) : ''} />;
     if (courseId && !user) return <CoursePage courseId={courseId} />;
 
     if (path === '/signin') {
@@ -265,7 +241,6 @@ export default function App() {
           isEnrolled={enrolledCourseIds.includes(selectedCourse.id)}
           onEnroll={handleEnrollCourse}
           isCompleted={completedCourseIds.includes(selectedCourse.id)}
-          onComplete={handleCompleteCourse}
           syncStatus={syncStatus}
           rawEnrollments={rawEnrollments}
           teachingCourseIds={teachingCourseIds}
@@ -280,6 +255,13 @@ export default function App() {
           }}
         />
       );
+    }
+
+    const learning = path.match(/^\/courses\/([^/]+)\/(learn|manage)\/?$/);
+    if (learning) {
+      return learning[2] === 'learn'
+        ? <Classroom key={learning[1]} courseId={learning[1]} />
+        : <Manage key={learning[1]} courseId={learning[1]} isAdmin={user.role === 'admin'} />;
     }
 
     if (path === '/dashboard') return <Dashboard user={user} onSignOut={handleSignOut} />;

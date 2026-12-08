@@ -120,6 +120,7 @@ export function removeDuplicateLessons(db: any) {
     WHERE course_id IN (${imported.map(() => "?").join(",")})
       AND video_playback_id IS NULL AND document_key IS NULL
       AND id NOT IN (SELECT lesson_id FROM lesson_problems)
+      AND id NOT IN (SELECT lesson_id FROM lesson_resources)
       AND id NOT IN (SELECT lesson_id FROM exams WHERE lesson_id IS NOT NULL)
       AND EXISTS (
         SELECT 1 FROM lessons first

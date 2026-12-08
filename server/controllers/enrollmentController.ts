@@ -2,32 +2,12 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import db from "../db/database.js";
 import { verifyToken } from "../middlewares/auth.js";
-import { canManageCourse, isEnrolled, teachingCourseIds } from "../utils/access.js";
+import { canManageCourse, teachingCourseIds } from "../utils/access.js";
 import { sendEmail } from "../utils/mailer.js";
 import { escapeHtml } from "../utils/html.js";
 import { generateCertificatePDF } from "../services/CertificateService.js";
-
-function getCourseTitle(courseId: string): string {
-  try {
-    const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(courseId) as { title: string } | undefined;
-    if (course && course.title) {
-      return course.title;
-    }
-  } catch (err: any) {
-    console.error("Failed to query course title from DB:", err.message);
-  }
-
-  const titles: Record<string, string> = {
-    "chatgpt-prompt-engineering": "ChatGPT Prompt Engineering for Developers",
-    "ai-agentic-design-patterns": "AI Agentic Design Patterns with AutoGen",
-    "deep-learning-specialization": "Deep Learning Specialization",
-    "ai-python-for-beginners": "AI Python for Beginners",
-    "building-systems-chatgpt-api": "Building Systems with the ChatGPT API",
-    "practical-rag-vector-databases": "Practical RAG with Vector Databases",
-    "generative-ai-with-llms": "Generative AI with Large Language Models",
-  };
-  return titles[courseId] || "Professional Academy Course";
-}
+import { issueIfEarned } from "../utils/completion.js";
+import { certificateUrl } from "../utils/certificateCode.js";
 
 // Get Enrolled Courses list for authenticated user
 export async function getEnrollments(req: Request, res: Response) {
@@ -131,131 +111,64 @@ export async function enroll(req: Request, res: Response) {
   }
 }
 
-// Create Course Completion Request
-export async function complete(req: Request, res: Response) {
-  const user = (req as any).user;
-  const { courseId } = req.body;
-  const normalizedEmail = user.email.trim().toLowerCase();
-
-  try {
-    // 1. Mark in SQLite database
-    const existing = db.prepare("SELECT id FROM enrollments WHERE email = ? AND courseId = ?").get(normalizedEmail, courseId);
-
-    if (!isEnrolled(user, courseId) && !canManageCourse(user, courseId)) {
-      return res.status(403).json({ error: "You must be enrolled in this course to complete it." });
-    }
-
-    if (existing) {
-      db.prepare("UPDATE enrollments SET status = 'Completed' WHERE email = ? AND courseId = ?").run(normalizedEmail, courseId);
-    } else {
-      const insertStmt = db.prepare(`
-        INSERT INTO enrollments (email, name, courseId, courseTitle, status, timestamp)
-        VALUES (?, ?, ?, ?, 'Completed', ?)
-      `);
-      insertStmt.run(normalizedEmail, user.name, courseId, getCourseTitle(courseId), new Date().toISOString());
-    }
-
-    return res.json({
-      success: true,
-      sheetsSynced: false,
-      message: "Successfully completed course locally."
-    });
-  } catch (error: any) {
-    return res.status(500).json({ error: "Failed to complete course: " + error.message });
-  }
-}
-
-// Download dynamic completion certificate
+// The certificate PDF. It exists only once the completion rules are met.
 export async function certificateDownload(req: Request, res: Response) {
-  // Query token verification fallback
+  // The token may come as a query parameter, for a plain download link
   const authHeader = req.headers.authorization;
-  let token = "";
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    token = authHeader.split(" ")[1];
-  } else if (req.query.token) {
-    token = req.query.token as string;
-  }
+  const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : String(req.query.token || "");
 
   const payload = verifyToken(token);
   if (!payload) {
-    return res.status(401).send("<h1>Unauthorized</h1><p>Invalid or missing authentication credentials.</p>");
+    return res.status(401).json({ error: "Sign in to download your certificate." });
   }
-
-  const account = db.prepare("SELECT is_active FROM users WHERE email = ?").get(payload.email.trim().toLowerCase()) as { is_active: number } | undefined;
+  const email = payload.email.trim().toLowerCase();
+  const account = db.prepare("SELECT is_active FROM users WHERE email = ?").get(email) as { is_active: number } | undefined;
   if (account?.is_active === 0) {
-    return res.status(403).send("<h1>Account deactivated</h1><p>Contact your administrator.</p>");
+    return res.status(403).json({ error: "This account is deactivated. Contact your administrator." });
   }
 
   const courseId = (req.params.courseId || req.query.courseId) as string;
   if (!courseId) {
-    return res.status(400).send("<h1>Bad Request</h1><p>Missing required courseId query parameter.</p>");
+    return res.status(400).json({ error: "Missing courseId." });
   }
 
-  // Certificate Security: Verify the student has successfully passed an exam of type 'final' for this course
   try {
-    const passedFinal = db.prepare(`
-      SELECT 1 
-      FROM exam_attempts ea
-      JOIN exams e ON ea.exam_id = e.id
-      WHERE e.course_id = ? AND e.exam_type = 'final' AND ea.passed = 1 AND LOWER(ea.user_id) = ?
-      LIMIT 1
-    `).get(courseId, payload.email.trim().toLowerCase());
-
-    if (!passedFinal) {
-      return res.status(403).json({ error: "Certificate locked. You must pass the Final Exam to earn this certificate." });
+    const certificate = issueIfEarned(email, courseId);
+    if (!certificate) {
+      return res.status(403).json({ error: "Certificate locked. Finish the course requirements to earn it." });
     }
-  } catch (err: any) {
-    console.error("Certificate gate verification error:", err.message);
-    return res.status(403).json({ error: "Certificate locked. You must pass the Final Exam to earn this certificate." });
-  }
+    if (certificate.revoked_at) {
+      return res.status(403).json({ error: "This certificate has been withdrawn. Contact the academy." });
+    }
 
-  const courseTitle = getCourseTitle(courseId);
-  const dateStr = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric"
-  });
-
-  // Check the enrollments table for the certificate_downloaded_at timestamp
-  try {
-    const enrollment = db.prepare(`
-      SELECT certificate_downloaded_at 
-      FROM enrollments 
-      WHERE LOWER(email) = ? AND courseId = ?
-    `).get(payload.email.trim().toLowerCase(), courseId) as { certificate_downloaded_at: string | null } | undefined;
-
-    if (enrollment && enrollment.certificate_downloaded_at && req.query.confirm !== "true") {
+    const enrollment = db.prepare("SELECT certificate_downloaded_at FROM enrollments WHERE LOWER(email) = ? AND courseId = ?")
+      .get(email, courseId) as { certificate_downloaded_at: string | null } | undefined;
+    if (enrollment?.certificate_downloaded_at && req.query.confirm !== "true") {
       return res.status(409).json({
         alreadyDownloaded: true,
         downloadedAt: enrollment.certificate_downloaded_at,
         message: "Certificate already downloaded."
       });
     }
-  } catch (dbErr: any) {
-    console.error("Failed to check pre-downloaded certificate timestamp:", dbErr.message);
-  }
 
-  try {
-    // Interceptor: execute UPDATE to set certificate_downloaded_at = datetime('now') ONLY if previously null
-    try {
-      db.prepare(`
-        UPDATE enrollments 
-        SET certificate_downloaded_at = datetime('now')
-        WHERE LOWER(email) = ? AND courseId = ? AND certificate_downloaded_at IS NULL
-      `).run(payload.email.trim().toLowerCase(), courseId);
-    } catch (eErr: any) {
-      console.error("Backend interceptor warning: Failed to save certificate download timestamp:", eErr.message);
-    }
+    const pdf = await generateCertificatePDF({
+      learnerName: certificate.learner_name,
+      courseTitle: certificate.course_title,
+      instructorName: certificate.instructor_name,
+      issuedAt: certificate.issued_at,
+      code: certificate.code,
+      verifyUrl: certificateUrl(certificate.code),
+    });
 
-    const certBuffer = await generateCertificatePDF(payload.name, courseTitle, dateStr);
-    const safeFilename = `${courseId}_completion_certificate.pdf`;
+    db.prepare("UPDATE enrollments SET certificate_downloaded_at = datetime('now') WHERE LOWER(email) = ? AND courseId = ? AND certificate_downloaded_at IS NULL")
+      .run(email, courseId);
 
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${safeFilename}"`);
-    return res.send(certBuffer);
+    res.setHeader("Content-Disposition", `attachment; filename="MounTech certificate ${certificate.code}.pdf"`);
+    return res.send(pdf);
   } catch (err: any) {
     console.error("Certificate PDF generation error:", err.message);
-    return res.status(500).send(`<h1>Generation Error</h1><p>${err.message}</p>`);
+    return res.status(500).json({ error: "The certificate PDF could not be made. Contact the academy." });
   }
 }
 

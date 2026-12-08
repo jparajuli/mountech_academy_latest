@@ -2,6 +2,7 @@ import React from 'react';
 import { Course } from '../../types';
 import { Link } from '../../utils/router';
 import { feeLabel } from '../../utils/fee';
+import { cohortLine } from '../../utils/cohort';
 
 export function Badges({ course }: { course: Course }) {
   return (
@@ -22,7 +23,7 @@ export default function PublicCourseCard({ course }: { course: Course }) {
       <h3 className="mt-3 text-lg font-bold leading-snug">{course.title}</h3>
       <p className="mt-2 text-sm text-slate-600 line-clamp-3">{course.description}</p>
       <p className="mt-3 text-xs text-slate-600">{course.type} · {course.duration}</p>
-      {!course.hasContent && !course.isSample && <p className="mt-2 text-xs font-semibold text-slate-700">Cohort dates to be announced</p>}
+      {cohortLine(course) && <p className="mt-2 text-xs font-semibold text-slate-700">{cohortLine(course)}</p>}
       <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
         {[course.topic, ...(course.skillsAcquired || []).filter((s) => s.length <= 40).slice(0, 2)].map((tag) => (
           <li key={tag} className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-600">{tag}</li>

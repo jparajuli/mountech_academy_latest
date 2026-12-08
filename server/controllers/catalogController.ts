@@ -11,8 +11,20 @@ const SAMPLE_IDS = new Set(sampleCourses.map((c) => c.id));
 const HAS_CONTENT = `(
   EXISTS (SELECT 1 FROM lessons l WHERE l.course_id = c.id AND (l.video_playback_id IS NOT NULL OR l.document_key IS NOT NULL))
   OR EXISTS (SELECT 1 FROM instructor_slides s WHERE s.lesson_id = c.id)
+  OR EXISTS (SELECT 1 FROM lesson_resources r JOIN lessons l ON l.id = r.lesson_id WHERE l.course_id = c.id)
   OR EXISTS (SELECT 1 FROM live_sessions ls WHERE ls.course_id = c.id AND datetime(ls.end_time) > datetime('now'))
 )`;
+
+// The next cohort that has not started: dates, and whether any seat is left
+function upcomingCohort(courseId: string) {
+  const row = db.prepare(`
+    SELECT k.start_date AS startDate, k.end_date AS endDate,
+           (SELECT COUNT(DISTINCT LOWER(e.email)) FROM enrollments e WHERE e.cohort_id = k.id) >= k.seats AS full
+    FROM cohorts k WHERE k.course_id = ? AND k.start_date >= date('now')
+    ORDER BY k.start_date LIMIT 1
+  `).get(courseId) as { startDate: string; endDate: string; full: number } | undefined;
+  return row ? { startDate: row.startDate, endDate: row.endDate, full: !!row.full } : null;
+}
 
 // A hidden course stays visible to the people already registered on it or teaching it
 function ownHiddenCourseIds(req: Request): string[] {
@@ -86,6 +98,8 @@ export function listCourses(req: Request, res: Response) {
         price: r.price,
         priceLabel: r.price_label,
         hasContent: !!r.has_content,
+        delivery: r.delivery,
+        nextCohort: upcomingCohort(r.id),
         isLocked: r.is_locked === 1,
         instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar })),
         instructor: primaryInst ? {

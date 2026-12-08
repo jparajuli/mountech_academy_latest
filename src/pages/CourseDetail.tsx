@@ -14,10 +14,12 @@ import { auth, GoogleAuthProvider, signInWithPopup } from '../firebase';
 import { io } from 'socket.io-client';
 import { getToken, getCourseRatings, submitCourseRating, ReviewRating, fetchLiveSessions, joinLiveSessionRequest, fetchInstructors, fetchStudentExams, checkoutManual, fetchCourseLessons, updateLessonConfig } from '../api';
 import { fetchProgress, saveProgress } from '../api';
+import { Link } from '../utils/router';
 import Announcements from './dashboard/Announcements';
 import InstructorCard from '../components/InstructorCard';
 import { StudentExamTaker } from '../components/StudentExamTaker';
 import { feeLabel } from '../utils/fee';
+import { cohortLine } from '../utils/cohort';
 import { PythonSandbox } from '../components/PythonSandbox';
 import { ClassroomTheater } from '../components/ClassroomTheater';
 import { VideoEmbed } from '../components/VideoEmbed';
@@ -39,7 +41,6 @@ interface CourseDetailProps {
   isEnrolled: boolean;
   onEnroll: (courseId: string) => void;
   isCompleted?: boolean;
-  onComplete?: (courseId: string) => void;
   syncStatus?: { sheetsSynced: boolean; message?: string } | null;
   rawEnrollments?: any[];
   teachingCourseIds?: string[];
@@ -47,7 +48,7 @@ interface CourseDetailProps {
 }
 
 
-export default function CourseDetail({ course, user: signedInUser, teachingCourseIds = [], onBack, isEnrolled, onEnroll, isCompleted = false, onComplete, syncStatus, rawEnrollments = [], onRefreshEnrollments }: CourseDetailProps) {
+export default function CourseDetail({ course, user: signedInUser, teachingCourseIds = [], onBack, isEnrolled, onEnroll, isCompleted = false, syncStatus, rawEnrollments = [], onRefreshEnrollments }: CourseDetailProps) {
   // An instructor has staff tools only on assigned courses; elsewhere they see
   // the course the way a student would. Admins keep full access.
   const isAssigned = signedInUser.role === 'instructor' && teachingCourseIds.includes(course.id);
@@ -104,8 +105,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
       }
 
       if (!response.ok) {
-        const text = await response.text();
-        alert(`Error: ${text || response.statusText}`);
+        const data = await response.json().catch(() => null);
+        alert(data?.error || response.statusText);
         return;
       }
 
@@ -466,7 +467,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const hasDbFinalExams = dbFinalExams.length > 0;
   const dbFinalPassed = hasDbFinalExams && dbFinalExams.every(exam => exam.passed || (exam.bestAttempt && exam.bestAttempt.passed === 1));
   const isExamRequirementPassed = hasExamsDesigned ? dbFinalPassed : examPassed;
-  const hasPassedFinalExam = isExamRequirementPassed;
 
   const progressKey = `mountech_completed_lessons_${user?.email || 'guest'}_${course.id}`;
 
@@ -1405,17 +1405,12 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
           <div className="pt-4 border-t border-gray-200 max-w-xs w-full flex flex-col gap-3">
             <button
               onClick={() => handleDownloadCertificate()}
-              disabled={downloadingCert || !hasPassedFinalExam}
+              disabled={downloadingCert}
               className="py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Award className="w-4 h-4" />
               <span>{downloadingCert ? 'Generating Certificate...' : 'Download Certificate'}</span>
             </button>
-            {!hasPassedFinalExam && (
-              <p className="text-[10px] text-red-500 font-semibold text-center mt-1">
-                🔒 Pass the Final Exam to unlock your certificate.
-              </p>
-            )}
             <button
               onClick={onBack}
               className="py-3 px-6 bg-white hover:bg-gray-50 border border-gray-250 text-gray-700 font-bold rounded-xl text-xs transition-colors cursor-pointer"
@@ -1649,39 +1644,14 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               </div>
 
               <div className="flex items-center gap-2 self-end sm:self-center">
-                {isCompleted ? (
-                  <div className="flex flex-col items-end gap-1">
-                    <button
-                      onClick={() => handleDownloadCertificate()}
-                      disabled={downloadingCert || !hasPassedFinalExam}
-                      className="text-[11px] px-3 py-1.5 bg-blue-600 border border-blue-500 rounded-md text-white hover:bg-blue-700 font-mono font-bold flex items-center gap-1 cursor-pointer transition-all select-none disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Award className="w-3.5 h-3.5 animate-bounce" />
-                      <span>{downloadingCert ? 'Downloading...' : 'Download Cert'}</span>
-                    </button>
-                    {!hasPassedFinalExam && (
-                      <p className="text-[9px] text-red-500 font-mono font-semibold">
-                        🔒 Pass Final Exam to unlock
-                      </p>
-                    )}
-                  </div>
-                ) : isExamRequirementPassed ? (
-                  <button
-                    onClick={() => onComplete && onComplete(course.id)}
-                    className="text-[11px] px-3 py-1.5 bg-[#10b981] border border-emerald-500 rounded-md text-white hover:bg-[#059669] font-mono font-bold flex items-center gap-1 cursor-pointer transition-all select-none"
+                {isEnrolled && (
+                  <Link
+                    href={`/courses/${course.id}/learn`}
+                    className="text-[11px] px-3 py-1.5 bg-blue-600 border border-blue-500 rounded-md text-white hover:bg-blue-700 font-mono font-bold flex items-center gap-1"
                   >
-                    <Check className="w-3.5 h-3.5 animate-pulse" />
-                    <span>Complete Course</span>
-                  </button>
-                ) : (
-                  <button
-                    disabled={true}
-                    className="text-[11px] px-3 py-1.5 bg-gray-800 border border-gray-700 rounded-md text-gray-500 font-mono font-bold flex items-center gap-1 cursor-not-allowed select-none"
-                    title="You must pass the Final Exam with at least an 80% score before completing this course."
-                  >
-                    <Lock className="w-3.5 h-3.5 text-gray-550 mr-0.5" />
-                    <span>Exam Needed</span>
-                  </button>
+                    <Award className="w-3.5 h-3.5" />
+                    <span>{isCompleted ? 'Certificate' : 'My progress'}</span>
+                  </Link>
                 )}
 
                 <button
@@ -3062,13 +3032,9 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           exam={activeDbExam}
                           completedLessons={completedLessons}
                           onClose={async (completedAttempt) => {
-                            const isFinal = !activeDbExam?.exam_type || activeDbExam?.exam_type === 'final';
                             setActiveDbExam(null);
                             await loadDbStudentExams();
                             await loadDbLessons();
-                            if (completedAttempt?.passed && isFinal && onComplete && !isCompleted) {
-                              onComplete(course.id);
-                            }
                           }}
                         />
                       </div>
@@ -3428,16 +3394,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                                 <span>Reset and Re-take Test</span>
                               </button>
 
-                              {examPassed && !isCompleted && (
-                                <button
-                                  type="button"
-                                  onClick={() => onComplete && onComplete(course.id)}
-                                  className="px-5 py-2 bg-emerald-650 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-xs select-none"
-                                >
-                                  <Award className="w-4 h-4 text-white" />
-                                  <span>Lock Completion & Claim Certificate</span>
-                                </button>
-                              )}
                             </div>
                           </div>
                         )}
@@ -3759,8 +3715,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 <div className="text-3xl font-sans font-black text-[#111827] flex items-center gap-1.5 justify-center md:justify-start">
                   <span>{feeLabel(course)}</span>
                 </div>
-                {!course.hasContent && !course.isSample && (
-                  <span className="text-xs font-semibold text-slate-700 block">Cohort dates to be announced</span>
+                {cohortLine(course) && (
+                  <span className="text-xs font-semibold text-slate-700 block">{cohortLine(course)}</span>
                 )}
               </div>
 
@@ -3775,54 +3731,20 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                     </div>
                   </div>
 
-                  {isCompleted ? (
-                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg text-xs space-y-3" id="completion-status-box">
-                      <div className="flex gap-2 items-start">
-                        <Award className="w-5 h-5 text-blue-600 shrink-0 mt-0.5 animate-pulse" />
-                        <div>
-                          <span className="font-bold block text-blue-950 text-sm">Course Completed!</span>
-                          <p className="text-gray-650 mt-0.5 leading-tight">Your completion is recorded. Download your official PDF certificate below.</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => handleDownloadCertificate()}
-                        disabled={downloadingCert || !hasPassedFinalExam}
-                        className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap px-4 select-none disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Award className="w-4 h-4 text-white shrink-0" />
-                        <span>{downloadingCert ? 'Generating...' : 'Download PDF Certificate'}</span>
-                      </button>
-                      {!hasPassedFinalExam && (
-                        <p className="text-[10px] text-red-500 font-semibold text-center mt-1">
-                          🔒 Pass the Final Exam to unlock your certificate.
-                        </p>
-                      )}
-                    </div>
-                  ) : isExamRequirementPassed ? (
-                    <button
-                      id="complete-course-action-btn"
-                      onClick={() => onComplete && onComplete(course.id)}
-                      className="w-full bg-[#10b981] hover:bg-[#059669] text-white font-mono font-bold rounded-lg text-[10px] uppercase tracking-wider py-3.5 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-all duration-250 select-none animate-shimmer"
+                  <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg text-xs space-y-3" id="completion-status-box">
+                    <p className="text-gray-700 leading-relaxed">
+                      {isCompleted
+                        ? 'You have completed this course.'
+                        : 'Classes, module links, capstone and project, and what is still needed for your certificate.'}
+                    </p>
+                    <Link
+                      href={`/courses/${course.id}/learn`}
+                      className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg flex items-center justify-center gap-1.5"
                     >
-                      <CheckCircle className="w-4 h-4 text-white shrink-0 animate-pulse" />
-                      <span>Complete Course & Claim Cert</span>
-                    </button>
-                  ) : hasAssessment && (
-                    <div className="space-y-2">
-                      <button
-                        id="complete-course-action-btn"
-                        disabled={true}
-                        className="w-full bg-gray-100 border border-gray-200 text-gray-400 font-mono font-bold rounded-lg text-[10px] uppercase tracking-wider py-3.5 flex items-center justify-center gap-1.5 cursor-not-allowed select-none"
-                        title="You must pass the Final Exam with at least an 80% passing score before completing this course."
-                      >
-                        <Lock className="w-4 h-4 text-gray-400 shrink-0" />
-                        <span>80% Exam Pass Required</span>
-                      </button>
-                      <p className="text-[10px] text-center text-gray-500 leading-relaxed">
-                        To unlock graduation, review all syllabus units and achieve 80%+ on the multiple-choice final exam below.
-                      </p>
-                    </div>
-                  )}
+                      <Award className="w-4 h-4 shrink-0" />
+                      <span>{isCompleted ? 'Get your certificate' : 'Open my progress'}</span>
+                    </Link>
+                  </div>
 
                   {!learnerWaiting && (
                   <button

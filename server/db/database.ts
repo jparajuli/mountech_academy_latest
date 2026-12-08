@@ -5,6 +5,7 @@ import { courses } from "../../src/courses";
 import { removeInventedContent } from "./contentCleanup";
 import { importCatalog, removeDuplicateLessons } from "./importCatalog";
 import { EXAM_DATABASE } from "../../src/exams";
+import { setupLearningSchema } from "./learningSchema.js";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
 const tursoUrl = process.env.TURSO_DATABASE_URL;
@@ -1048,6 +1049,8 @@ db.exec(`
     at TEXT NOT NULL
   );
 `);
+
+setupLearningSchema(db);
 
 try {
   removeInventedContent(db);

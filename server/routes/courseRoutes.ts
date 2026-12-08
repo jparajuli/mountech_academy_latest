@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { EnrollSchema, CompleteSchema, RatingSchema, AdminCourseSchema, LiveSessionSchema } from "../schemas/course.js";
+import { EnrollSchema, RatingSchema, AdminCourseSchema, LiveSessionSchema } from "../schemas/course.js";
 import { UpdateSyllabusSchema } from "../schemas/instructor.js";
 import { validateRequest } from "../middlewares/validate.js";
 import { requireAuth, requireRole, requireSyllabusEditAuth, checkCourseSunset } from "../middlewares/auth.js";
@@ -11,7 +11,6 @@ import { logChange } from "../middlewares/changeLog.js";
 import {
   getEnrollments,
   enroll,
-  complete,
   certificateDownload,
   getRatings,
   submitRating,
@@ -65,14 +64,13 @@ router.put("/courses/:courseId/syllabus", requireAuth, requireSyllabusEditAuth, 
 router.get("/enrollments", requireAuth, getEnrollments);
 router.post("/enroll", requireAuth, validateRequest(EnrollSchema), enroll);
 router.post("/checkout/manual", requireAuth, createManualCheckout);
-router.post("/complete", requireAuth, validateRequest(CompleteSchema), complete);
 router.get("/certificate/download", certificateDownload);
 router.get("/courses/:courseId/certificate", certificateDownload);
 router.get("/ratings/:courseId", getRatings);
 router.post("/ratings", requireAuth, validateRequest(RatingSchema), submitRating);
 
 // Live Sessions Phase 2 routes
-router.post("/admin/courses/:courseId/sessions", requireAuth, requireRole(["admin"]), validateRequest(LiveSessionSchema), createLiveSession);
+router.post("/admin/courses/:courseId/sessions", requireAuth, requireRole(["admin"]), validateRequest(LiveSessionSchema), logChange("Scheduled a class"), createLiveSession);
 router.get("/courses/:courseId/sessions", requireAuth, requireCourseAccess, checkCourseSunset, listLiveSessions);
 router.get("/sessions/:sessionId/join", requireAuth, checkCourseSunset, joinLiveSession);
 router.get("/live-sessions/:lessonId/jaas-token", requireAuth, requireCourseAccess, getJaasToken);

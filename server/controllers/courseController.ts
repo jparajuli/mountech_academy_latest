@@ -2,7 +2,6 @@
 export {
   getEnrollments,
   enroll,
-  complete,
   certificateDownload,
   getRatings,
   submitRating,

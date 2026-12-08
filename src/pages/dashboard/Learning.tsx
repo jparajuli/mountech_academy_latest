@@ -2,6 +2,7 @@ import React from 'react';
 import { DashboardData, LearningCourse } from '../../types';
 import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
+import LinkedInShare from '../learning/LinkedInShare';
 import { card, Section, textLink, when } from './ui';
 
 const done = (c: LearningCourse) => c.lessons.filter((l) => l.done).length;
@@ -11,7 +12,10 @@ function CourseProgress({ course }: { course: LearningCourse }) {
     <li className={card}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 className="font-bold text-slate-900">{course.title}</h3>
-        <Link href={`/courses/${course.id}`} className={textLink}>Open course</Link>
+        <span className="flex gap-4">
+          <Link href={`/courses/${course.id}/learn`} className={textLink}>My progress</Link>
+          <Link href={`/courses/${course.id}`} className={textLink}>Open course</Link>
+        </span>
       </div>
       {course.lessons.length > 0 && (
         <>
@@ -104,9 +108,15 @@ export default function Learning({ data }: { data: DashboardData['learning'] }) 
         {certificates.length ? (
           <ul className="space-y-2">
             {certificates.map((c) => (
-              <li key={c.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-                <span className="font-semibold">{c.title}</span>
-                <Link href={`/courses/${c.id}`} className={`${textLink} text-sm`}>Get certificate on the course page</Link>
+              <li key={c.id} className={`${card} space-y-3`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-semibold">{c.title}</span>
+                  <span className="flex flex-wrap gap-4 text-sm">
+                    <Link href={`/courses/${c.id}/learn`} className={textLink}>Download</Link>
+                    {c.certificate && <Link href={`/certificates/${c.certificate.code}`} className={textLink}>Check page ({c.certificate.code})</Link>}
+                  </span>
+                </div>
+                {c.certificate && <LinkedInShare courseTitle={c.title} certificate={c.certificate} />}
               </li>
             ))}
           </ul>

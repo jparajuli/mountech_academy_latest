@@ -1,0 +1,238 @@
+// Cohorts, who is in them, their classes and attendance, and lesson links.
+import { Request, Response } from "express";
+import db from "../db/database.js";
+import { APPROVED, attendanceOf, cohortById, issueIfEarned, moduleList } from "../utils/completion.js";
+
+const courseRow = (id: string) => db.prepare("SELECT id, title, delivery, syllabus FROM courses WHERE id = ?").get(id) as any;
+const cohortOfCourse = (courseId: string, id: string | number) =>
+  db.prepare("SELECT * FROM cohorts WHERE id = ? AND course_id = ?").get(id, courseId) as any;
+const classOfCourse = (courseId: string, id: string) =>
+  db.prepare("SELECT * FROM live_sessions WHERE id = ? AND course_id = ?").get(id, courseId) as any;
+const count = (sql: string, ...args: unknown[]) => (db.prepare(sql).get(...args) as { n: number }).n;
+
+const learnersOf = (courseId: string) =>
+  db.prepare(`
+    SELECT LOWER(email) AS email, MIN(name) AS name, MAX(cohort_id) AS cohortId
+    FROM enrollments WHERE courseId = ? AND ${APPROVED}
+    GROUP BY LOWER(email) ORDER BY name
+  `).all(courseId) as { email: string; name: string; cohortId: number | null }[];
+
+// The lesson row behind a module, added if the syllabus gained the module since
+function lessonFor(courseId: string, position: number, chapter: string, title: string): number {
+  const find = () => db.prepare("SELECT id FROM lessons WHERE course_id = ? AND order_index = ? ORDER BY id LIMIT 1").get(courseId, position) as { id: number } | undefined;
+  const existing = find();
+  if (existing) return existing.id;
+  db.prepare("INSERT INTO lessons (course_id, chapter, title, description, order_index) VALUES (?, ?, ?, '', ?)")
+    .run(courseId, chapter, title, position);
+  return find()!.id;
+}
+
+// Everything the course's instructors and admins work with
+export function getManage(req: Request, res: Response) {
+  const course = courseRow(req.params.courseId);
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const isAdmin = req.user!.role === "admin";
+
+  const cohorts = (db.prepare("SELECT id FROM cohorts WHERE course_id = ? ORDER BY start_date DESC, id DESC").all(course.id) as { id: number }[])
+    .map(({ id }) => {
+      const c = cohortById(id);
+      return {
+        id: c.id,
+        name: c.name,
+        startDate: c.start_date,
+        endDate: c.end_date,
+        seats: c.seats,
+        instructorProfileId: c.instructor_profile_id,
+        instructorName: c.instructor_name || "",
+        taken: count(`SELECT COUNT(DISTINCT LOWER(email)) AS n FROM enrollments WHERE cohort_id = ? AND ${APPROVED}`, id),
+      };
+    });
+
+  const classes = (db.prepare("SELECT id, title, start_time, end_time, cohort_id FROM live_sessions WHERE course_id = ? ORDER BY datetime(start_time)").all(course.id) as any[])
+    .map((s) => ({
+      id: s.id,
+      title: s.title,
+      start: s.start_time,
+      end: s.end_time,
+      cohortId: s.cohort_id,
+      marked: count("SELECT COUNT(*) AS n FROM attendance WHERE session_id = ?", s.id),
+    }));
+
+  const modules = moduleList(course.syllabus).map((m, i) => {
+    const title = String(m?.title || `Module ${i + 1}`);
+    const lessonId = lessonFor(course.id, i + 1, String(m?.chapter || `Module ${i + 1}`), title);
+    return {
+      lessonId,
+      title,
+      resources: db.prepare("SELECT id, kind, title, url FROM lesson_resources WHERE lesson_id = ? ORDER BY id").all(lessonId),
+    };
+  });
+
+  res.json({
+    success: true,
+    course: { id: course.id, title: course.title, delivery: course.delivery },
+    cohorts,
+    classes,
+    modules,
+    learners: learnersOf(course.id),
+    ...(isAdmin
+      ? { instructors: db.prepare("SELECT id, full_name AS name FROM instructor_profiles ORDER BY full_name").all() }
+      : {}),
+  });
+}
+
+export function setDelivery(req: Request, res: Response) {
+  const result = db.prepare("UPDATE courses SET delivery = ? WHERE id = ?").run(req.body.delivery, req.params.courseId);
+  if (!result.changes) return res.status(404).json({ error: "Course not found." });
+  res.json({ success: true, delivery: req.body.delivery });
+}
+
+// The cohort's instructor also needs to be able to manage the course
+function assignInstructor(courseId: string, profileId: number | null | undefined) {
+  if (!profileId) return true;
+  if (!db.prepare("SELECT 1 FROM instructor_profiles WHERE id = ?").get(profileId)) return false;
+  db.prepare(`
+    INSERT OR IGNORE INTO course_instructors (course_id, instructor_profile_id, display_order)
+    SELECT ?, ?, COALESCE(MAX(display_order), 0) + 1 FROM course_instructors WHERE course_id = ?
+  `).run(courseId, profileId, courseId);
+  return true;
+}
+
+export function createCohort(req: Request, res: Response) {
+  const { courseId } = req.params;
+  if (!courseRow(courseId)) return res.status(404).json({ error: "Course not found." });
+  const { name, startDate, endDate, seats, instructorProfileId } = req.body;
+  if (!assignInstructor(courseId, instructorProfileId)) return res.status(400).json({ error: "That instructor does not exist." });
+
+  const result = db.prepare(`
+    INSERT INTO cohorts (course_id, name, start_date, end_date, seats, instructor_profile_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(courseId, name, startDate, endDate, seats, instructorProfileId ?? null, new Date().toISOString());
+  res.status(201).json({ success: true, id: Number(result.lastInsertRowid) });
+}
+
+export function updateCohort(req: Request, res: Response) {
+  const { courseId, cohortId } = req.params;
+  const cohort = cohortOfCourse(courseId, cohortId);
+  if (!cohort) return res.status(404).json({ error: "Cohort not found." });
+  const { name, startDate, endDate, seats, instructorProfileId } = req.body;
+
+  const taken = count(`SELECT COUNT(DISTINCT LOWER(email)) AS n FROM enrollments WHERE cohort_id = ? AND ${APPROVED}`, cohort.id);
+  if (seats < taken) return res.status(409).json({ error: `${taken} learners are already in this cohort.` });
+  if (!assignInstructor(courseId, instructorProfileId)) return res.status(400).json({ error: "That instructor does not exist." });
+
+  db.prepare("UPDATE cohorts SET name = ?, start_date = ?, end_date = ?, seats = ?, instructor_profile_id = ? WHERE id = ?")
+    .run(name, startDate, endDate, seats, instructorProfileId ?? null, cohort.id);
+  res.json({ success: true });
+}
+
+export function deleteCohort(req: Request, res: Response) {
+  const cohort = cohortOfCourse(req.params.courseId, req.params.cohortId);
+  if (!cohort) return res.status(404).json({ error: "Cohort not found." });
+  if (
+    count("SELECT COUNT(*) AS n FROM enrollments WHERE cohort_id = ?", cohort.id) ||
+    count("SELECT COUNT(*) AS n FROM live_sessions WHERE cohort_id = ?", cohort.id)
+  ) {
+    return res.status(409).json({ error: "Only an empty cohort can be removed: move its learners and remove its classes first." });
+  }
+  db.prepare("DELETE FROM cohorts WHERE id = ?").run(cohort.id);
+  res.json({ success: true });
+}
+
+export function setLearnerCohort(req: Request, res: Response) {
+  const { courseId } = req.params;
+  const email = String(req.body.email).toLowerCase();
+  const { cohortId } = req.body;
+
+  if (!db.prepare(`SELECT 1 FROM enrollments WHERE LOWER(email) = ? AND courseId = ? AND ${APPROVED}`).get(email, courseId)) {
+    return res.status(404).json({ error: "That learner is not registered on this course." });
+  }
+  if (cohortId === null) {
+    db.prepare("UPDATE enrollments SET cohort_id = NULL WHERE LOWER(email) = ? AND courseId = ?").run(email, courseId);
+    return res.json({ success: true });
+  }
+  const cohort = cohortOfCourse(courseId, cohortId);
+  if (!cohort) return res.status(404).json({ error: "Cohort not found." });
+
+  // One statement, so two admins cannot both take the last seat
+  const result = db.prepare(`
+    UPDATE enrollments SET cohort_id = ?
+    WHERE LOWER(email) = ? AND courseId = ?
+      AND (SELECT COUNT(DISTINCT LOWER(email)) FROM enrollments WHERE cohort_id = ? AND LOWER(email) != ? AND ${APPROVED}) < ?
+  `).run(cohort.id, email, courseId, cohort.id, email, cohort.seats);
+  if (!result.changes) return res.status(409).json({ error: "This cohort is full." });
+  res.json({ success: true });
+}
+
+export function deleteClass(req: Request, res: Response) {
+  const session = classOfCourse(req.params.courseId, req.params.sessionId);
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  if (count("SELECT COUNT(*) AS n FROM attendance WHERE session_id = ?", session.id)) {
+    return res.status(409).json({ error: "Attendance is recorded for this class, so it is kept." });
+  }
+  db.prepare("DELETE FROM live_sessions WHERE id = ?").run(session.id);
+  res.json({ success: true });
+}
+
+// Learners who should be at a class: its cohort, or everyone for a course-wide class
+const expectedAt = (session: any) =>
+  learnersOf(session.course_id).filter((l) => !session.cohort_id || l.cohortId === session.cohort_id);
+
+export function getAttendance(req: Request, res: Response) {
+  const session = classOfCourse(req.params.courseId, req.params.sessionId);
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  const marks = db.prepare("SELECT email, present FROM attendance WHERE session_id = ?").all(session.id) as any[];
+  res.json({
+    success: true,
+    learners: expectedAt(session).map((l) => {
+      const mark = marks.find((m) => m.email === l.email);
+      return { email: l.email, name: l.name, present: mark ? mark.present === 1 : null };
+    }),
+  });
+}
+
+export function saveAttendance(req: Request, res: Response) {
+  const { courseId } = req.params;
+  const session = classOfCourse(courseId, req.params.sessionId);
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  if (new Date(session.start_time).getTime() > Date.now()) {
+    return res.status(409).json({ error: "Attendance can be marked once the class has started." });
+  }
+
+  const expected = new Set(expectedAt(session).map((l) => l.email));
+  const marks = (req.body.marks as { email: string; present: boolean }[]).map((m) => ({ ...m, email: m.email.toLowerCase() }));
+  if (marks.some((m) => !expected.has(m.email))) {
+    return res.status(400).json({ error: "Someone on that list is not expected at this class." });
+  }
+
+  const upsert = db.prepare(`
+    INSERT INTO attendance (session_id, email, present, marked_by, marked_at) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(session_id, email) DO UPDATE SET present = excluded.present, marked_by = excluded.marked_by, marked_at = excluded.marked_at
+  `);
+  const at = new Date().toISOString();
+  for (const m of marks) {
+    upsert.run(session.id, m.email, m.present ? 1 : 0, req.user!.email, at);
+    issueIfEarned(m.email, courseId);
+  }
+  res.json({ success: true, attendance: marks.map((m) => ({ email: m.email, ...attendanceOf(m.email, session.cohort_id) })) });
+}
+
+// Links to a video, document or slide deck, shown under a module
+export function addResource(req: Request, res: Response) {
+  const { courseId, lessonId } = req.params;
+  if (!db.prepare("SELECT 1 FROM lessons WHERE id = ? AND course_id = ?").get(lessonId, courseId)) {
+    return res.status(404).json({ error: "Module not found." });
+  }
+  const { kind, title, url } = req.body;
+  const result = db.prepare("INSERT INTO lesson_resources (lesson_id, kind, title, url, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(Number(lessonId), kind, title, url, req.user!.email, new Date().toISOString());
+  res.status(201).json({ success: true, id: Number(result.lastInsertRowid) });
+}
+
+export function removeResource(req: Request, res: Response) {
+  const result = db.prepare(`
+    DELETE FROM lesson_resources WHERE id = ? AND lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)
+  `).run(req.params.resourceId, req.params.courseId);
+  if (!result.changes) return res.status(404).json({ error: "Link not found." });
+  res.json({ success: true });
+}

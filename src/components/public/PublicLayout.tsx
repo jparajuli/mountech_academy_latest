@@ -95,6 +95,7 @@ export default function PublicLayout({ user, title, children }: { user: User | n
             <li><Link href="/courses" className="hover:underline">Courses</Link></li>
             <li><Link href="/ai-in-school" className="hover:underline">AI in School</Link></li>
             <li><Link href="/ai-training" className="hover:underline">AI Training</Link></li>
+            <li><Link href="/certificates" className="hover:underline">Check a certificate</Link></li>
             <li><Link href="/#community" className="hover:underline">Community</Link></li>
             <li><a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline break-all">{CONTACT_EMAIL}</a></li>
           </ul>

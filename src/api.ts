@@ -17,7 +17,7 @@ export function clearToken() {
 }
 
 // Base Fetch Wrapper with Bearer Token integration
-async function apiFetch(endpoint: string, options: RequestInit = {}) {
+export async function apiFetch(endpoint: string, options: RequestInit = {}) {
   const token = getToken();
   const headers = {
     'Content-Type': 'application/json',
@@ -210,21 +210,6 @@ export async function fetchLiveSessions(courseId: string): Promise<{ success: bo
 
 export async function joinLiveSessionRequest(sessionId: number): Promise<{ success: boolean; meetUrl: string }> {
   return apiFetch(`/api/sessions/${sessionId}/join`);
-}
-
-export interface CompleteResponse {
-  success: boolean;
-  sheetsSynced: boolean;
-  message: string;
-  warning?: string;
-  errorDetails?: string;
-}
-
-export async function completeCourse(courseId: string): Promise<CompleteResponse> {
-  return apiFetch('/api/complete', {
-    method: 'POST',
-    body: JSON.stringify({ courseId }),
-  });
 }
 
 export interface LoginEvent {

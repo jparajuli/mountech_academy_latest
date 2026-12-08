@@ -119,7 +119,6 @@ describe('enrollment', () => {
 
   it('does not open a paid course without approved payment', async () => {
     expect((await post('/api/enroll', 'outsider', 'role-paid')).status).toBe(403);
-    expect((await post('/api/complete', 'outsider', 'role-paid')).status).toBe(403);
     expect((await post('/api/checkout/manual', 'outsider', 'role-paid')).status).toBe(200);
     // A pending bank transfer is still not access.
     expect((await request(app).get('/api/courses/role-paid/lessons').set(as('outsider'))).status).toBe(403);
