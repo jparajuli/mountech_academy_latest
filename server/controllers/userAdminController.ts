@@ -11,12 +11,11 @@ import { sendInviteEmail } from "../utils/email.js";
 import { teachingCourseIds } from "../utils/access.js";
 import { catchAsync } from "../utils/catchAsync.js";
 import { getBaseUrl } from "../utils/baseUrl.js";
-import { sendPaymentApprovedEmail } from "../utils/notifications.js";
+import { sendInstructorEmail, sendPaymentApprovedEmail } from "../utils/notifications.js";
+import { createInviteLink, INVITE_DAYS } from "../utils/invite.js";
+import { courseProblem, setProfileCourses } from "../utils/instructors.js";
 
 type Role = "admin" | "instructor" | "student";
-
-const INVITE_DAYS = 7;
-const MAX_INSTRUCTORS = 3;
 
 class AccessError extends Error {
   constructor(message: string, public status = 400) {
@@ -72,44 +71,26 @@ function readCourseIds(value: unknown): string[] | undefined {
 
 // Throws before anything is written, so a refused request changes nothing.
 function checkCourses(email: string, role: Role, courseIds: string[]) {
-  const current = role === "instructor" ? teachingCourseIds({ email, role }) : [];
+  if (role === "instructor") {
+    const problem = courseProblem(courseIds, teachingCourseIds({ email, role }));
+    if (problem) throw new AccessError(problem);
+    return;
+  }
   for (const courseId of courseIds) {
-    const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(courseId) as { title: string } | undefined;
-    if (!course) throw new AccessError(`Unknown course: ${courseId}`);
-    if (role === "instructor" && !current.includes(courseId)) {
-      const { count } = db.prepare("SELECT COUNT(*) AS count FROM course_instructors WHERE course_id = ?").get(courseId) as { count: number };
-      if (count >= MAX_INSTRUCTORS) {
-        throw new AccessError(`"${course.title}" already has ${MAX_INSTRUCTORS} instructors.`);
-      }
-    }
+    if (!db.prepare("SELECT 1 FROM courses WHERE id = ?").get(courseId)) throw new AccessError(`Unknown course: ${courseId}`);
   }
 }
 
-function removeAssignments(email: string, keep: string[] = []) {
-  const profile = db.prepare("SELECT id FROM instructor_profiles WHERE LOWER(user_email) = ?").get(email) as { id: number } | undefined;
-  if (!profile) return;
-  const assigned = db.prepare("SELECT course_id FROM course_instructors WHERE instructor_profile_id = ?").all(profile.id) as { course_id: string }[];
-  for (const { course_id } of assigned) {
-    if (!keep.includes(course_id)) {
-      db.prepare("DELETE FROM course_instructors WHERE course_id = ? AND instructor_profile_id = ?").run(course_id, profile.id);
-    }
-  }
-}
+const profileOf = (email: string) =>
+  db.prepare("SELECT id FROM instructor_profiles WHERE LOWER(user_email) = ?").get(email) as { id: number } | undefined;
 
-function assignCourses(email: string, name: string, courseIds: string[]) {
+// Returns the courses the instructor did not already have
+function assignCourses(email: string, name: string, courseIds: string[]): string[] {
   db.prepare(`
     INSERT OR IGNORE INTO instructor_profiles (user_email, full_name, academic_title, short_bio)
     VALUES (?, ?, 'Instructor', '')
   `).run(email, name);
-  const profile = db.prepare("SELECT id FROM instructor_profiles WHERE LOWER(user_email) = ?").get(email) as { id: number };
-
-  removeAssignments(email, courseIds);
-  for (const courseId of courseIds) {
-    db.prepare(`
-      INSERT OR IGNORE INTO course_instructors (course_id, instructor_profile_id, display_order)
-      VALUES (?, ?, (SELECT COALESCE(MAX(display_order), 0) + 1 FROM course_instructors WHERE course_id = ?))
-    `).run(courseId, profile.id, courseId);
-  }
+  return setProfileCourses(profileOf(email)!.id, courseIds);
 }
 
 function enrollCourses(email: string, name: string, courseIds: string[]) {
@@ -134,20 +115,18 @@ function enrollCourses(email: string, name: string, courseIds: string[]) {
   }
 }
 
-function applyCourses(email: string, name: string, role: Role, courseIds: string[] | undefined) {
-  if (role !== "instructor") removeAssignments(email);
-  if (courseIds === undefined) return;
-  if (role === "instructor") assignCourses(email, name, courseIds);
+function applyCourses(email: string, name: string, role: Role, courseIds: string[] | undefined): string[] {
+  const profile = profileOf(email);
+  if (role !== "instructor" && profile) setProfileCourses(profile.id, []);
+  if (courseIds === undefined) return [];
+  if (role === "instructor") return assignCourses(email, name, courseIds);
   if (role === "student") enrollCourses(email, name, courseIds);
+  return [];
 }
 
 // Emails a set-your-password link. The link is returned only if it could not be sent.
 async function invite(email: string, name: string) {
-  const token = crypto.randomBytes(32).toString("hex");
-  UserRepository.saveResetToken(email, token, new Date(Date.now() + INVITE_DAYS * 86400000).toISOString());
-  db.prepare("UPDATE users SET invited_at = datetime('now') WHERE email = ?").run(email);
-
-  const link = `${getBaseUrl().replace(/\/$/, "")}/signin?resetToken=${token}&invite=1`;
+  const link = createInviteLink(email);
   const emailSent = await sendInviteEmail(email, name, link, INVITE_DAYS);
   return { emailSent, ...(emailSent ? {} : { inviteLink: link }) };
 }
@@ -178,13 +157,17 @@ export const addUser = catchAsync(async (req: Request, res: Response) => {
 
     // Nobody knows this password; the invite link lets the person choose their own.
     const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
+    let newCourses: string[] = [];
     db.transaction(() => {
       UserRepository.createStudent({ email: normalized, name: name.trim(), passwordHash, role: finalRole, isVerified: 0 });
-      applyCourses(normalized, name.trim(), finalRole, courseIds);
+      newCourses = applyCourses(normalized, name.trim(), finalRole, courseIds);
     })();
     audit(req, normalized, name.trim(), `Added as ${finalRole}`);
 
-    const result = await invite(normalized, name.trim());
+    // An instructor's email says so, and carries the same set-your-password link
+    const result = finalRole === "instructor"
+      ? await sendInstructorEmail(normalized, newCourses)
+      : await invite(normalized, name.trim());
     return res.status(201).json({ success: true, user: describe(UserRepository.findByEmail(normalized)), ...result });
   } catch (err) {
     return handle(res, err);
@@ -218,10 +201,11 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
       "SELECT courseId, courseTitle FROM enrollments WHERE LOWER(email) = ? AND payment_status = 'pending'"
     ).all(normalized) as { courseId: string; courseTitle: string }[];
 
+    let newCourses: string[] = [];
     db.transaction(() => {
       if (roleChanges) db.prepare("UPDATE users SET role = ? WHERE email = ?").run(newRole, normalized);
       if (activeChanges) db.prepare("UPDATE users SET is_active = ? WHERE email = ?").run(active ? 1 : 0, normalized);
-      applyCourses(normalized, user.name, newRole, courseIds);
+      newCourses = applyCourses(normalized, user.name, newRole, courseIds);
     })();
 
     const changes = [
@@ -237,9 +221,15 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
     );
     await sendPaymentApprovedEmail({ email: normalized, name: user.name, role: newRole }, opened.map((p) => p.courseTitle));
 
+    const toTell = newRole === "instructor" && (roleChanges || newCourses.length > 0) && UserRepository.findByEmail(normalized)!.is_active !== 0;
+    const told = toTell ? await sendInstructorEmail(normalized, newCourses) : null;
+    const note = !told ? "" : told.emailSent ? ` We emailed ${normalized}.`
+      : told.inviteLink ? " The email could not be sent. Send them this link yourself:" : " The email to them could not be sent.";
+
     return res.json({
       success: true,
-      message: `Saved access for ${user.name}.`,
+      message: `Saved access for ${user.name}.${note}`,
+      ...told,
       user: describe(UserRepository.findByEmail(normalized)),
     });
   } catch (err) {

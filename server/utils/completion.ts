@@ -156,7 +156,15 @@ export function issueIfEarned(email: string, courseId: string) {
   const status = completionStatus(email, courseId);
   if (!status?.eligible) return null;
 
-  const course = db.prepare("SELECT title, instructorName FROM courses WHERE id = ?").get(courseId) as any;
+  const course = db.prepare(`
+    SELECT c.title, COALESCE(
+      (SELECT ip.full_name FROM course_instructors ci
+         JOIN instructor_profiles ip ON ip.id = ci.instructor_profile_id
+        WHERE ci.course_id = c.id ORDER BY ci.display_order LIMIT 1),
+      c.instructorName
+    ) AS instructorName
+    FROM courses c WHERE c.id = ?
+  `).get(courseId) as any;
   const account = db.prepare("SELECT name FROM users WHERE LOWER(email) = ?").get(lower(email)) as any;
   const now = new Date().toISOString();
 

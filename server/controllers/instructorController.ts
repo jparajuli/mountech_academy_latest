@@ -1,6 +1,15 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import bcrypt from "bcrypt";
+import crypto from "crypto";
 import { generateSlidesFromInstructions } from "../services/geminiService.js";
+import * as UserRepository from "../repositories/UserRepository.js";
+import * as AuditRepository from "../repositories/AuditRepository.js";
+import { getBootstrapRole } from "../config/security.js";
+import { sessionUser } from "../middlewares/auth.js";
+import { catchAsync } from "../utils/catchAsync.js";
+import { courseProblem, profileCourseIds, setProfileCourses } from "../utils/instructors.js";
+import { sendInstructorEmail } from "../utils/notifications.js";
 import { questionCount } from "../utils/completion.js";
 import { draftConflict, needsDraft, saveDraft } from "../utils/drafts.js";
 
@@ -13,9 +22,12 @@ export function listInstructors(req: Request, res: Response) {
       ORDER BY full_name ASC
     `).all() as any[];
 
+    // Email addresses and assignments are for admins only
+    const isAdmin = sessionUser(req)?.role === "admin";
     return res.json({
       success: true,
-      profiles
+      profiles: profiles.map(({ user_email, ...shown }) =>
+        isAdmin ? { ...shown, user_email, courseIds: profileCourseIds(shown.id) } : shown)
     });
   } catch (err: any) {
     console.error("[LIST INSTRUCTORS ERR]", err);
@@ -26,6 +38,9 @@ export function listInstructors(req: Request, res: Response) {
 // GET /api/instructors/email/:email - Helper to fetch a profile by email
 export function getInstructorByEmail(req: Request, res: Response) {
   const { email } = req.params;
+  if (req.user!.role !== "admin" && req.user!.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+    return res.status(403).json({ error: "You can only look up your own profile." });
+  }
   try {
     const profile = db.prepare(`
       SELECT id, user_email, full_name, academic_title, short_bio, linkedin_url, avatar_url
@@ -47,57 +62,54 @@ export function getInstructorByEmail(req: Request, res: Response) {
   }
 }
 
-// POST /api/admin/instructors - Admin only: Create profile linked to email
-export function createInstructorProfile(req: Request, res: Response) {
+// POST /api/admin/instructors - Admin adds an instructor, who is told by email.
+// Someone without an account gets one, with a link to choose a password.
+export const createInstructorProfile = catchAsync(async (req: Request, res: Response) => {
   const { user_email, full_name, academic_title, short_bio, linkedin_url, avatar_url } = req.body;
-  const normalizedEmail = user_email.trim().toLowerCase();
+  const email = user_email.trim().toLowerCase();
+  const courseIds: string[] = Array.from(new Set<string>(req.body.courseIds ?? []));
 
-  try {
-    // A. Verify that user exists in SQLite and has appropriate profile mapping
-    const userExists = db.prepare("SELECT email, role FROM users WHERE LOWER(email) = ?").get(normalizedEmail) as { email: string; role: string } | undefined;
-    if (!userExists) {
-      return res.status(404).json({ error: `Pre-requisite missing: No registered scholar or user found with email "${user_email}". Please register them first.` });
+  const user = UserRepository.findByEmail(email);
+  if (user?.is_active === 0) return res.status(400).json({ error: "This account is deactivated. Reactivate it under Users & Access first." });
+  if (db.prepare("SELECT 1 FROM instructor_profiles WHERE LOWER(user_email) = ?").get(email)) {
+    return res.status(409).json({ error: "This person is already an instructor. Edit them instead." });
+  }
+  const problem = courseProblem(courseIds);
+  if (problem) return res.status(400).json({ error: problem });
+
+  // Nobody knows this password; the emailed link lets the person choose their own
+  const passwordHash = user ? "" : await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10);
+  let profileId: number | bigint = 0;
+  db.transaction(() => {
+    if (!user) {
+      UserRepository.createStudent({ email, name: full_name, passwordHash, role: getBootstrapRole(email) ?? "instructor", isVerified: 0 });
+    } else if (user.role === "student") {
+      db.prepare("UPDATE users SET role = 'instructor' WHERE email = ?").run(user.email);
     }
-
-    // B. Prevent double mapping
-    const existing = db.prepare("SELECT id FROM instructor_profiles WHERE LOWER(user_email) = ?").get(normalizedEmail);
-    if (existing) {
-      return res.status(409).json({ error: "Conflict: This practitioner already has an instructor profile registered." });
-    }
-
-    // C. Perform the write
-    const result = db.prepare(`
+    profileId = db.prepare(`
       INSERT INTO instructor_profiles (user_email, full_name, academic_title, short_bio, linkedin_url, avatar_url)
       VALUES (?, ?, ?, ?, ?, ?)
-    `).run(
-      normalizedEmail,
-      full_name.trim(),
-      academic_title.trim(),
-      (short_bio || "").trim(),
-      (linkedin_url || "").trim(),
-      (avatar_url || "").trim()
-    );
+    `).run(email, full_name, academic_title, short_bio || "", linkedin_url || "", avatar_url || "").lastInsertRowid;
+    setProfileCourses(profileId, courseIds);
+  })();
+  AuditRepository.logLoginEvent(email, full_name, "ACCESS_CHANGED", `Added as an instructor (by ${req.user!.email})`);
 
-    // Optionally: Automatically upgrade user role to 'instructor' if they are currently a 'student'
-    if (userExists.role === 'student') {
-      db.prepare("UPDATE users SET role = 'instructor' WHERE LOWER(email) = ?").run(normalizedEmail);
-    }
+  return res.status(201).json({ success: true, profileId: Number(profileId), ...(await sendInstructorEmail(email, courseIds)) });
+});
 
-    return res.status(201).json({
-      success: true,
-      message: `Profile for "${full_name}" assigned successfully to ${normalizedEmail}.`,
-      profileId: result.lastInsertRowid
-    });
-  } catch (err: any) {
-    console.error("[CREATE INSTRUCTOR PROFILE ERR]", err);
-    return res.status(500).json({ error: "Failed to allocate instructor credentials: " + err.message });
-  }
-}
+// POST /api/admin/instructors/:id/notify - Send the instructor email again
+export const resendInstructorEmail = catchAsync(async (req: Request, res: Response) => {
+  const profile = db.prepare("SELECT id, user_email FROM instructor_profiles WHERE id = ?").get(req.params.id) as
+    { id: number; user_email: string } | undefined;
+  if (!profile) return res.status(404).json({ error: "Instructor not found." });
+  return res.json({ success: true, ...(await sendInstructorEmail(profile.user_email, profileCourseIds(profile.id))) });
+});
 
 // PUT /api/instructors/:id - Secure update routing (Admin OR matching Instructor email)
-export function updateInstructorProfile(req: Request, res: Response) {
+export async function updateInstructorProfile(req: Request, res: Response) {
   const { id } = req.params;
   const { full_name, academic_title, short_bio, linkedin_url, avatar_url } = req.body;
+  const courseIds: string[] | undefined = req.body.courseIds && Array.from(new Set<string>(req.body.courseIds));
   const user = (req as any).user;
 
   try {
@@ -115,6 +127,12 @@ export function updateInstructorProfile(req: Request, res: Response) {
       return res.status(403).json({
         error: "Access Denied: You do not hold sufficient clearance to modify this instructor credentials profile."
       });
+    }
+
+    if (courseIds) {
+      if (!isAdmin) return res.status(403).json({ error: "Only an admin can assign courses." });
+      const problem = courseProblem(courseIds, profileCourseIds(profile.id));
+      if (problem) return res.status(400).json({ error: problem });
     }
 
     // 3. Complete the update in database
@@ -136,8 +154,12 @@ export function updateInstructorProfile(req: Request, res: Response) {
       db.prepare("UPDATE users SET name = ? WHERE LOWER(email) = ?").run(full_name.trim(), profile.user_email.toLowerCase());
     } catch (_) {}
 
+    const newCourses = courseIds ? setProfileCourses(profile.id, courseIds) : [];
+    const told = newCourses.length ? await sendInstructorEmail(profile.user_email, newCourses) : null;
+
     return res.json({
       success: true,
+      ...told,
       message: "Instructor profile credentials updated successfully.",
       profile: {
         id: Number(id),

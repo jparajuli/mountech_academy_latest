@@ -22,7 +22,10 @@ function CohortForm({ data, cohort, busy, run, onDone }: Props & { cohort?: api.
       onSubmit={async (e) => {
         e.preventDefault();
         const body = { name: form.name, startDate: form.startDate, endDate: form.endDate, seats: Number(form.seats), instructorProfileId: Number(form.instructor) || null };
-        const ok = await run(() => (cohort ? api.updateCohort(data.course.id, cohort.id, body) : api.createCohort(data.course.id, body)));
+        const ok = await run(async () => {
+          const res: any = await (cohort ? api.updateCohort(data.course.id, cohort.id, body) : api.createCohort(data.course.id, body));
+          if (res?.emailFailed?.length) window.alert(`The cohort is saved, but we could not email: ${res.emailFailed.join(', ')}. Use "Email again" under Instructors.`);
+        });
         if (ok) { if (!cohort) setForm(empty); onDone?.(); }
       }}
     >

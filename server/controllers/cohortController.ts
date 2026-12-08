@@ -1,6 +1,8 @@
 // Cohorts, who is in them, their classes and attendance, and lesson links.
 import { Request, Response } from "express";
 import db from "../db/database.js";
+import { addCourseInstructor } from "../utils/instructors.js";
+import { emailAssignedInstructors } from "../utils/notifications.js";
 import { APPROVED, attendanceOf, cohortById, issueIfEarned, moduleList } from "../utils/completion.js";
 
 const courseRow = (id: string) => db.prepare("SELECT id, title, delivery, syllabus FROM courses WHERE id = ?").get(id) as any;
@@ -90,31 +92,29 @@ export function setDelivery(req: Request, res: Response) {
   res.json({ success: true, delivery: req.body.delivery });
 }
 
-// The cohort's instructor also needs to be able to manage the course
-function assignInstructor(courseId: string, profileId: number | null | undefined) {
-  if (!profileId) return true;
+// The cohort's instructor also needs to be able to manage the course.
+// Returns false for an unknown profile, otherwise who is newly teaching the course.
+function assignInstructor(courseId: string, profileId: number | null | undefined): number[] | false {
+  if (!profileId) return [];
   if (!db.prepare("SELECT 1 FROM instructor_profiles WHERE id = ?").get(profileId)) return false;
-  db.prepare(`
-    INSERT OR IGNORE INTO course_instructors (course_id, instructor_profile_id, display_order)
-    SELECT ?, ?, COALESCE(MAX(display_order), 0) + 1 FROM course_instructors WHERE course_id = ?
-  `).run(courseId, profileId, courseId);
-  return true;
+  return addCourseInstructor(courseId, profileId) ? [profileId] : [];
 }
 
-export function createCohort(req: Request, res: Response) {
+export async function createCohort(req: Request, res: Response) {
   const { courseId } = req.params;
   if (!courseRow(courseId)) return res.status(404).json({ error: "Course not found." });
   const { name, startDate, endDate, seats, instructorProfileId } = req.body;
-  if (!assignInstructor(courseId, instructorProfileId)) return res.status(400).json({ error: "That instructor does not exist." });
+  const added = assignInstructor(courseId, instructorProfileId);
+  if (!added) return res.status(400).json({ error: "That instructor does not exist." });
 
   const result = db.prepare(`
     INSERT INTO cohorts (course_id, name, start_date, end_date, seats, instructor_profile_id, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(courseId, name, startDate, endDate, seats, instructorProfileId ?? null, new Date().toISOString());
-  res.status(201).json({ success: true, id: Number(result.lastInsertRowid) });
+  res.status(201).json({ success: true, id: Number(result.lastInsertRowid), emailFailed: await emailAssignedInstructors(added, courseId) });
 }
 
-export function updateCohort(req: Request, res: Response) {
+export async function updateCohort(req: Request, res: Response) {
   const { courseId, cohortId } = req.params;
   const cohort = cohortOfCourse(courseId, cohortId);
   if (!cohort) return res.status(404).json({ error: "Cohort not found." });
@@ -122,11 +122,12 @@ export function updateCohort(req: Request, res: Response) {
 
   const taken = count(`SELECT COUNT(DISTINCT LOWER(email)) AS n FROM enrollments WHERE cohort_id = ? AND ${APPROVED}`, cohort.id);
   if (seats < taken) return res.status(409).json({ error: `${taken} learners are already in this cohort.` });
-  if (!assignInstructor(courseId, instructorProfileId)) return res.status(400).json({ error: "That instructor does not exist." });
+  const added = assignInstructor(courseId, instructorProfileId);
+  if (!added) return res.status(400).json({ error: "That instructor does not exist." });
 
   db.prepare("UPDATE cohorts SET name = ?, start_date = ?, end_date = ?, seats = ?, instructor_profile_id = ? WHERE id = ?")
     .run(name, startDate, endDate, seats, instructorProfileId ?? null, cohort.id);
-  res.json({ success: true });
+  res.json({ success: true, emailFailed: await emailAssignedInstructors(added, courseId) });
 }
 
 export function deleteCohort(req: Request, res: Response) {

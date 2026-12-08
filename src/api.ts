@@ -140,7 +140,7 @@ export async function fetchAdminCoursesList(): Promise<{ success: boolean; cours
   return apiFetch('/api/admin/courses');
 }
 
-export async function createNewCourse(courseData: any): Promise<{ success: boolean; message: string; course: Course }> {
+export async function createNewCourse(courseData: any): Promise<{ success: boolean; message: string; course: Course; emailFailed?: string[] }> {
   return apiFetch('/api/courses', {
     method: 'POST',
     body: JSON.stringify(courseData),
@@ -180,7 +180,7 @@ export async function addCourseMaterial(courseId: string, title: string, file_ur
   });
 }
 
-export async function updateCourseDetails(id: string, courseData: any): Promise<{ success: boolean; message: string; course: Course }> {
+export async function updateCourseDetails(id: string, courseData: any): Promise<{ success: boolean; message: string; course: Course; emailFailed?: string[] }> {
   return apiFetch(`/api/admin/courses/${id}`, {
     method: 'PUT',
     body: JSON.stringify(courseData),
@@ -272,7 +272,7 @@ export async function adminAddUser(input: { name: string; email: string; role: s
   return apiFetch('/api/admin/users', { method: 'POST', body: JSON.stringify(input) });
 }
 
-export async function adminUpdateUser(input: { email: string; role?: string; active?: boolean; courseIds?: string[] }): Promise<{ message: string }> {
+export async function adminUpdateUser(input: { email: string; role?: string; active?: boolean; courseIds?: string[] }): Promise<{ message: string; inviteLink?: string }> {
   return apiFetch('/api/admin/users', { method: 'PUT', body: JSON.stringify(input) });
 }
 
@@ -395,30 +395,31 @@ export async function fetchInstructorByEmail(email: string): Promise<{ success: 
   return apiFetch(`/api/instructors/email/${encodeURIComponent(email)}`);
 }
 
-export async function createInstructorProfileAdmin(profileData: {
-  user_email: string;
+export interface InstructorDetails {
   full_name: string;
   academic_title: string;
   short_bio?: string;
   linkedin_url?: string;
   avatar_url?: string;
-}): Promise<{ success: boolean; message: string; profileId: number }> {
+  courseIds?: string[];
+}
+export interface EmailResult { emailSent?: boolean; inviteLink?: string }
+
+export async function createInstructorProfileAdmin(profileData: InstructorDetails & { user_email: string }): Promise<EmailResult & { profileId: number }> {
   return apiFetch('/api/admin/instructors', {
     method: 'POST',
     body: JSON.stringify(profileData),
   });
 }
 
+export async function emailInstructor(id: number): Promise<EmailResult> {
+  return apiFetch(`/api/admin/instructors/${id}/notify`, { method: 'POST' });
+}
+
 export async function updateInstructorProfileApi(
   id: number,
-  profileData: {
-    full_name: string;
-    academic_title: string;
-    short_bio?: string;
-    linkedin_url?: string;
-    avatar_url?: string;
-  }
-): Promise<{ success: boolean; message: string; profile: InstructorProfile }> {
+  profileData: InstructorDetails
+): Promise<EmailResult & { success: boolean; message: string; profile: InstructorProfile }> {
   return apiFetch(`/api/instructors/${id}`, {
     method: 'PUT',
     body: JSON.stringify(profileData),

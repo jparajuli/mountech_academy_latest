@@ -59,22 +59,11 @@ export const InstructorCard: React.FC<InstructorCardProps> = ({ profile }) => {
             {profile.academic_title}
           </div>
 
-          {profile.short_bio ? (
-            <p className="text-[11px] text-gray-500 leading-relaxed font-sans line-clamp-3">
+          {profile.short_bio && (
+            <p className="text-[11px] text-gray-600 leading-relaxed font-sans line-clamp-3">
               {profile.short_bio}
             </p>
-          ) : (
-            <p className="text-[11px] text-gray-400 italic font-sans leading-relaxed">
-              No biological description provided.
-            </p>
           )}
-
-          <div className="pt-1.5 flex items-center gap-1.5">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span className="text-[9px] font-mono uppercase font-bold text-gray-400 tracking-wider">
-              Faculty Member • {profile.user_email}
-            </span>
-          </div>
         </div>
       </div>
     </div>

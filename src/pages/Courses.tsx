@@ -172,6 +172,10 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     loadInstructors();
   }, []);
 
+  const warnNotEmailed = (names?: string[]) => {
+    if (names?.length) window.alert(`The course is saved, but we could not email: ${names.join(', ')}. Use "Email again" under Instructors.`);
+  };
+
   const handleAddSkill = () => {
     if (currSkill.trim() && !skillsList.includes(currSkill.trim())) {
       setSkillsList([...skillsList, currSkill.trim()]);
@@ -301,6 +305,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
       const res = await updateCourseDetails(editingCourseId, payload);
       if (res.success) {
+        warnNotEmailed(res.emailFailed);
         setCreateCourseSuccess(`Course successfully updated: "${newCourseTitle}" is now live!`);
         setShowConfirmModal(false);
         loadCourses();
@@ -373,6 +378,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
       const res = await createNewCourse(payload);
       if (res.success) {
+        warnNotEmailed(res.emailFailed);
         setCreateCourseSuccess(res.message || "Course and curriculum content successfully synchronized!");
         
         loadCourses();
