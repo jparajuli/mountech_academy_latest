@@ -136,3 +136,48 @@ describe('what the public sees', () => {
     expect(list.body.courses.find((c: any) => c.id === FIRST).instructor).toBe('<b>Dr New</b>');
   });
 });
+
+describe('an instructor filling in their own details', () => {
+  const OWN = 'own@teach.test';
+  const mine = (body: object, headers = as(OWN)) => request(app).put('/api/instructors/me').set(headers)
+    .send({ full_name: 'Own Person', academic_title: 'Lecturer', short_bio: 'I teach.', ...body });
+  const missing = async () => (await request(app).get('/api/dashboard').set(as(OWN))).body.missingProfile;
+
+  beforeAll(async () => {
+    await request(app).post('/api/auth/register').send({ email: OWN, name: 'Own Person', password: 'secret123' });
+    await request(app).post('/api/auth/register').send({ email: 'pupil@teach.test', name: 'Pupil', password: 'secret123' });
+    db.prepare("UPDATE users SET role = 'instructor' WHERE email = ?").run(OWN);
+  });
+
+  it('is asked for what is missing, can create the profile and then edit it', async () => {
+    expect(await missing()).toEqual(['your title', 'a short bio']);
+    expect((await mine({})).status).toBe(200);
+    expect(profile(OWN)).toMatchObject({ full_name: 'Own Person', academic_title: 'Lecturer', short_bio: 'I teach.' });
+    expect(await missing()).toEqual([]);
+    expect((await mine({ academic_title: 'Instructor', linkedin_url: 'https://www.linkedin.com/in/own' })).status).toBe(200);
+    expect(profile(OWN)).toMatchObject({ academic_title: 'Instructor', linkedin_url: 'https://www.linkedin.com/in/own' });
+    expect(await missing()).toEqual([]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM instructor_profiles WHERE user_email = ?').get(OWN)).toMatchObject({ n: 1 });
+  });
+
+  it('cannot assign courses, leave the bio empty or use a link that is not a web address', async () => {
+    expect((await mine({ courseIds: [FIRST] })).status).toBe(403);
+    expect((await mine({ short_bio: '  ' })).status).toBe(400);
+    expect((await mine({ linkedin_url: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await mine({ avatar_url: 'data:text/html,x' })).status).toBe(400);
+  });
+
+  it('is only for instructors, and only for their own profile', async () => {
+    expect((await mine({}, as('pupil@teach.test'))).status).toBe(403);
+    expect((await mine({}, {} as any)).status).toBe(401);
+    expect(profile('pupil@teach.test')).toBeUndefined();
+    await add({ user_email: 'other@teach.test', full_name: 'Other' });
+    expect((await edit('other@teach.test', { full_name: 'Changed' }, as(OWN))).status).toBe(403);
+    expect(profile('other@teach.test').full_name).toBe('Other');
+  });
+
+  it('is invited by email to add their details', async () => {
+    await add({ user_email: 'invited@teach.test', full_name: 'Invited' });
+    expect(outbox[0].html).toContain('https://academy.example.org/workspace?tab=instructor-profile');
+  });
+});

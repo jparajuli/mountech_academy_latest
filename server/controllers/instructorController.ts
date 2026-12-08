@@ -178,6 +178,21 @@ export async function updateInstructorProfile(req: Request, res: Response) {
   }
 }
 
+// PUT /api/instructors/me - An instructor saves their own details. The profile
+// is created on the first save; courses can only be assigned by an admin.
+export async function saveOwnProfile(req: Request, res: Response) {
+  if (req.body.courseIds) return res.status(403).json({ error: "Only an admin can assign courses." });
+  if (!req.body.short_bio) return res.status(400).json({ error: "Please write a short bio." });
+  const email = req.user!.email.trim().toLowerCase();
+  db.prepare(`
+    INSERT OR IGNORE INTO instructor_profiles (user_email, full_name, academic_title, short_bio)
+    VALUES (?, ?, ?, '')
+  `).run(email, req.body.full_name, req.body.academic_title);
+  const { id } = db.prepare("SELECT id FROM instructor_profiles WHERE LOWER(user_email) = ?").get(email) as { id: number };
+  req.params.id = String(id);
+  return updateInstructorProfile(req, res);
+}
+
 // GET /api/instructor/dashboard - Return courses assigned to active instructor
 export function getInstructorDashboard(req: Request, res: Response) {
   const user = (req as any).user;

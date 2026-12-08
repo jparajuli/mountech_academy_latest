@@ -5,8 +5,8 @@ export const CreateInstructorProfileSchema = z.object({
   full_name: z.string().trim().min(1, { message: "Full name is required." }),
   academic_title: z.string().trim().min(1, { message: "Academic title is required." }),
   short_bio: z.string().trim().max(500, { message: "Bio must be 500 characters or fewer." }).optional().nullable().default(""),
-  linkedin_url: z.string().trim().url({ message: "A valid URL is required for LinkedIn." }).or(z.literal("")).optional().nullable().default(""),
-  avatar_url: z.string().trim().url({ message: "A valid image URL is required for your avatar." }).or(z.literal("")).optional().nullable().default(""),
+  linkedin_url: z.string().trim().url({ message: "A valid URL is required for LinkedIn." }).regex(/^https?:\/\//i, { message: "The LinkedIn link must start with https://" }).or(z.literal("")).optional().nullable().default(""),
+  avatar_url: z.string().trim().url({ message: "A valid image URL is required for your avatar." }).regex(/^https?:\/\//i, { message: "The photo link must start with https://" }).or(z.literal("")).optional().nullable().default(""),
   courseIds: z.array(z.string()).optional(), // admins only
 });
 
@@ -14,8 +14,8 @@ export const UpdateInstructorProfileSchema = z.object({
   full_name: z.string().trim().min(1, { message: "Full name is required." }),
   academic_title: z.string().trim().min(1, { message: "Academic title is required." }),
   short_bio: z.string().trim().max(500, { message: "Bio must be 500 characters or fewer." }).optional().nullable().default(""),
-  linkedin_url: z.string().trim().url({ message: "A valid URL is required for LinkedIn." }).or(z.literal("")).optional().nullable().default(""),
-  avatar_url: z.string().trim().url({ message: "A valid image URL is required for your avatar." }).or(z.literal("")).optional().nullable().default(""),
+  linkedin_url: z.string().trim().url({ message: "A valid URL is required for LinkedIn." }).regex(/^https?:\/\//i, { message: "The LinkedIn link must start with https://" }).or(z.literal("")).optional().nullable().default(""),
+  avatar_url: z.string().trim().url({ message: "A valid image URL is required for your avatar." }).regex(/^https?:\/\//i, { message: "The photo link must start with https://" }).or(z.literal("")).optional().nullable().default(""),
   courseIds: z.array(z.string()).optional(), // admins only
 });
 

@@ -416,6 +416,13 @@ export async function emailInstructor(id: number): Promise<EmailResult> {
   return apiFetch(`/api/admin/instructors/${id}/notify`, { method: 'POST' });
 }
 
+/** An instructor saves their own details; the profile is created on the first save. */
+export async function saveMyInstructorProfile(
+  profileData: InstructorDetails
+): Promise<{ success: boolean; profile: InstructorProfile }> {
+  return apiFetch('/api/instructors/me', { method: 'PUT', body: JSON.stringify(profileData) });
+}
+
 export async function updateInstructorProfileApi(
   id: number,
   profileData: InstructorDetails
