@@ -60,6 +60,13 @@ export default function Dashboard({ user, onSignOut }: { user: User; onSignOut: 
         )}
         {!data && !error && <p role="status" className="text-sm text-slate-600">Loading…</p>}
 
+        {data?.role === 'instructor' && !!data.missingProfile?.length && (
+          <section aria-labelledby="profile-prompt" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <h2 id="profile-prompt" className="text-base font-bold">Complete your instructor profile</h2>
+            <p className="mt-1">Please add {data.missingProfile.join(' and ')}. Learners see these on your courses. A photo and LinkedIn link are optional.</p>
+            <Link href="/workspace?tab=instructor-profile" className={`${button.primary} mt-3`}>Add my details</Link>
+          </section>
+        )}
         {data?.role === 'student' && <Learning data={data.learning} />}
         {data?.role === 'instructor' && <Teaching courses={data.teaching || []} />}
         {data?.role === 'admin' && data.overview && <Overview data={data.overview} onChanged={load} />}

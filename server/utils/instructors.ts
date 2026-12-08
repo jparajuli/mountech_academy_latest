@@ -36,3 +36,16 @@ export function setProfileCourses(profileId: number | bigint, courseIds: string[
   }
   return courseIds.filter((courseId) => addCourseInstructor(courseId, profileId));
 }
+
+// What an instructor still has to fill in. Photo and LinkedIn are optional.
+export function missingProfileDetails(email: string): string[] {
+  const profile = db.prepare("SELECT academic_title, short_bio FROM instructor_profiles WHERE LOWER(user_email) = ?")
+    .get(email.toLowerCase()) as { academic_title: string | null; short_bio: string | null } | undefined;
+  const title = profile?.academic_title?.trim();
+  const noBio = !profile?.short_bio?.trim();
+  // "Instructor" is the placeholder title of a profile nobody has filled in yet
+  return [
+    ...(!title || (title === "Instructor" && noBio) ? ["your title"] : []),
+    ...(noBio ? ["a short bio"] : []),
+  ];
+}

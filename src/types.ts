@@ -170,6 +170,7 @@ export interface DashboardData {
     nextSession: { courseId: string; courseTitle: string; title: string; start: string; end: string } | null;
   };
   teaching?: TeachingCourse[];
+  missingProfile?: string[];
   overview?: {
     users: number;
     enrolments: number;

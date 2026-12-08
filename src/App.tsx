@@ -219,7 +219,7 @@ export default function App() {
       return <Redirect to={safeNext(new URLSearchParams(window.location.search).get('next')) || '/dashboard'} />;
     }
 
-    if (!user) return <Redirect to={`/signin?next=${encodeURIComponent(path)}`} />;
+    if (!user) return <Redirect to={`/signin?next=${encodeURIComponent(path + window.location.search)}`} />;
 
     // Secure Instructor Portal layout gateway
     if (path.startsWith('/instructor')) {

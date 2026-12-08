@@ -6,6 +6,7 @@ import { teachingCourseIds } from "../utils/access.js";
 import { issueIfEarned } from "../utils/completion.js";
 import { certificateUrl } from "../utils/certificateCode.js";
 import { deleteDraft, describeDraft, getDraft, userName } from "../utils/drafts.js";
+import { missingProfileDetails } from "../utils/instructors.js";
 
 const parseList = (json: string | null | undefined): any[] => {
   try {
@@ -143,7 +144,7 @@ export function getDashboard(req: Request, res: Response) {
     success: true,
     role: user.role,
     learning: learning(user.email),
-    ...(user.role === "instructor" ? { teaching: teaching(teachingCourseIds(user)) } : {}),
+    ...(user.role === "instructor" ? { teaching: teaching(teachingCourseIds(user)), missingProfile: missingProfileDetails(user.email) } : {}),
     ...(user.role === "admin" ? { overview: overview() } : {}),
   });
 }

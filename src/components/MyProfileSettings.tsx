@@ -1,273 +1,122 @@
-import React, { useState, useEffect } from 'react';
-import { Save, User, Linkedin, RefreshCw, AlertTriangle, CheckCircle, GraduationCap } from 'lucide-react';
-import { User as UserType, InstructorProfile } from '../types';
-import { fetchInstructorByEmail, updateInstructorProfileApi } from '../api';
+import React, { useEffect, useState } from 'react';
+import { User } from '../types';
+import { fetchInstructorByEmail, saveMyInstructorProfile } from '../api';
 
-interface MyProfileSettingsProps {
-  user: UserType;
-}
+const empty = { full_name: '', academic_title: '', short_bio: '', linkedin_url: '', avatar_url: '' };
 
-export const MyProfileSettings: React.FC<MyProfileSettingsProps> = ({ user }) => {
-  const [profile, setProfile] = useState<InstructorProfile | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [saving, setSaving] = useState<boolean>(false);
-  const [errorInput, setErrorInput] = useState<string>('');
-  const [successMsg, setSuccessMsg] = useState<string>('');
+const input = 'mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900 focus:outline-2 focus:outline-[#0070f3]';
+const label = 'block text-sm font-semibold text-gray-800';
+const hint = 'mt-1 block text-xs font-normal text-gray-600';
 
-  // Form Fields State
-  const [fullName, setFullName] = useState<string>('');
-  const [academicTitle, setAcademicTitle] = useState<string>('');
-  const [shortBio, setShortBio] = useState<string>('');
-  const [linkedinUrl, setLinkedinUrl] = useState<string>('');
-  const [avatarUrl, setAvatarUrl] = useState<string>('');
+/** An instructor's own details. Saving creates the profile if there is none yet. */
+export default function MyProfileSettings({ user }: { user: User }) {
+  const [form, setForm] = useState(empty);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
 
-  const loadProfile = async () => {
+  const load = async () => {
     setLoading(true);
-    setErrorInput('');
-    setSuccessMsg('');
+    setLoadFailed(false);
     try {
-      const res = await fetchInstructorByEmail(user.email);
-      if (res && res.success && res.profile) {
-        setProfile(res.profile);
-        setFullName(res.profile.full_name || '');
-        setAcademicTitle(res.profile.academic_title || '');
-        setShortBio(res.profile.short_bio || '');
-        setLinkedinUrl(res.profile.linkedin_url || '');
-        setAvatarUrl(res.profile.avatar_url || '');
-      } else {
-        setProfile(null);
-      }
+      const { profile } = await fetchInstructorByEmail(user.email);
+      const untouched = profile.academic_title === 'Instructor' && !profile.short_bio;
+      setForm({
+        full_name: profile.full_name || user.name,
+        academic_title: untouched ? '' : profile.academic_title || '',
+        short_bio: profile.short_bio || '',
+        linkedin_url: profile.linkedin_url || '',
+        avatar_url: profile.avatar_url || '',
+      });
     } catch (err: any) {
-      console.warn("No profile found or error fetching", err);
-      setProfile(null);
+      // 404 means no profile yet. Anything else must not show an empty form that could overwrite one.
+      if (err.status === 404) setForm({ ...empty, full_name: user.name });
+      else setLoadFailed(true);
     } finally {
       setLoading(false);
     }
   };
+  useEffect(() => { load(); }, [user.email]);
 
-  useEffect(() => {
-    loadProfile();
-  }, [user.email]);
+  const field = (name: keyof typeof empty) => ({
+    value: form[name],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setForm({ ...form, [name]: e.target.value });
+      setSaved(false);
+    },
+  });
 
-  const handleUpdate = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
     setSaving(true);
-    setErrorInput('');
-    setSuccessMsg('');
-
+    setError('');
+    setSaved(false);
     try {
-      // Basic validations
-      if (!fullName.trim() || !academicTitle.trim()) {
-        throw new Error("Full Name and Academic Title are strictly required fields.");
-      }
-      if (shortBio.length > 500) {
-        throw new Error("Biography description exceeds the maximum length constraint of 500 characters.");
-      }
-
-      if (linkedinUrl.trim() && !linkedinUrl.startsWith('http://') && !linkedinUrl.startsWith('https://')) {
-        throw new Error("A valid URL starting with http:// or https:// is required for LinkedIn.");
-      }
-      if (avatarUrl.trim() && !avatarUrl.startsWith('http://') && !avatarUrl.startsWith('https://')) {
-        throw new Error("A valid URL starting with http:// or https:// is required for your avatar picture.");
-      }
-
-      const res = await updateInstructorProfileApi(profile.id, {
-        full_name: fullName.trim(),
-        academic_title: academicTitle.trim(),
-        short_bio: shortBio.trim(),
-        linkedin_url: linkedinUrl.trim() || undefined,
-        avatar_url: avatarUrl.trim() || undefined,
+      const { profile } = await saveMyInstructorProfile(form);
+      setForm({
+        full_name: profile.full_name, academic_title: profile.academic_title, short_bio: profile.short_bio || '',
+        linkedin_url: profile.linkedin_url || '', avatar_url: profile.avatar_url || '',
       });
-
-      if (res && res.success) {
-        setSuccessMsg("Your professional faculty profile has been securely saved!");
-        setProfile(res.profile);
-        // Sync local variables if updated in response
-        setFullName(res.profile.full_name);
-        setAcademicTitle(res.profile.academic_title);
-        setShortBio(res.profile.short_bio);
-        setLinkedinUrl(res.profile.linkedin_url || '');
-        setAvatarUrl(res.profile.avatar_url || '');
-        
-        setTimeout(() => setSuccessMsg(''), 5000);
-      }
+      setSaved(true);
     } catch (err: any) {
-      setErrorInput(err?.message || "An unresolved error occurred while saving modifications.");
+      setError(err.message);
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
+  if (loading) return <p role="status" className="text-center text-sm text-gray-600">Loading your profile…</p>;
+  if (loadFailed) {
     return (
-      <div className="bg-white border border-gray-150 rounded-2xl shadow-sm p-12 text-center flex flex-col items-center justify-center space-y-3">
-        <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin" />
-        <p className="text-xs text-gray-500 font-mono tracking-wider">SECURELY RESOLVING INSTRUCTOR CREDENTIALS...</p>
-      </div>
+      <p role="alert" className="mx-auto max-w-2xl rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+        Your profile could not be loaded. <button type="button" onClick={load} className="cursor-pointer font-semibold underline">Try again</button>
+      </p>
     );
   }
-
-  if (!profile) {
-    return (
-      <div className="bg-white border border-dashed border-gray-200 rounded-2xl shadow-sm p-12 text-center max-w-2xl mx-auto space-y-4">
-        <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-full flex items-center justify-center mx-auto text-indigo-600">
-          <GraduationCap className="w-6 h-6" />
-        </div>
-        <h3 className="text-sm font-bold text-gray-900 uppercase tracking-widest">Faculty Profile Pending Provisioning</h3>
-        <p className="text-[11px] text-gray-500 leading-relaxed max-w-md mx-auto">
-          Your account holds the <strong className="text-indigo-600 font-mono tracking-wide uppercase">instructor</strong> role. However, your display profile remains unallocated in the active registrar cache database.
-        </p>
-        <div className="bg-slate-50 border border-slate-150 p-4 rounded-xl text-left text-[11px] leading-relaxed text-slate-600 space-y-1.5">
-          <div className="font-bold text-slate-800">What to do next:</div>
-          <p>Please contact an Academic Board Admin member to create and assign your official instructor profile linked to your email address: <code className="bg-white px-1.5 py-0.5 rounded font-bold border border-gray-250 font-mono text-rose-600 font-xs">{user.email}</code></p>
-        </div>
-      </div>
-    );
-  }
-
-  const bioRemaining = 500 - shortBio.length;
 
   return (
-    <div className="max-w-3xl mx-auto bg-white border border-gray-200 rounded-2xl shadow-sm p-6 md:p-8 space-y-6 animate-fade-in" id="instructor-profile-settings-card">
-      <div className="border-b border-gray-150 pb-4">
-        <span className="text-[10px] uppercase font-mono tracking-wider font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
-          Faculty Personal Dashboard
-        </span>
-        <h2 className="text-lg font-extrabold text-[#111827] mt-2 tracking-tight flex items-center gap-2">
-          <User className="w-5 h-5 text-indigo-500" />
-          Manage Faculty Profile
-        </h2>
-        <p className="text-xs text-[#6b7280] mt-1 leading-relaxed">
-          Update your public profile display card which is synchronized automatically on all active digital class syllabus lists.
+    <section aria-labelledby="my-profile-title" className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-8">
+      <div>
+        <h1 id="my-profile-title" className="text-xl font-extrabold text-gray-900">My instructor profile</h1>
+        <p className="mt-1 text-sm text-gray-600">
+          Your name, title and photo are shown publicly on the courses you teach. Signed-in learners also see your bio and LinkedIn link.
+          Your name appears on certificates for those courses.
         </p>
       </div>
 
-      {errorInput && (
-        <div className="p-3.5 bg-red-50 border border-red-150 rounded-xl text-red-800 text-xs font-semibold flex items-start gap-2.5 shadow-sm">
-          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <div className="font-bold">Execution Blocked</div>
-            <p className="text-[11px] text-red-700/90 leading-relaxed">{errorInput}</p>
-          </div>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-150 rounded-xl text-emerald-800 text-xs font-semibold flex items-start gap-2.5 shadow-sm">
-          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <div className="font-bold">Synchronization Complete</div>
-            <p className="text-[11px] text-emerald-700/90 leading-relaxed">{successMsg}</p>
-          </div>
-        </div>
-      )}
-
-      <form onSubmit={handleUpdate} className="space-y-6 text-xs">
-        {/* Core details row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
-            <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-              Full Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Full name"
-              className="w-full px-3.5 py-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-              Academic Title / Credentials *
-            </label>
-            <input
-              type="text"
-              required
-              value={academicTitle}
-              onChange={(e) => setAcademicTitle(e.target.value)}
-              placeholder="e.g. Lead DevSecOps Fellow & Sandbox Instructor"
-              className="w-full px-3.5 py-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-        </div>
-
-        {/* Links row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
-            <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5 flex items-center gap-1">
-              <Linkedin className="w-3.5 h-3.5 text-gray-400" />
-              <span>LinkedIn Profile URL</span>
-            </label>
-            <input
-              type="url"
-              value={linkedinUrl}
-              onChange={(e) => setLinkedinUrl(e.target.value)}
-              placeholder="e.g. https://linkedin.com/in/arthurvance"
-              className="w-full px-3.5 py-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-              Avatar Image Public URL
-            </label>
-            <input
-              type="url"
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              placeholder="e.g. https://avatars.githubusercontent.com/u/123456"
-              className="w-full px-3.5 py-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-        </div>
-
-        {/* Bio row with live counter */}
+      <form onSubmit={save} className="space-y-4">
+        <label className={label}>Full name
+          <input className={input} required autoComplete="name" {...field('full_name')} />
+        </label>
+        <label className={label}>Title
+          <input className={input} required placeholder="For example: Lecturer in Computer Science" {...field('academic_title')} />
+        </label>
         <div>
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase">
-              Biography Description
-            </label>
-            <span className={`text-[9px] font-mono font-bold uppercase ${bioRemaining < 50 ? 'text-rose-600' : 'text-gray-400'}`}>
-              {bioRemaining} Characters Remaining
-            </span>
-          </div>
-          <textarea
-            rows={4}
-            maxLength={500}
-            value={shortBio}
-            onChange={(e) => setShortBio(e.target.value)}
-            placeholder="Share your background, industry experience, and professional expertise milestones..."
-            className="w-full px-3.5 py-2.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-sans resize-y leading-relaxed"
-          ></textarea>
+          <label className={label}>Short bio
+            <textarea className={input} required rows={5} maxLength={500} aria-describedby="bio-count" {...field('short_bio')} />
+          </label>
+          <p id="bio-count" className={hint}>{500 - form.short_bio.length} characters left</p>
         </div>
+        <label className={label}>LinkedIn link (optional)
+          <input className={input} type="url" placeholder="https://www.linkedin.com/in/…" {...field('linkedin_url')} />
+        </label>
+        <label className={label}>Photo link (optional)
+          <input className={input} type="url" placeholder="https://…" {...field('avatar_url')} />
+          <span className={hint}>The web address of a photo of you that is already online.</span>
+        </label>
+        {/^https?:\/\//i.test(form.avatar_url) && (
+          <img src={form.avatar_url} alt="Preview of your photo" referrerPolicy="no-referrer" className="h-20 w-20 rounded-full border border-gray-200 object-cover" />
+        )}
 
-        {/* Submissions buttons */}
-        <div className="flex justify-end pt-3 border-t border-gray-150">
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            {saving ? (
-              <>
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>Saving Credentials...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Faculty Profile</span>
-              </>
-            )}
-          </button>
-        </div>
+        {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {saved && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">Your profile is saved.</p>}
+
+        <button type="submit" disabled={saving} className="cursor-pointer rounded-lg bg-[#163d63] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f2c49] disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save profile'}
+        </button>
       </form>
-    </div>
+    </section>
   );
-};
-
-export default MyProfileSettings;
+}

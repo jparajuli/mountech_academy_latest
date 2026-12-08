@@ -506,7 +506,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   >
                     <span className="flex items-center gap-1">
                       <Video className="w-3.5 h-3.5 text-indigo-500" />
-                      My Faculty Profile
+                      My Profile
                     </span>
                   </button>
                   <button

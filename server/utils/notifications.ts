@@ -143,6 +143,9 @@ export async function sendInstructorEmail(email: string, courseIds: string[] = [
         ? `<p>Choose your password to sign in. The link works for ${INVITE_DAYS} days.</p>
            <p><a href="${escapeHtml(link)}" style="background: #163d63; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none;">Set your password</a></p>`
         : "<p>Sign in with this email address to see your courses.</p>"}
+      ${user.role === "instructor"
+        ? `<p>After signing in, <a href="${escapeHtml(`${siteUrl()}/workspace?tab=instructor-profile`)}" style="color: #163d63;">add your profile details</a> (title, short bio and, if you like, a photo and LinkedIn link). Learners see them on your courses.</p>`
+        : ""}
     `),
   );
   return { emailSent, ...(!emailSent && link ? { inviteLink: link } : {}) };
