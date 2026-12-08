@@ -3,9 +3,11 @@ import request from 'supertest';
 import app from '../../server/app';
 import db from '../../server/db/database';
 import { createToken } from '../../server/middlewares/auth';
-import { importDrafts } from '../../server/db/importDrafts';
+import { importDrafts, DRAFTS } from '../../server/db/importDrafts';
 import { completionStatus } from '../../server/utils/completion';
-import { COURSE_ID, MODULES, FINAL_EXAM } from '../../server/data/drafts/agenticAi';
+import { agenticAi } from '../../server/data/drafts/agenticAi';
+
+const { courseId: COURSE_ID, modules: MODULES } = agenticAi;
 
 const as = (email: string) => ({ Authorization: `Bearer ${createToken({ email, name: 'x' })}` });
 const admin = () => as('admin@mountech.academy');
@@ -30,23 +32,29 @@ beforeAll(async () => {
 });
 
 describe('pilot drafts', () => {
-  it('arrive once, unpublished, with an answer among each question\'s options', () => {
+  it('arrive once for each course, unpublished, matched to its modules', () => {
     importDrafts(db);
-    const exams = db.prepare('SELECT * FROM exams WHERE course_id = ?').all(COURSE_ID) as any[];
-    expect(exams).toHaveLength(MODULES.filter((m) => m.quiz).length + 1);
-    expect(exams.every((e) => e.is_published === 0)).toBe(true);
-    const notes = db.prepare('SELECT n.published FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ?').all(COURSE_ID) as any[];
-    expect(notes.map((n) => n.published)).toEqual(MODULES.map(() => 0));
-    for (const [, options, answer] of [...MODULES.flatMap((m) => m.quiz ?? []), ...FINAL_EXAM]) {
-      expect(options[answer]).toBeTruthy();
+    for (const { courseId, modules, finalExam } of DRAFTS) {
+      const exams = db.prepare('SELECT * FROM exams WHERE course_id = ?').all(courseId) as any[];
+      expect(exams, courseId).toHaveLength(modules.filter((m) => m.quiz).length + 1);
+      expect(exams.every((e) => e.is_published === 0)).toBe(true);
+      const notes = db.prepare('SELECT n.published FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ?').all(courseId) as any[];
+      expect(notes.map((n) => n.published), courseId).toEqual(modules.map(() => 0));
+      expect(modules.every((m) => m.notes.length <= 20000)).toBe(true);
+      for (const [question, options, answer] of [...modules.flatMap((m) => m.quiz ?? []), ...finalExam]) {
+        expect(new Set(options).size, question).toBe(4);
+        expect(options[answer], question).toBeTruthy();
+      }
     }
   });
 
   it('do not keep the right answer in one place', () => {
-    const rows = db.prepare('SELECT q.options, q.correct_answer FROM exam_questions q JOIN exams e ON e.id = q.exam_id WHERE e.course_id = ?').all(COURSE_ID) as any[];
-    const places = rows.map((r) => JSON.parse(r.options).indexOf(r.correct_answer));
-    expect(places).not.toContain(-1);
-    for (const place of [0, 1, 2, 3]) expect(places.filter((p) => p === place).length).toBe(places.length / 4);
+    for (const { courseId } of DRAFTS) {
+      const rows = db.prepare('SELECT q.options, q.correct_answer FROM exam_questions q JOIN exams e ON e.id = q.exam_id WHERE e.course_id = ?').all(courseId) as any[];
+      const places = rows.map((r) => JSON.parse(r.options).indexOf(r.correct_answer));
+      expect(places).not.toContain(-1);
+      for (const place of [0, 1, 2, 3]) expect(places.filter((p) => p === place).length).toBe(places.length / 4);
+    }
   });
 
   it('are not shown to a learner and do not hold back a certificate', async () => {

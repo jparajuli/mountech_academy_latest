@@ -2,17 +2,9 @@
 // module topics on mountech.com.np. It goes in unpublished: the course instructor
 // reads, corrects and publishes it before any learner sees it.
 
-type Question = [question: string, options: string[], answer: number];
+import type { CourseDraft } from "./types";
 
-export interface DraftModule {
-  title: string; // must match the module it belongs to
-  notes: string;
-  quiz?: Question[];
-}
-
-export const COURSE_ID = "agentic-ai-multi-agent-systems";
-
-export const MODULES: DraftModule[] = [
+const modules: CourseDraft["modules"] = [
   {
     title: "Agent Foundations & LLM Primitives",
     notes: `## What makes something an agent
@@ -180,7 +172,7 @@ A link to your repository with a short README: how to run it, your test results,
   },
 ];
 
-export const FINAL_EXAM: Question[] = [
+const finalExam: CourseDraft["finalExam"] = [
   ["Which of these best describes an agent?", ["A single prompt and reply", "A loop in which a model chooses actions and sees their results", "A database of prompts", "A fine-tuned tokenizer"], 1],
   ["What should a tool definition give the model?", ["The function's source code", "A name, a purpose and a schema for the arguments", "The database password", "The previous user's history"], 1],
   ["Setting a low temperature will:", ["Guarantee identical answers", "Reduce variation without guaranteeing identical answers", "Validate the output", "Lower the context limit"], 1],
@@ -194,3 +186,10 @@ export const FINAL_EXAM: Question[] = [
   ["For HS code proposals, where should candidate codes come from?", ["The model's memory", "The official tariff schedule supplied to the system", "A random sample", "The filename"], 1],
   ["Why count OCR errors separately from classification errors?", ["To know which part of the pipeline to fix", "To raise the final score", "Because OCR cannot be tested", "To avoid human review"], 0],
 ];
+
+export const agenticAi: CourseDraft = {
+  courseId: "agentic-ai-multi-agent-systems",
+  title: "Agentic AI & Multi-Agent Systems",
+  modules,
+  finalExam,
+};

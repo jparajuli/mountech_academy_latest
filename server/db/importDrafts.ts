@@ -1,8 +1,17 @@
 // Puts draft teaching material into the academy, once. Everything arrives
 // unpublished, and anything already written for the course is left alone.
-import { COURSE_ID, FINAL_EXAM, MODULES } from "../data/drafts/agenticAi";
+import { agenticAi } from "../data/drafts/agenticAi";
+import { genAi } from "../data/drafts/genAi";
+import { mlEngineering } from "../data/drafts/mlEngineering";
+import type { CourseDraft, Question } from "../data/drafts/types";
+
+export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering];
 
 export function importDrafts(db: any) {
+  for (const draft of DRAFTS) importOne(db, draft);
+}
+
+function importOne(db: any, { courseId: COURSE_ID, title: courseTitle, modules, finalExam }: CourseDraft) {
   const lessons = db.prepare("SELECT id, chapter, title, order_index FROM lessons WHERE course_id = ?").all(COURSE_ID) as any[];
   if (!lessons.length) return;
 
@@ -12,7 +21,7 @@ export function importDrafts(db: any) {
   if (!claim.changes) return;
 
   const hasExams = !!db.prepare("SELECT 1 FROM exams WHERE course_id = ?").get(COURSE_ID);
-  const addExam = (title: string, type: "lesson" | "final", lesson: any, questions: typeof FINAL_EXAM, shown: number, pass: number, minutes: number) => {
+  const addExam = (title: string, type: "lesson" | "final", lesson: any, questions: Question[], shown: number, pass: number, minutes: number) => {
     if (hasExams) return;
     const exam = db.prepare(`
       INSERT INTO exams (course_id, title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_id, chapter_id, lesson_reference)
@@ -31,12 +40,12 @@ export function importDrafts(db: any) {
     });
   };
 
-  MODULES.forEach((module, i) => {
+  modules.forEach((module, i) => {
     const lesson = lessons.find((l) => l.order_index === i + 1 && l.title === module.title);
     if (!lesson) return;
     db.prepare("INSERT OR IGNORE INTO lesson_notes (lesson_id, body, published, updated_by, updated_at) VALUES (?, ?, 0, 'draft', ?)")
       .run(lesson.id, module.notes, new Date().toISOString());
     if (module.quiz) addExam(`Module ${i + 1} quiz: ${module.title}`, "lesson", lesson, module.quiz, module.quiz.length, 75, 10);
   });
-  addExam("Agentic AI & Multi-Agent Systems final exam", "final", null, FINAL_EXAM, 10, 70, 25);
+  addExam(`${courseTitle} final exam`, "final", null, finalExam, 10, 70, 25);
 }
