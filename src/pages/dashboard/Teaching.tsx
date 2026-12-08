@@ -51,7 +51,7 @@ function CourseCard({ course }: { course: TeachingCourse }) {
                 {students.map((s) => (
                   <tr key={s.email} className="border-b border-slate-100 align-top">
                     <td className="py-2 pr-4"><span className="font-semibold">{s.name}</span><br /><span className="break-all text-xs text-slate-600">{s.email}</span></td>
-                    <td className="py-2 pr-4">{s.lessonsDone} / {course.lessonCount}</td>
+                    <td className="py-2 pr-4">{s.lessonsDone}{course.lessonCount && ` / ${course.lessonCount}`}</td>
                     <td className="py-2 pr-4">{s.bestScore === null ? 'No attempt' : `${Math.round(s.bestScore)}%${s.passed ? ' (passed)' : ''}`}</td>
                     <td className="py-2">{s.completed ? 'Completed' : 'In progress'}</td>
                   </tr>

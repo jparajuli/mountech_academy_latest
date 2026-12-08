@@ -11,7 +11,6 @@ export function Badges({ course }: { course: Course }) {
         {feeLabel(course)}
       </span>
       {course.difficulty && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{course.difficulty}</span>}
-      {course.isSample && <span className="rounded-full border border-amber-400 bg-amber-50 px-2.5 py-1 text-amber-900">Sample</span>}
     </div>
   );
 }
@@ -22,7 +21,7 @@ export default function PublicCourseCard({ course }: { course: Course }) {
       <Badges course={course} />
       <h3 className="mt-3 text-lg font-bold leading-snug">{course.title}</h3>
       <p className="mt-2 text-sm text-slate-600 line-clamp-3">{course.description}</p>
-      <p className="mt-3 text-xs text-slate-600">{course.type} · {course.duration}</p>
+      <p className="mt-3 text-xs text-slate-600">{[course.type, course.duration].filter(Boolean).join(' · ')}</p>
       {cohortLine(course) && <p className="mt-2 text-xs font-semibold text-slate-700">{cohortLine(course)}</p>}
       <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
         {[course.topic, ...(course.skillsAcquired || []).filter((s) => s.length <= 40).slice(0, 2)].map((tag) => (

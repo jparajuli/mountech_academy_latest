@@ -21,10 +21,10 @@ export default function CoursePage({ courseId }: { courseId: string }) {
     );
   }
 
-  // Profiles first; otherwise the name stated for the course (never for samples)
+  // Profiles first; otherwise the name stated for the course
   const instructors = course.instructors?.length
     ? course.instructors
-    : course.instructorName && !course.isSample
+    : course.instructorName
       ? [{ id: undefined, name: course.instructorName, title: course.instructorTitle, avatar: '' }]
       : [];
   const here = `/courses/${course.id}`;
@@ -32,7 +32,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
   const action = (
     <div className="rounded-xl border border-slate-200 bg-white p-5">
       <p className="text-2xl font-bold">{feeLabel(course)}</p>
-      <p className="mt-1 text-sm text-slate-600">{course.type} · {course.duration} · {course.lessonCount}</p>
+      <p className="mt-1 text-sm text-slate-600">{[course.type, course.duration, course.lessonCount].filter(Boolean).join(' · ')}</p>
       {cohortLine(course) && <p className="mt-3 text-sm font-semibold text-slate-800">{cohortLine(course)}</p>}
       <Link href={`/signin?mode=signup&next=${encodeURIComponent(here)}`} onClick={() => rememberReturnTo(here)} className={`${button.primary} mt-4 w-full`}>
         {course.isPaid ? 'Sign in to register' : 'Sign in to enroll'}

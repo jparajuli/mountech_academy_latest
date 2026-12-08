@@ -1,11 +1,9 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
-import { courses as sampleCourses } from "../../src/courses";
 import { sessionUser } from "../middlewares/auth.js";
 import { teachingCourseIds } from "../utils/access.js";
 import { deleteDraft, draftConflict, getDraft, isNewer, needsDraft, saveDraft } from "../utils/drafts.js";
 
-const SAMPLE_IDS = new Set(sampleCourses.map((c) => c.id));
 
 // Lesson material: a video, a document, published slides or a scheduled class
 const HAS_CONTENT = `(
@@ -72,7 +70,6 @@ export function listCourses(req: Request, res: Response) {
 
       return {
         id: r.id,
-        isSample: SAMPLE_IDS.has(r.id),
         title: r.title,
         type: r.type,
         difficulty: r.difficulty,
@@ -153,7 +150,6 @@ export function listAdminCourses(req: Request, res: Response) {
 
       return {
         id: r.id,
-        isSample: SAMPLE_IDS.has(r.id),
         title: r.title,
         type: r.type,
         difficulty: r.difficulty,
@@ -588,8 +584,8 @@ export function createCourse(req: Request, res: Response) {
       fullDescription: fullDescription.trim(),
       instructorName: finalInstructorName,
       instructorTitle: finalInstructorTitle,
-      duration: duration || "2 hours",
-      lessonCount: lessonCount || "5 lessons",
+      duration: duration || "",
+      lessonCount: lessonCount || "",
       rating: 0,
       enrolledCount: "",
       partnerName: partnerName ? partnerName.trim() : null,

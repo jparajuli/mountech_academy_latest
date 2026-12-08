@@ -285,8 +285,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         fullDescription: newCourseFullDesc,
         instructorName: newCourseInstName,
         instructorTitle: newCourseInstTitle,
-        duration: newCourseDuration || "2 hours",
-        lessonCount: newCourseLessonCount || `${syllabusList.length} lessons`,
+        duration: newCourseDuration,
+        lessonCount: newCourseLessonCount,
         partnerName: newCoursePartner,
         skillsAcquired: skillsList,
         requirements: reqsList,
@@ -330,7 +330,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
       setCreateCourseError("Full informational and brief module desc is required.");
       return;
     }
-    if (newCourseIsPaid && (!newCoursePrice || Number(newCoursePrice) <= 0)) {
+    if (newCourseIsPaid && !newCoursePriceLabel.trim() && (!newCoursePrice || Number(newCoursePrice) <= 0)) {
       setCreateCourseError("Tuition pricing fee is required for premium classes.");
       return;
     }
@@ -356,8 +356,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         fullDescription: newCourseFullDesc,
         instructorName: newCourseInstName,
         instructorTitle: newCourseInstTitle,
-        duration: newCourseDuration || "2 hours",
-        lessonCount: newCourseLessonCount || `${syllabusList.length} lessons`,
+        duration: newCourseDuration,
+        lessonCount: newCourseLessonCount,
         partnerName: newCoursePartner,
         skillsAcquired: skillsList,
         requirements: reqsList,

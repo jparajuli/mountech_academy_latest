@@ -3,8 +3,9 @@ import request from 'supertest';
 import app from '../../server/app';
 import db from '../../server/db/database';
 import { createToken } from '../../server/middlewares/auth';
-import { importCatalog, removeDuplicateLessons, HOME_DEFAULTS } from '../../server/db/importCatalog';
+import { importCatalog, openFormerSamplesOnce, removeDuplicateLessons, HOME_DEFAULTS } from '../../server/db/importCatalog';
 import { courses as samples } from '../../src/courses';
+import { REWRITES } from '../../server/data/shortCourses';
 import catalog from '../../server/data/mountechCatalog.json';
 
 const as = (email: string) => ({ Authorization: `Bearer ${createToken({ email, name: 'x' })}` });
@@ -25,12 +26,11 @@ beforeAll(async () => {
 });
 
 describe('the imported catalog', () => {
-  it('publishes the 12 masterclasses and 12 professions programmes, and no samples', async () => {
+  it('publishes the 12 masterclasses, 12 professions programmes and 8 short courses', async () => {
     const courses = await list();
-    expect(courses).toHaveLength(24);
+    expect(courses).toHaveLength(24 + samples.length);
     expect(courses.filter((c) => c.type === 'Masterclass')).toHaveLength(12);
     expect(courses.filter((c) => c.type === 'Professional Programme')).toHaveLength(12);
-    expect(courses.some((c) => c.isSample)).toBe(false);
   });
 
   it('copies the website text and fees without adding to it', async () => {
@@ -70,12 +70,72 @@ describe('the imported catalog', () => {
   });
 });
 
-describe('hidden sample courses', () => {
-  it('keep their records', () => {
-    for (const sample of samples) expect(row(sample.id).is_locked).toBe(1);
+describe('the courses that were samples', () => {
+  it('are published with the fee on request and no invented length or lesson count', async () => {
+    const courses = await list();
+    for (const sample of samples) {
+      expect(courses.find((c) => c.id === sample.id)).toMatchObject({
+        isLocked: false, isPaid: true, price: 0, priceLabel: 'Fee on request',
+        duration: '', lessonCount: '', instructorName: '', rating: 0, enrolledCount: '', partnerName: null,
+      });
+    }
   });
 
-  it('are still listed for someone already enrolled, and for nobody else', async () => {
+  it("carry MounTech's own titles and outlines where they matched another provider's", async () => {
+    const courses = await list();
+    for (const sample of samples) {
+      const course = courses.find((c) => c.id === sample.id);
+      const own = REWRITES[sample.id];
+      expect(course.title).toBe(own ? own.title : sample.title);
+      expect(course.syllabus).toHaveLength(sample.syllabus.length);
+      if (!own) continue;
+      expect(own.modules).toHaveLength(sample.syllabus.length);
+      const lessons = db.prepare('SELECT title FROM lessons WHERE course_id = ? ORDER BY order_index').all(sample.id) as any[];
+      expect(lessons.map((l) => l.title)).toEqual(own.modules.map((m) => m[0]));
+    }
+    expect(courses.map((c) => c.title).filter((t) => samples.some((s) => REWRITES[s.id] && s.title === t))).toEqual([]);
+  });
+
+  it('keep a title an admin has typed', () => {
+    const sample = samples[1];
+    db.prepare("UPDATE courses SET title = 'Our own name', description = ? WHERE id = ?").run(sample.description, sample.id);
+    db.prepare("DELETE FROM site_settings WHERE key = 'samples_opened'").run();
+    openFormerSamplesOnce(db);
+    expect(row(sample.id)).toMatchObject({ title: 'Our own name', description: sample.description });
+  });
+
+  it('have no published exam', () => {
+    const { n } = db.prepare(`SELECT COUNT(*) AS n FROM exams WHERE is_published = 1 AND course_id IN (${samples.map(() => '?').join(',')})`)
+      .get(...samples.map((c) => c.id)) as any;
+    expect(n).toBe(0);
+  });
+
+  it('are upgraded once in an existing database, keeping admin edits and exam results', () => {
+    const [untouched, edited] = samples.filter((c) => c.isPaid);
+    // As an existing database holds them: hidden, sample values, a published exam someone sat
+    db.prepare("UPDATE courses SET is_locked = 1, price = ?, price_label = '', duration = ?, lessonCount = ? WHERE id = ?")
+      .run(untouched.price, untouched.duration, untouched.lessonCount, untouched.id);
+    db.prepare("UPDATE courses SET price = 75, price_label = '', duration = '12 hours' WHERE id = ?").run(edited.id);
+    const exam = Number(db.prepare("INSERT INTO exams (course_id, title, is_published, exam_type) VALUES (?, 'Old demo exam', 1, 'final')")
+      .run(untouched.id).lastInsertRowid);
+    db.prepare('INSERT INTO exam_attempts (user_id, exam_id, score, passed) VALUES (?, ?, 100, 1)').run('old-learner@example.com', exam);
+    db.prepare("DELETE FROM site_settings WHERE key = 'samples_opened'").run();
+
+    openFormerSamplesOnce(db);
+
+    expect(row(untouched.id)).toMatchObject({ is_locked: 0, price: 0, price_label: 'Fee on request', duration: '', lessonCount: '' });
+    expect(row(edited.id)).toMatchObject({ price: 75, price_label: '', duration: '12 hours' });
+    expect(db.prepare('SELECT is_published FROM exams WHERE id = ?').get(exam)).toMatchObject({ is_published: 0 });
+    expect((db.prepare('SELECT COUNT(*) AS n FROM exam_attempts WHERE exam_id = ?').get(exam) as any).n).toBe(1);
+
+    // A second start leaves later choices alone
+    db.prepare('UPDATE exams SET is_published = 1 WHERE id = ?').run(exam);
+    openFormerSamplesOnce(db);
+    expect(db.prepare('SELECT is_published FROM exams WHERE id = ?').get(exam)).toMatchObject({ is_published: 1 });
+  });
+
+  it('stay listed for someone already enrolled when an admin hides one', async () => {
+    db.prepare('UPDATE courses SET is_locked = 1 WHERE id = ?').run(SAMPLE);
     expect((await list(as('old-learner@example.com'))).find((c) => c.id === SAMPLE)?.isLocked).toBe(true);
     expect((await list(as('other-learner@example.com'))).some((c) => c.id === SAMPLE)).toBe(false);
     expect((await list({ Authorization: 'Bearer forged' })).some((c) => c.id === SAMPLE)).toBe(false);
@@ -83,7 +143,7 @@ describe('hidden sample courses', () => {
 });
 
 describe('running the import again', () => {
-  it('keeps an admin\'s edits and republished samples', async () => {
+  it('keeps an admin\'s edits and choices', async () => {
     const course = (await list()).find((c) => c.id === AGENTIC);
     const syllabus = course.syllabus.map((m: any, i: number) => (i === 0 ? { ...m, title: 'Edited module' } : m));
     const res = await request(app).put(`/api/admin/courses/${AGENTIC}`).set(admin())

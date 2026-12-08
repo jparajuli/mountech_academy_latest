@@ -99,7 +99,7 @@ export default function Home({ user }: { user: User | null }) {
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold">{i + 1}</span>
                       <span>
                         <Link href={`/courses/${c.id}`} className="font-semibold text-[#163d63] hover:underline">{c.title}</Link>
-                        <span className="block text-xs text-slate-600">{c.duration} · {feeLabel(c)}{c.isSample ? ' · Sample' : ''}</span>
+                        <span className="block text-xs text-slate-600">{[c.duration, feeLabel(c)].filter(Boolean).join(' · ')}</span>
                       </span>
                     </li>
                   ))}

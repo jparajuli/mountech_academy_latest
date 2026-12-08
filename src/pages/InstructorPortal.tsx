@@ -248,14 +248,18 @@ function MainDashboard({ courses, loading, error, onSelectCourse }: MainDashboar
                   </p>
 
                   <div className="mt-auto pt-4 border-t border-gray-100 grid grid-cols-2 gap-2 text-[11px] font-mono font-medium text-gray-500">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-gray-400" />
-                      <span>{course.duration}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-gray-400" />
-                      <span>{course.lessonCount}</span>
-                    </div>
+                    {course.duration && (
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-gray-400" />
+                        <span>{course.duration}</span>
+                      </div>
+                    )}
+                    {course.lessonCount && (
+                      <div className="flex items-center gap-1">
+                        <Users className="w-3.5 h-3.5 text-gray-400" />
+                        <span>{course.lessonCount}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -684,7 +688,7 @@ function CourseManagementView({ course, onBack }: CourseManagementProps) {
           </div>
         ) : (
           <div className="animate-fade-in">
-            <InstructorExamBuilder courseId={course.id} />
+            <InstructorExamBuilder courseId={course.id} syllabus={course.syllabus} />
           </div>
         )}
       </div>

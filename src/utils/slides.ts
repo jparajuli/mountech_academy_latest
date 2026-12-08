@@ -1,4 +1,9 @@
-import type { LectureSlide } from '../data/courseSlides';
+export interface LectureSlide {
+  t: string;
+  d: string;
+  code: string;
+  lang?: string;
+}
 
 /**
  * Converts Markdown into lecture slides. Slides are separated by `---` lines,

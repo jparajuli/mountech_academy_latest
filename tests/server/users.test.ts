@@ -20,6 +20,7 @@ let paid: string;
 
 beforeAll(async () => {
   delete process.env.SMTP_HOST; // no mail in tests, so invite links come back to the admin
+  db.prepare("UPDATE courses SET isPaid = 0 WHERE id = 'ai-python-for-beginners'").run(); // no course ships free
   free = (db.prepare('SELECT id FROM courses WHERE isPaid = 0 LIMIT 1').get() as any).id;
   paid = (db.prepare('SELECT id FROM courses WHERE isPaid = 1 LIMIT 1').get() as any).id;
   await request(app).get('/api/auth/me').set(admin()); // creates the admin account

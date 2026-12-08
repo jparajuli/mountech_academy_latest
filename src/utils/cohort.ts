@@ -6,5 +6,5 @@ const day = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(un
 export function cohortLine(course: Course): string {
   const next = course.nextCohort;
   if (next) return `Next cohort: ${day(next.startDate)} to ${day(next.endDate)}${next.full ? ' (full)' : ''}`;
-  return !course.hasContent && !course.isSample && course.delivery !== 'self-paced' ? 'Cohort dates to be announced' : '';
+  return !course.hasContent && course.delivery !== 'self-paced' ? 'Cohort dates to be announced' : '';
 }

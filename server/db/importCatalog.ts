@@ -2,7 +2,8 @@
 // company website (see ./../data/mountechCatalog.json); a course that already
 // exists is left alone, so an admin's edits survive every restart.
 import catalog from "../data/mountechCatalog.json";
-import { courses as sampleCourses } from "../../src/courses";
+import { REWRITES } from "../data/shortCourses";
+import { courses as formerSamples } from "../../src/courses";
 import type { HomeSettings } from "../../src/types";
 
 export const courseSlug = (title: string) =>
@@ -91,24 +92,62 @@ export function importCatalog(db: any) {
     );
   }
 
-  hideSamplesOnce(db);
+  openFormerSamplesOnce(db);
 }
 
-// Runs a single time, so a sample an admin publishes again stays published.
-function hideSamplesOnce(db: any) {
-  if (db.prepare("SELECT 1 FROM site_settings WHERE key = 'samples_hidden'").get()) return;
-  const now = new Date().toISOString();
-  const hide = db.prepare("UPDATE courses SET is_locked = 1 WHERE id = ?");
-  for (const c of sampleCourses) hide.run(c.id);
+// The eight courses that shipped with the app as samples are real courses now.
+// Their invented fee, length and lesson count are cleared (a value an admin has
+// changed is kept) and their demo exams become unpublished drafts. Runs a single
+// time, so what an admin or instructor does afterwards stands.
+export function openFormerSamplesOnce(db: any) {
+  if (db.prepare("SELECT 1 FROM site_settings WHERE key = 'samples_opened'").get()) return;
 
-  // A saved home page still points at the samples; keep only its banner
-  const home = db.prepare("SELECT value FROM site_settings WHERE key = 'home'").get() as { value: string } | undefined;
-  if (home) {
-    const settings = { ...HOME_DEFAULTS, banner: JSON.parse(home.value).banner };
-    db.prepare("UPDATE site_settings SET value = ?, updated_at = ? WHERE key = 'home'").run(JSON.stringify(settings), now);
+  for (const c of formerSamples) {
+    db.prepare("UPDATE courses SET is_locked = 0 WHERE id = ?").run(c.id);
+    db.prepare("UPDATE courses SET duration = '' WHERE id = ? AND duration = ?").run(c.id, c.duration);
+    db.prepare("UPDATE courses SET lessonCount = '' WHERE id = ? AND lessonCount = ?").run(c.id, c.lessonCount);
+    db.prepare(`
+      UPDATE courses SET isPaid = 1, price = 0, price_label = 'Fee on request'
+      WHERE id = ? AND isPaid = ? AND price = ? AND COALESCE(price_label, '') = ''
+    `).run(c.id, c.isPaid ? 1 : 0, c.price || 0);
+    // Unpublished, not deleted: attempts and scores stay
+    db.prepare("UPDATE exams SET is_published = 0 WHERE course_id = ?").run(c.id);
   }
 
-  db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES ('samples_hidden', '1', 'system', ?)").run(now);
+  for (const c of formerSamples) useOwnText(db, c);
+
+  db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES ('samples_opened', '1', 'system', ?)")
+    .run(new Date().toISOString());
+}
+
+// Swaps in MounTech's own title and outline. A course an admin has renamed is
+// left as it is, and so is any single field they have changed.
+function useOwnText(db: any, old: (typeof formerSamples)[number]) {
+  const own = REWRITES[old.id];
+  const row = db.prepare("SELECT title, syllabus FROM courses WHERE id = ?").get(old.id) as { title: string; syllabus: string } | undefined;
+  if (!own || row?.title !== old.title) return;
+
+  const swap = (column: string, from: string, to: string) =>
+    db.prepare(`UPDATE courses SET ${column} = ? WHERE id = ? AND ${column} = ?`).run(to, old.id, from);
+  swap("title", old.title, own.title);
+  swap("description", old.description, own.description);
+  swap("fullDescription", old.fullDescription, own.fullDescription);
+  swap("skillsAcquired", JSON.stringify(old.skillsAcquired), JSON.stringify(own.skills));
+  swap("requirements", JSON.stringify(old.requirements), JSON.stringify(own.requirements));
+
+  const titles = (modules: { title: string }[]) => modules.map((m) => m.title).join("\n");
+  if (titles(JSON.parse(row.syllabus || "[]")) === titles(old.syllabus)) {
+    const syllabus = own.modules.map(([title, description], i) => ({ chapter: `${own.chapter} ${i + 1}`, title, description }));
+    db.prepare("UPDATE courses SET syllabus = ? WHERE id = ?").run(JSON.stringify(syllabus), old.id);
+    syllabus.forEach((m, i) => {
+      db.prepare("UPDATE lessons SET chapter = ?, title = ?, description = ? WHERE course_id = ? AND order_index = ? AND title = ?")
+        .run(m.chapter, m.title, m.description, old.id, i + 1, old.syllabus[i].title);
+    });
+  }
+
+  db.prepare("UPDATE enrollments SET courseTitle = ? WHERE courseId = ? AND courseTitle = ?").run(own.title, old.id, old.title);
+  db.prepare("UPDATE exams SET title = REPLACE(title, ?, ?), description = REPLACE(description, ?, ?) WHERE course_id = ?")
+    .run(old.title, own.title, old.title, own.title, old.id);
 }
 
 // Two server copies starting at once could both add a course's modules. Remove
