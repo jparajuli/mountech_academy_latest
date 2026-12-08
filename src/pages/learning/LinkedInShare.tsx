@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { small } from './Shell';
 
-const ISSUER = 'MounTech Solution';
+// MounTech Solution's LinkedIn company page, so profile entries link to it and show its logo
+const LINKEDIN_ORGANIZATION_ID = '55052818';
 
 /** Lets a learner put an earned certificate on LinkedIn, or copy its link. */
 export default function LinkedInShare({ courseTitle, certificate }: {
@@ -13,7 +14,7 @@ export default function LinkedInShare({ courseTitle, certificate }: {
   const add = `https://www.linkedin.com/profile/add?${new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: courseTitle,
-    organizationName: ISSUER,
+    organizationId: LINKEDIN_ORGANIZATION_ID,
     issueYear: String(issueYear),
     issueMonth: String(issueMonth),
     certUrl: certificate.url,
