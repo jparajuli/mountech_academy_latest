@@ -3,13 +3,14 @@ import request from 'supertest';
 import app from '../../server/app';
 import db from '../../server/db/database';
 import { removeInventedContent } from '../../server/db/contentCleanup';
+import { courses as samples } from '../../src/courses';
 
 const row = (id: string) => db.prepare('SELECT * FROM courses WHERE id = ?').get(id) as any;
 
 describe('invented content', () => {
   it('is not in the public course list', async () => {
     const { courses } = (await request(app).get('/api/courses')).body;
-    for (const c of courses.filter((c: any) => c.isSample)) {
+    for (const c of courses.filter((c: any) => samples.some((s) => s.id === c.id))) {
       expect(c).toMatchObject({ rating: 0, enrolledCount: '', partnerName: null, instructorName: '' });
       expect(c.fullDescription).not.toMatch(/partnership with|Stanford/);
     }

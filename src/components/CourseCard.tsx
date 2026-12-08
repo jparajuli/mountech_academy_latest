@@ -202,11 +202,6 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
           {/* Custom SVG Illustration */}
           {renderSVGIcon(course.thumbnailIconCode)}
 
-          {course.isSample && (
-            <span id={`sample-badge-${course.id}`} className="absolute bottom-3 right-3 rounded border border-amber-400 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-              Sample
-            </span>
-          )}
           {/* Difficulty indicator tag */}
           {course.difficulty && <span id={`diff-badge-${course.id}`} className={`absolute top-3 left-3 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-sm ${getDifficultyColor(course.difficulty)}`}>
             {course.difficulty}
@@ -266,14 +261,18 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
         </div>
 
         <div className="flex items-center gap-3 text-xs text-gray-400 font-mono font-medium">
-          <div id={`duration-${course.id}`} className="flex items-center gap-1" title="Duration">
-            <Clock className="w-3.5 h-3.5 text-gray-300" />
-            <span>{course.duration}</span>
-          </div>
-          <div id={`lessons-${course.id}`} className="flex items-center gap-1" title="Lectures">
-            <BookOpen className="w-3.5 h-3.5 text-gray-300" />
-            <span>{course.lessonCount.split(' ')[0]} lessons</span>
-          </div>
+          {course.duration && (
+            <div id={`duration-${course.id}`} className="flex items-center gap-1" title="Duration">
+              <Clock className="w-3.5 h-3.5 text-gray-300" />
+              <span>{course.duration}</span>
+            </div>
+          )}
+          {course.lessonCount && (
+            <div id={`lessons-${course.id}`} className="flex items-center gap-1" title="Lectures">
+              <BookOpen className="w-3.5 h-3.5 text-gray-300" />
+              <span>{course.lessonCount.split(' ')[0]} lessons</span>
+            </div>
+          )}
         </div>
       </div>
     </motion.div>

@@ -56,10 +56,9 @@ describe('home page settings', () => {
 });
 
 describe('public course list', () => {
-  it('shows no staff email addresses and marks the built-in samples', async () => {
+  it('shows no staff email addresses', async () => {
     db.prepare('UPDATE courses SET syllabus_last_updated_by = ?, is_locked = 0 WHERE id = ?').run('staff@mountech.academy', courseId);
     const res = await request(app).get('/api/courses');
     expect(JSON.stringify(res.body)).not.toContain('staff@mountech.academy');
-    expect(res.body.courses.find((c: any) => c.id === courseId).isSample).toBe(true);
   });
 });

@@ -38,7 +38,7 @@ describe('the course list for mountech.com.np', () => {
     }
   });
 
-  it('leaves out hidden courses, even for an admin, and samples published again', async () => {
+  it('leaves out hidden courses, even for an admin, and the short courses', async () => {
     await request(app).patch(`/api/admin/courses/${AGENTIC}/lock`).set(admin()).send({ is_locked: true });
     db.prepare('UPDATE courses SET is_locked = 0 WHERE id = ?').run(samples[0].id);
     const ids = (await read(admin())).body.courses.map((c: any) => c.id);

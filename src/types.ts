@@ -33,7 +33,6 @@ export interface Course {
   nextCohort?: { startDate: string; endDate: string; full: boolean } | null;
   price?: number;
   isLocked?: boolean;
-  isSample?: boolean;
   syllabus_content?: string;
   syllabus_last_updated_at?: string;
   syllabus_last_updated_by?: number;

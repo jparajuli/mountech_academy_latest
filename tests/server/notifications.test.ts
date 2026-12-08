@@ -37,9 +37,9 @@ beforeAll(() => {
     SMTP_FROM_EMAIL: 'academy@example.org', APP_URL: 'https://academy.example.org',
   });
   paid = db.prepare('SELECT id, title FROM courses WHERE isPaid = 1 AND is_locked = 0 LIMIT 1').get() as any;
-  // The samples are hidden; one is published again to stand in for a free course
+  // No course ships free, so one is made free here
+  db.prepare("UPDATE courses SET isPaid = 0 WHERE id = 'ai-python-for-beginners'").run();
   free = db.prepare('SELECT id, title FROM courses WHERE isPaid = 0 LIMIT 1').get() as any;
-  db.prepare('UPDATE courses SET is_locked = 0 WHERE id = ?').run(free.id);
   account('notify-student@example.com', 'student', '<a href="https://evil.test">Click</a>');
   account('notify-teacher@example.com', 'instructor');
   account('notify-boss@example.com', 'admin');
