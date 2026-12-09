@@ -169,7 +169,8 @@ describe('lesson links', () => {
 
   it('are shown to the learner under the module', async () => {
     const res = await get('asha', `${A}/classroom`);
-    expect(res.body.modules[0].resources).toMatchObject([link]);
+    expect(res.body.modules[0].materials).toMatchObject([{ kind: 'link', title: link.title, linkType: 'video' }]);
+    expect(JSON.stringify(res.body.modules[0].materials)).not.toContain(link.url); // the address is given only when the link is opened
     expect((await get('outsider', `${A}/classroom`)).status).toBe(403);
   });
 });

@@ -3,6 +3,7 @@ import { Link } from '../../utils/router';
 import { button } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from '../dashboard/ui';
 import Shell, { day, input, label, small, useData } from './Shell';
+import MaterialsPanel from './Materials';
 import Notes from './Notes';
 import * as api from './api';
 
@@ -395,37 +396,12 @@ function ModuleNotes({ courseId, module, busy, run }: { courseId: string; module
 }
 
 function ModuleLinks({ data, module, index, busy, run }: Props & { module: api.ManageData['modules'][number]; index: number }) {
-  const [form, setForm] = useState({ kind: 'video', title: '', url: '' });
   const id = data.course.id;
   return (
     <li className={`${card} space-y-3`}>
       <h3 className="font-bold">{index + 1}. {module.title}</h3>
       <ModuleNotes courseId={id} module={module} busy={busy} run={run} />
-      {module.resources.length > 0 && (
-        <ul className="space-y-1 text-sm">
-          {module.resources.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
-              <span><span className="capitalize text-slate-600">{r.kind}: </span><a href={r.url} target="_blank" rel="noopener noreferrer" className={textLink}>{r.title}</a></span>
-              <button type="button" className={small} disabled={busy} onClick={() => run(() => api.removeResource(id, r.id))} aria-label={`Remove ${r.title}`}>Remove</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <details>
-        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Add a video, document or slides link</summary>
-        <form
-          className="mt-2 grid gap-3 sm:grid-cols-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await run(() => api.addResource(id, module.lessonId, form))) setForm({ ...form, title: '', url: '' });
-          }}
-        >
-          <label className={label}>Type<select className={input} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="video">Video</option><option value="document">Document</option><option value="slides">Slides</option></select></label>
-          <label className={label}>Title<input className={input} required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
-          <label className={`${label} sm:col-span-2`}>Link<input className={input} type="url" required placeholder="https://" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></label>
-          <div><button type="submit" disabled={busy} className={small}>Add link</button></div>
-        </form>
-      </details>
+      <MaterialsPanel courseId={id} lessonId={module.lessonId} items={module.materials} busy={busy} run={run} />
     </li>
   );
 }
@@ -541,7 +517,7 @@ function Gradebook({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }
   );
 }
 
-const TABS = [['cohorts', 'Cohorts and learners'], ['classes', 'Classes and attendance'], ['modules', 'Lessons and exams'], ['grades', 'Grading']] as const;
+const TABS = [['cohorts', 'Cohorts and learners'], ['classes', 'Classes and attendance'], ['modules', 'Modules and materials'], ['grades', 'Grading']] as const;
 
 export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }) {
   const { data, error, busy, run } = useData(() => api.getManage(courseId), courseId);

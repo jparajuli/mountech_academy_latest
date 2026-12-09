@@ -3,6 +3,8 @@ import { Request, Response } from "express";
 import db from "../db/database.js";
 import { addCourseInstructor } from "../utils/instructors.js";
 import { emailAssignedInstructors } from "../utils/notifications.js";
+import { linkProvider } from "../utils/materialRules.js";
+import { materialsForStaff } from "./materialController.js";
 import { providerName, providerOf } from "../utils/meetings.js";
 import { userName } from "../utils/drafts.js";
 import { csvCell } from "./completionController.js";
@@ -77,6 +79,7 @@ export function getManage(req: Request, res: Response) {
       title,
       notes: notes ? { body: notes.body as string, published: notes.published === 1 } : null,
       resources: db.prepare("SELECT id, kind, title, url FROM lesson_resources WHERE lesson_id = ? ORDER BY id").all(lessonId),
+      materials: materialsForStaff(lessonId),
     };
   });
 
@@ -369,7 +372,12 @@ export function addResource(req: Request, res: Response) {
   const { kind, title, url } = req.body;
   const result = db.prepare("INSERT INTO lesson_resources (lesson_id, kind, title, url, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .run(Number(lessonId), kind, title, url, req.user!.email, new Date().toISOString());
-  res.status(201).json({ success: true, id: Number(result.lastInsertRowid) });
+  const id = Number(result.lastInsertRowid);
+  db.prepare(`
+    INSERT OR IGNORE INTO materials (lesson_id, kind, title, status, published, position, url, link_type, provider, legacy, created_by, created_at)
+    VALUES (?, 'link', ?, 'ready', 1, ?, ?, ?, ?, ?, ?, ?)
+  `).run(Number(lessonId), title, id, url, kind, linkProvider(url), `resource:${id}`, req.user!.email, new Date().toISOString());
+  res.status(201).json({ success: true, id });
 }
 
 export function removeResource(req: Request, res: Response) {
@@ -377,5 +385,6 @@ export function removeResource(req: Request, res: Response) {
     DELETE FROM lesson_resources WHERE id = ? AND lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)
   `).run(req.params.resourceId, req.params.courseId);
   if (!result.changes) return res.status(404).json({ error: "Link not found." });
+  db.prepare("UPDATE materials SET published = 0 WHERE legacy = ?").run(`resource:${req.params.resourceId}`);
   res.json({ success: true });
 }

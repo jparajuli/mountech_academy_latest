@@ -55,3 +55,27 @@ export const NotesSchema = z.object({
   body: z.string().trim().min(1, { message: "Write some notes first." }).max(20000),
   published: z.boolean(),
 });
+
+export const UploadRequestSchema = z.object({
+  kind: z.enum(["video", "file"]),
+  title: z.string().trim().min(1, { message: "Give it a title." }).max(120),
+  fileName: z.string().trim().min(1).max(255),
+  size: z.number().int().positive().max(5 * 1024 * 1024 * 1024),
+});
+
+export const MaterialLinkSchema = z.object({
+  title: z.string().trim().min(1, { message: "Give the link a title." }).max(120),
+  url: link,
+  linkType: z.enum(["video", "document", "slides", "other"]).default("document"),
+});
+
+export const MaterialUpdateSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  published: z.boolean().optional(),
+  move: z.enum(["up", "down"]).optional(),
+});
+
+export const ProgressSchema = z.object({
+  seconds: z.number().min(0).max(24 * 3600),
+  done: z.boolean().optional().default(false),
+});
