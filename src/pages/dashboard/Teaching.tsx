@@ -1,8 +1,10 @@
 import React from 'react';
+import { CalendarClock, EyeOff, Users } from 'lucide-react';
 import { TeachingCourse } from '../../types';
 import { Link } from '../../utils/router';
 import Announcements from './Announcements';
-import { card, textLink, when } from './ui';
+import { button } from '../../components/public/PublicLayout';
+import { Chip, Stat, card, textLink, when } from './ui';
 
 function CourseCard({ course }: { course: TeachingCourse }) {
   const manage = (tab: string) => `/instructor/courses/${course.id}?tab=${tab}`;
@@ -10,11 +12,15 @@ function CourseCard({ course }: { course: TeachingCourse }) {
   return (
     <li className={`${card} space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-slate-900">{course.title}</h3>
-        <span className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-          {course.published ? 'Published' : 'Not published'}
-        </span>
+        <h2 className="text-base font-bold text-slate-900">{course.title}</h2>
+        <Chip tone={course.published ? 'ok' : 'plain'}>{course.published ? 'Published' : 'Not published'}</Chip>
       </div>
+
+      <ul className="flex flex-wrap gap-2 text-sm">
+        <li><Chip icon={Users}>{students.length} {students.length === 1 ? 'student' : 'students'}</Chip></li>
+        <li><Chip icon={CalendarClock} tone={course.nextSession ? 'info' : 'plain'}>{course.nextSession ? `Next class: ${when(course.nextSession.start)}` : 'No class scheduled'}</Chip></li>
+        {course.hiddenMaterials > 0 && <li><Chip icon={EyeOff} tone="warn">{course.hiddenMaterials} {course.hiddenMaterials === 1 ? 'item' : 'items'} hidden from learners</Chip></li>}
+      </ul>
 
       {draft && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
@@ -24,15 +30,17 @@ function CourseCard({ course }: { course: TeachingCourse }) {
         </p>
       )}
 
-      <nav aria-label={`Manage ${course.title}`} className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        <Link href={`/courses/${course.id}/manage?tab=classes`} className={textLink}>Attendance</Link>
-        <Link href={`/courses/${course.id}/manage?tab=grades`} className={textLink}>Grading</Link>
+      <nav aria-label={`Manage ${course.title}`} className="flex flex-wrap items-center gap-3">
+        <Link href={`/courses/${course.id}/manage?tab=classes`} className={button.primary}>Attendance</Link>
+        <Link href={`/courses/${course.id}/manage?tab=grades`} className={button.secondary}>Grading</Link>
+        <Link href={manage('materials')} className={button.secondary}>Materials</Link>
+      </nav>
+      <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <Link href={`/courses/${course.id}/manage?tab=modules`} className={textLink}>Lesson links</Link>
-        <Link href={manage('materials')} className={textLink}>Materials</Link>
         <Link href={manage('syllabus')} className={textLink}>Syllabus</Link>
         <Link href={manage('exams')} className={textLink}>Exams</Link>
         <Link href={`/courses/${course.id}`} className={textLink}>View as course page</Link>
-      </nav>
+      </p>
 
       <details>
         <summary className="cursor-pointer text-sm font-semibold text-slate-800">Students and results ({students.length})</summary>
