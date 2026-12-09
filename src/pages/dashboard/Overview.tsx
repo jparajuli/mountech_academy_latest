@@ -4,7 +4,7 @@ import { DashboardData } from '../../types';
 import { discardDraft, publishDraft } from '../../api';
 import { Link, navigate } from '../../utils/router';
 import { button } from '../../components/public/PublicLayout';
-import { Chip, Empty, Stat, card, Section, textLink, when } from './ui';
+import { Chip, Stat, card, Section, textLink, when } from './ui';
 
 const admin = (section: string) => `/workspace?tab=admin&section=${section}`;
 
@@ -103,22 +103,6 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
             </li>
           ))}
         </ul>
-      </Section>
-
-      <Section title="Recent changes">
-        <Link href={admin('activity')} className={`${textLink} text-sm`}>See all activity</Link>
-        {data.changes.length ? (
-          <ul className={`${card} divide-y divide-slate-100 !py-1`}>
-            {data.changes.map((c, i) => (
-              <li key={i} className="flex flex-wrap justify-between gap-x-4 py-2 text-sm">
-                <span><span className="font-semibold">{c.action}</span>{c.subject && <> · <span className="break-words">{c.subject}</span></>}</span>
-                <span className="break-all text-slate-600">{c.actor} · {when(c.at)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Empty icon={FileClock}>No changes recorded yet. Every change an administrator makes will be listed here.</Empty>
-        )}
       </Section>
     </div>
   );

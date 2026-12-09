@@ -129,16 +129,12 @@ function overview() {
     .map(({ course_id }) => ({ courseId: course_id, title: courseRow(course_id)?.title, ...describeDraft(getDraft(course_id)!) }))
     .filter((d) => d.title);
 
-  const changes = (db.prepare("SELECT actor, action, subject, at FROM change_log ORDER BY id DESC LIMIT 30").all() as any[])
-    .map((c) => ({ ...c, subject: (c.subject && courseRow(c.subject)?.title) || c.subject }));
-
   return {
     users: count("SELECT COUNT(*) AS n FROM users"),
     enrolments: count("SELECT COUNT(*) AS n FROM enrollments WHERE payment_status IS NULL OR payment_status != 'pending'"),
     pendingPayments: count("SELECT COUNT(*) AS n FROM enrollments WHERE payment_status = 'pending'"),
     courses: count("SELECT COUNT(*) AS n FROM courses"),
     drafts,
-    changes,
     courseList: db.prepare(`
       SELECT c.id, c.title,
              (SELECT COUNT(*) FROM enrollments e WHERE e.courseId = c.id AND (e.payment_status IS NULL OR e.payment_status != 'pending')) AS learners,

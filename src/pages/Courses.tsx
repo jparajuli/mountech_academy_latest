@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { 
   
-  adminListEnrollments, fetchCoursesList, createNewCourse,
+  fetchCoursesList, createNewCourse,
   fetchAdminCoursesList, updateCourseDetails, toggleCourseLockStatus, scheduleLiveSession,
   fetchInstructors
 } from '../api';
@@ -68,10 +68,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
   });
 
   // Admin & Developer tab states
-
-  // Course registrations & payment fees states
-  const [adminEnrollments, setAdminEnrollments] = useState<any[]>([]);
-  const [loadingEnrollments, setLoadingEnrollments] = useState(false);
 
   // Dynamic courses and dynamic creation states
   const [coursesList, setCoursesList] = useState<Course[]>([]);
@@ -406,28 +402,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     }
   };
 
-  const loadAdminData = () => {
-    if (user.role === 'admin') {
-      setLoadingEnrollments(true);
-      adminListEnrollments()
-        .then((res) => {
-          setAdminEnrollments(res.enrollments || []);
-        })
-        .catch((err) => {
-          console.error("Failed to sync registrations/payment diagnostics:", err);
-        })
-        .finally(() => {
-          setLoadingEnrollments(false);
-        });
-    }
-  };
-
-  useEffect(() => {
-    if (currentMenuTab === 'admin') {
-      loadAdminData();
-    }
-  }, [currentMenuTab, user.role]);
-
   return (
     <div id="courses-root" className="min-h-screen bg-white text-dark-gray font-sans flex flex-col justify-between">
       
@@ -614,15 +588,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
               {adminSubTab === 'users' && (
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={loadAdminData}
-                  disabled={loadingEnrollments}
-                  className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-[#e5e7eb] hover:bg-gray-50 rounded-lg transition-all shadow-xs cursor-pointer select-none flex items-center gap-1.5"
-                >
-                  <Activity className={`w-3.5 h-3.5 ${loadingEnrollments ? 'animate-spin' : ''}`} />
-                  Refresh
-                </button>
                 <button
                   type="button"
                   onClick={() => { setAdminSubTab('users'); setShowCreateCourseSection(!showCreateCourseSection); }}
@@ -1334,112 +1299,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         onToggleLock={(id, locked) => handleToggleCourseLock(id, locked)}
                       />
                     </div>
-
-                    {/* INSTITUTIONAL COURSE REGISTRATIONS AND ACADEMIC FEES STATUS BOARD - FOR ADMIN ONLY */}
-                    {user.role === 'admin' && (
-                      <div className="bg-white border border-[#e5e7eb] rounded-2xl shadow-sm p-6 overflow-hidden" id="admin-registrations-payment-hub">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-gray-100 pb-3 gap-2">
-                          <div>
-                            <h2 className="text-sm font-bold text-[#111827] uppercase tracking-wider flex items-center gap-1.5">
-                              <span>Registrations and fees</span>
-                            </h2>
-                            <p className="text-[11px] text-[#6b7280] mt-0.5">
-                              Who registered for which course, and whether their payment is confirmed.
-                            </p>
-                          </div>
-                          <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-150 px-2 py-0.5 rounded font-bold uppercase shrink-0 w-fit">
-                            Administrators only
-                          </span>
-                        </div>
-
-                        {loadingEnrollments ? (
-                          <div className="space-y-3 py-6">
-                            <div className="h-4 bg-gray-100 animate-pulse rounded w-1/3"></div>
-                            <div className="h-12 bg-gray-50 animate-pulse rounded"></div>
-                            <div className="h-12 bg-gray-50 animate-pulse rounded"></div>
-                          </div>
-                        ) : adminEnrollments.length > 0 ? (
-                          <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-100">
-                              <thead>
-                                <tr className="text-[10px] font-bold text-gray-600 font-mono text-left uppercase tracking-wider">
-                                  <th className="pb-3 text-[#6b7280]">Scholar & Email</th>
-                                  <th className="pb-3 text-[#6b7280]">Registered Course</th>
-                                  <th className="pb-3 text-[#6b7280]">Fee Status</th>
-                                  <th className="pb-3 text-[#6b7280]">Status</th>
-                                  <th className="pb-3 text-right text-[#6b7280]">Action</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-100 font-sans text-xs">
-                                {adminEnrollments.map((reg: any, regIdx: number) => {
-                                  const matchC = coursesList.find((c) => c.id === reg.courseId);
-                                  const isPaidCourse = matchC ? matchC.isPaid : false;
-                                  const tuitionFee = matchC ? feeLabel(matchC) : 'Free';
-                                  
-                                  return (
-                                    <tr key={regIdx} id={`reg-row-${regIdx}`} className="hover:bg-gray-50/50 transition-all">
-                                      <td className="py-4 pr-3">
-                                        <div className="font-semibold text-gray-900">{reg.name || 'Anonymous Scholar'}</div>
-                                        <div className="text-[10px] font-mono text-gray-600">{reg.email}</div>
-                                      </td>
-                                      <td className="py-4 pr-3 max-w-[200px] truncate">
-                                        <span className="font-medium text-gray-800" title={reg.courseTitle}>
-                                          {reg.courseTitle || reg.courseId}
-                                        </span>
-                                      </td>
-                                      <td className="py-4">
-                                        {isPaidCourse ? (
-                                          <div className="flex flex-col">
-                                            <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded font-bold px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider inline-block w-fit">
-                                              {tuitionFee}
-                                            </span>
-                                          </div>
-                                        ) : (
-                                          <span className="text-blue-700 bg-blue-50 border border-blue-200 rounded font-bold px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider inline-block w-fit">
-                                            FREE ACCESS
-                                          </span>
-                                        )}
-                                      </td>
-                                      <td className="py-4">
-                                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold font-mono uppercase tracking-wider border ${
-                                          reg.status === 'Completed' 
-                                            ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                                            : 'bg-amber-50 text-amber-700 border-amber-200'
-                                        }`}>
-                                          {reg.status || 'Enrolled'}
-                                        </span>
-                                      </td>
-                                      <td className="py-4 text-right">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            if (matchC) {
-                                              onSelectCourse(matchC);
-                                            }
-                                          }}
-                                          className="px-2.5 py-1.5 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-all shadow-3xs cursor-pointer inline-flex items-center gap-1 select-none"
-                                        >
-                                          <span>View Course Materials</span>
-                                          <span>→</span>
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
-                        ) : (
-                          <div className="text-center py-12 p-6 bg-gray-50 border border-dashed border-gray-200 rounded-xl">
-                            <Lock className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                            <h3 className="text-sm font-bold text-gray-800">No registrations yet</h3>
-                            <p className="text-[10px] text-gray-500 max-w-sm mx-auto mt-1 leading-normal font-sans">
-                              Once active scholars register courses or authorize academic payments, they will populate here securely.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </>
                 )}
               </div>
