@@ -205,7 +205,7 @@ export default function App() {
 
   const screen = () => {
     if (path === '/') return <Home user={user} />;
-    if (/^\/courses\/?$/.test(path)) return <Catalog user={user} />;
+    if (/^\/courses\/?$/.test(path)) return <Catalog user={user} enrolledCourseIds={enrolledCourseIds} />;
     if (path === '/ai-in-school') return <SchoolPage user={user} />;
     if (path === '/ai-training') return <TrainingPage user={user} />;
     if (path === '/privacy') return <Legal user={user} name="Privacy" />;
@@ -271,6 +271,10 @@ export default function App() {
 
     if (path === '/dashboard') return <Dashboard user={user} onSignOut={handleSignOut} />;
     if (path !== '/workspace') return <Redirect to="/" />;
+    // The course list now lives at /courses. Old links to the workspace's catalogue tab go there.
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    const known = tab === 'grades' || (tab === 'admin' && user.role === 'admin') || (tab === 'instructor-profile' && user.role === 'instructor');
+    if (!known) return <Redirect to="/courses" />;
 
     return (
       <Courses
