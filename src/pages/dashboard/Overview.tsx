@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, CreditCard, FileClock, GraduationCap, LayoutTemplate, Library, Table2, UserCog, Users } from 'lucide-react';
+import { BookOpen, History, CreditCard, FileClock, GraduationCap, LayoutTemplate, Library, Table2, UserCog, Users } from 'lucide-react';
 import { DashboardData } from '../../types';
 import { discardDraft, publishDraft } from '../../api';
 import { Link, navigate } from '../../utils/router';
@@ -14,6 +14,7 @@ const TOOLS = [
   { href: admin('payments'), title: 'Payment approvals', icon: CreditCard, text: 'Confirm paid registrations.' },
   { href: admin('home'), title: 'Banner and featured courses', icon: LayoutTemplate, text: 'Choose what the home page shows.' },
   { href: admin('instructors'), title: 'Instructors', icon: GraduationCap, text: 'Add instructors and edit their profiles.' },
+  { href: admin('activity'), title: 'Activity', icon: History, text: 'Every change and sign-in, with search and CSV.' },
   { href: admin('matrix'), title: 'Student progress', icon: Table2, text: 'Enrolments by student and course.' },
 ];
 
@@ -105,6 +106,7 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
       </Section>
 
       <Section title="Recent changes">
+        <Link href={admin('activity')} className={`${textLink} text-sm`}>See all activity</Link>
         {data.changes.length ? (
           <ul className={`${card} divide-y divide-slate-100 !py-1`}>
             {data.changes.map((c, i) => (

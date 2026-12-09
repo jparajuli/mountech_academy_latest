@@ -9,6 +9,7 @@ import ManageInstructors from '../components/ManageInstructors';
 import AdminPaymentApproval from '../components/AdminPaymentApproval';
 import AdminStudentMatrix from '../components/AdminStudentMatrix';
 import AdminHomePage from '../components/AdminHomePage';
+import AdminActivity from '../components/AdminActivity';
 import MyProfileSettings from '../components/MyProfileSettings';
 import { StudentGradingDashboard } from '../components/StudentGradingDashboard';
 import { SyllabusEditor } from '../components/Shared/SyllabusEditor';
@@ -47,9 +48,9 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
   });
   const [rbacMessage, setRbacMessage] = useState('');
   const [usersError, setUsersError] = useState('');
-  const [adminSubTab, setAdminSubTab] = useState<'access' | 'users' | 'instructors' | 'payments' | 'matrix' | 'home'>(() => {
+  const [adminSubTab, setAdminSubTab] = useState<'access' | 'users' | 'instructors' | 'payments' | 'matrix' | 'home' | 'activity'>(() => {
     const wanted = new URLSearchParams(window.location.search).get('section');
-    return (['users', 'instructors', 'payments', 'matrix', 'home'] as const).find((s) => s === wanted) || 'access';
+    return (['users', 'instructors', 'payments', 'matrix', 'home', 'activity'] as const).find((s) => s === wanted) || 'access';
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All');
@@ -756,6 +757,16 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               >
                 Home Page
               </button>
+              <button
+                type="button"
+                id="btn-admin-tab-activity"
+                onClick={() => setAdminSubTab('activity')}
+                className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+                  adminSubTab === 'activity' ? 'border-[#163d63] text-[#163d63]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Activity
+              </button>
             </div>
 
             {adminSubTab === 'access' ? (
@@ -768,6 +779,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               <AdminStudentMatrix />
             ) : adminSubTab === 'home' ? (
               <AdminHomePage />
+            ) : adminSubTab === 'activity' ? (
+              <AdminActivity />
             ) : (
               <>
                 {/* Alert Logs messages */}

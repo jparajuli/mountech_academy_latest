@@ -4,6 +4,7 @@ import { validateRequest } from "../middlewares/validate.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
 import { listUsers, addUser, updateUser, resendInvite } from "../controllers/userAdminController.js";
 import { getEnrollments, getAuditLogs, getStudentsOverview } from "../controllers/adminController.js";
+import { getActivity, exportActivity } from "../controllers/activityController.js";
 import { getPendingPayments, approvePayment } from "../controllers/paymentController.js";
 import { logChange } from "../middlewares/changeLog.js";
 
@@ -17,6 +18,8 @@ router.get("/enrollments", requireAuth, requireRole(["admin"]), getEnrollments);
 router.get("/students/overview", requireAuth, requireRole(["admin"]), getStudentsOverview);
 router.get("/payments/pending", requireAuth, requireRole(["admin"]), getPendingPayments);
 router.post("/payments/approve/:enrollmentId", requireAuth, requireRole(["admin"]), logChange("Approved a payment"), approvePayment);
+router.get("/activity", requireAuth, requireRole(["admin"]), getActivity);
+router.get("/activity.csv", requireAuth, requireRole(["admin"]), exportActivity);
 router.get("/audit-logs", requireAuth, requireRole(["admin"]), getAuditLogs);
 router.put("/users/role", requireAuth, requireRole(["admin"]), validateRequest(UpdateRoleSchema), logChange("Changed a user role"), updateUser);
 
