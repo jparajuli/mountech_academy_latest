@@ -53,6 +53,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
   const [result, setResult] = useState<{
     score: number;
     passed: boolean;
+    late?: boolean;
     earnedPoints: number;
     totalPoints: number;
     questions: Array<{
@@ -101,6 +102,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
         setResult({
           score: res.percentage,
           passed: res.passed,
+          late: res.late,
           earnedPoints: res.earnedPoints,
           totalPoints: res.totalPoints,
           questions: res.questions || []
@@ -211,6 +213,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
         setResult({
           score: res.percentage,
           passed: res.passed,
+          late: res.late,
           earnedPoints: res.earnedPoints,
           totalPoints: res.totalPoints,
           questions: res.questions || []
@@ -468,12 +471,14 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
                 </div>
                 <div>
                   <h3 className="text-lg font-bold">
-                    {result.passed ? 'PASSED with Honors' : 'Assessment Unsatisfactory'}
+                    {result.passed ? 'Passed' : result.late ? 'Handed in too late' : 'Not passed yet'}
                   </h3>
                   <p className="text-xs text-gray-600 leading-relaxed max-w-md mt-0.5">
-                    {result.passed 
-                     ? `Congratulations! You scored ${result.score}% which meets the ${exam.passing_score_percentage || 70}% passing requirements. This record is sealed on Mountech Academy servers.`
-                     : `You completed with an overall score of ${result.score}%. An eighty-percent standard or higher is required. Please check your incorrect items below, restudy the materials, and attempt again.`
+                    {result.passed
+                     ? `You scored ${result.score}%. The pass mark is ${exam.passing_score_percentage || 70}%.`
+                     : result.late
+                       ? `Your answers reached us after the ${exam.duration_minutes || 30} minute time limit, so this attempt cannot count as a pass. You scored ${result.score}%. Your answers are kept.`
+                       : `You scored ${result.score}%. The pass mark is ${exam.passing_score_percentage || 70}%. Check the questions below, review the materials and try again.`
                     }
                   </p>
                 </div>

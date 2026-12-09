@@ -423,7 +423,7 @@ export default function AdminStudentMatrix() {
                                     </div>
                                     <div className="flex items-center gap-2 text-xs text-gray-450 mt-0.5">
                                       <span className={`font-bold ${att.passed ? 'text-emerald-700 bg-emerald-50 px-1 rounded' : 'text-rose-700 bg-rose-50 px-1 rounded'}`}>
-                                        Score: {att.score}% ({att.passed ? 'Passed' : 'Failed'})
+                                        Score: {att.score}% ({att.passed ? 'Passed' : att.late ? 'Handed in after the time limit' : 'Failed'})
                                       </span>
                                       <span>•</span>
                                       <span className="capitalize text-xs text-slate-400">{att.type} assessment</span>

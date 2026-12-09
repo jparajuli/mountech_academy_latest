@@ -15,6 +15,7 @@ export function setupLearningSchema(db: any) {
     "ALTER TABLE exams ADD COLUMN max_attempts INTEGER",
     "ALTER TABLE exams ADD COLUMN opens_at TEXT",
     "ALTER TABLE exams ADD COLUMN closes_at TEXT",
+    "ALTER TABLE exam_attempts ADD COLUMN late INTEGER NOT NULL DEFAULT 0",
   ]) {
     try {
       db.exec(statement);

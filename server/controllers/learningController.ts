@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import db from "../db/database.js";
 import { canManageCourse, canViewCourse } from "../utils/access.js";
 import { issueIfEarned } from "../utils/completion.js";
-import { attemptsLeft, availability, startProblem } from "../utils/examRules.js";
+import { attemptsLeft, availability, isLate, startProblem } from "../utils/examRules.js";
 
 // GET /api/courses/:courseId/student-exams - List published exams for student in a course
 export function getCourseExamsForStudent(req: Request, res: Response) {
@@ -514,14 +514,16 @@ export function submitStudentExamResponse(req: Request, res: Response) {
       totalPoints = 1;
     }
     const percentage = Math.round((earnedPoints / totalPoints) * 100);
-    const passed = percentage >= (exam.passing_score_percentage || 70) ? 1 : 0;
+    // Handed in after the time limit: the answers are marked and kept, but it cannot count as a pass
+    const late = isLate(attempt.started_at, exam.duration_minutes) ? 1 : 0;
+    const passed = !late && percentage >= (exam.passing_score_percentage || 70) ? 1 : 0;
 
     // 4. Update core attempt entry
     db.prepare(`
       UPDATE exam_attempts
-      SET score = ?, passed = ?, completed_at = datetime('now')
+      SET score = ?, passed = ?, late = ?, completed_at = datetime('now')
       WHERE id = ?
-    `).run(percentage, passed, Number(attemptId));
+    `).run(percentage, passed, late, Number(attemptId));
 
     // Update course_completed_at if passing final exam
     const isFinalExam = exam.exam_type !== 'lesson';
@@ -548,6 +550,7 @@ export function submitStudentExamResponse(req: Request, res: Response) {
         exam_id: attempt.exam_id,
         score: percentage,
         passed: passed === 1,
+        late: late === 1,
         started_at: attempt.started_at,
         completed_at: new Date().toISOString()
       },
@@ -555,6 +558,7 @@ export function submitStudentExamResponse(req: Request, res: Response) {
       totalPoints,
       percentage,
       passed: passed === 1,
+      late: late === 1,
       passing_score_percentage: exam.passing_score_percentage || 70,
       questions: gradedQuestions
     });
