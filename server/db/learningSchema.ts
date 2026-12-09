@@ -12,6 +12,9 @@ export function setupLearningSchema(db: any) {
     "ALTER TABLE live_sessions ADD COLUMN room_token TEXT",
     "ALTER TABLE live_sessions ADD COLUMN notes TEXT",
     "ALTER TABLE live_sessions ADD COLUMN recording_url TEXT",
+    "ALTER TABLE exams ADD COLUMN max_attempts INTEGER",
+    "ALTER TABLE exams ADD COLUMN opens_at TEXT",
+    "ALTER TABLE exams ADD COLUMN closes_at TEXT",
   ]) {
     try {
       db.exec(statement);

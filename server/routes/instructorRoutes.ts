@@ -27,6 +27,7 @@ import {
   createExamQuestion,
   updateExamQuestion,
   deleteCourseExam,
+  duplicateCourseExam,
   deleteExamQuestion,
   saveCustomSlides,
   getCustomSlides,
@@ -163,6 +164,16 @@ router.put(
   validateRequest(CreateExamSchema),
   logChange("Saved an exam"),
   updateCourseExam
+);
+
+// Copy an exam as a new draft
+router.post(
+  "/instructor/exams/:examId/duplicate",
+  requireAuth,
+  requireRole(["instructor", "admin"]),
+  requireCourseOwnership,
+  logChange("Copied an exam"),
+  duplicateCourseExam
 );
 
 // Delete Exam

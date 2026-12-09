@@ -120,6 +120,11 @@ export interface Exam {
   lesson_id?: number | null;
   quiz_data?: string | any[] | null;
   isLocked?: boolean;
+  max_attempts?: number | null;
+  opens_at?: string | null;
+  closes_at?: string | null;
+  availability?: 'open' | 'not_open' | 'closed';
+  attemptsLeft?: number | null;
 }
 
 export interface Lesson {
