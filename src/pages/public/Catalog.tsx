@@ -15,7 +15,7 @@ const CATEGORIES: [topic: string, label: string][] = [
   ['AI for Professions', 'Professions'],
 ];
 
-export default function Catalog({ user }: { user: User | null }) {
+export default function Catalog({ user, enrolledCourseIds = [] }: { user: User | null; enrolledCourseIds?: string[] }) {
   const { courses, loading, error } = useCatalog();
   const [search, setSearch] = useState('');
   const [topic, setTopic] = useState('');
@@ -67,7 +67,7 @@ export default function Catalog({ user }: { user: User | null }) {
           <button type="button" onClick={clear} className={`${button.secondary} mt-4`}>Clear search and filters</button>
         )}
         <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((c) => <PublicCourseCard key={c.id} course={c} />)}
+          {shown.map((c) => <PublicCourseCard key={c.id} course={c} enrolled={enrolledCourseIds.includes(c.id)} level={2} />)}
         </div>
       </div>
     </PublicLayout>

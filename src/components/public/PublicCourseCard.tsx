@@ -15,11 +15,14 @@ export function Badges({ course }: { course: Course }) {
   );
 }
 
-export default function PublicCourseCard({ course }: { course: Course }) {
+export default function PublicCourseCard({ course, enrolled = false, level = 3 }: { course: Course; enrolled?: boolean; level?: 2 | 3 }) {
   return (
     <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-5">
-      <Badges course={course} />
-      <h3 className="mt-3 text-lg font-bold leading-snug">{course.title}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Badges course={course} />
+        {enrolled && <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900">You are enrolled</span>}
+      </div>
+      {React.createElement(`h${level}`, { className: 'mt-3 text-lg font-bold leading-snug' }, course.title)}
       <p className="mt-2 text-sm text-slate-600 line-clamp-3">{course.description}</p>
       <p className="mt-3 text-xs text-slate-600">{[course.type, course.duration].filter(Boolean).join(' · ')}</p>
       {cohortLine(course) && <p className="mt-2 text-xs font-semibold text-slate-700">{cohortLine(course)}</p>}

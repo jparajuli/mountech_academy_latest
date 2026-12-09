@@ -2,8 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { COMPANY_URL } from '../components/public/PublicLayout';
 import { Course, User, InstructorProfile } from '../types';
 import { feeLabel } from '../utils/fee';
-import CourseCard from '../components/CourseCard';
-import FilterBar from '../components/FilterBar';
 import AdminUserAccess from '../components/AdminUserAccess';
 import ManageInstructors from '../components/ManageInstructors';
 import AdminPaymentApproval from '../components/AdminPaymentApproval';
@@ -16,7 +14,7 @@ import { StudentGradingDashboard } from '../components/StudentGradingDashboard';
 import { SyllabusEditor } from '../components/Shared/SyllabusEditor';
 import { ScheduleLiveSession } from '../components/ScheduleLiveSession';
 import { 
-  LogOut, GraduationCap, ArrowUpRight, HelpCircle, 
+  LogOut, GraduationCap, ArrowUpRight, 
   Shield, Check, Lock, Server, Activity,
   Plus, Trash2, BookOpen, Sparkles, DollarSign, Award, Compass, ChevronLeft, Video
 } from 'lucide-react';
@@ -40,12 +38,12 @@ interface CoursesProps {
 
 export default function Courses({ user, onSignOut, onSelectCourse, enrolledCourseIds, teachingCourseIds = [] }: CoursesProps) {
   // Start pages link here with ?tab=...&section=...
-  const [currentMenuTab, setCurrentMenuTab] = useState<'catalog' | 'admin' | 'instructor-profile' | 'grades'>(() => {
+  const [currentMenuTab, setCurrentMenuTab] = useState<'admin' | 'instructor-profile' | 'grades'>(() => {
     const wanted = new URLSearchParams(window.location.search).get('tab');
     if (wanted === 'grades') return wanted;
     if (wanted === 'admin' && user.role === 'admin') return wanted;
     if (wanted === 'instructor-profile' && user.role === 'instructor') return wanted;
-    return 'catalog';
+    return 'grades';
   });
   const [rbacMessage, setRbacMessage] = useState('');
   const [usersError, setUsersError] = useState('');
@@ -53,10 +51,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     const wanted = new URLSearchParams(window.location.search).get('section');
     return (['users', 'instructors', 'payments', 'matrix', 'home', 'activity'] as const).find((s) => s === wanted) || 'access';
   });
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedType, setSelectedType] = useState('All');
-  const [selectedDifficulty, setSelectedDifficulty] = useState('All');
-  const [selectedTopic, setSelectedTopic] = useState('All');
 
   // Admin & Developer tab states
 
@@ -419,42 +413,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     }
   }, [currentMenuTab, user.role]);
 
-  // Hidden courses stay in the admin's course table, not in the catalog
-  const catalogList = useMemo(
-    () => (user.role === 'admin' ? coursesList.filter((c) => !c.isLocked) : coursesList),
-    [coursesList, user.role]
-  );
-
-  // Compute unique lists for filter options
-  const types = useMemo(() => {
-    return Array.from(new Set(catalogList.map((c) => c.type)));
-  }, [catalogList]);
-
-  const difficulties = useMemo(() => {
-    return Array.from(new Set(catalogList.map((c) => c.difficulty).filter(Boolean)));
-  }, [catalogList]);
-
-  const topics = useMemo(() => {
-    return Array.from(new Set(catalogList.map((c) => c.topic)));
-  }, [catalogList]);
-
-  // Filter courses based on selections
-  const filteredCourses = useMemo(() => {
-    return catalogList.filter((course) => {
-      const matchesSearch =
-        course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.instructorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.topic.toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchesType = selectedType === 'All' || course.type === selectedType;
-      const matchesDifficulty = selectedDifficulty === 'All' || course.difficulty === selectedDifficulty;
-      const matchesTopic = selectedTopic === 'All' || course.topic === selectedTopic;
-
-      return matchesSearch && matchesType && matchesDifficulty && matchesTopic;
-    });
-  }, [catalogList, searchQuery, selectedType, selectedDifficulty, selectedTopic]);
-
   return (
     <div id="courses-root" className="min-h-screen bg-white text-dark-gray font-sans flex flex-col justify-between">
       
@@ -478,13 +436,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 Dashboard
               </button>
               <button
-                onClick={() => { setCurrentMenuTab('catalog'); setSearchQuery(''); }}
-                className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'catalog' ? 'text-[#0058c6] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
+                onClick={() => navigate('/courses')}
+                className="cursor-pointer select-none py-1 border-b-2 border-transparent text-[#4b5563] hover:text-[#163d63]"
               >
-                Catalog
+                Courses
               </button>
               <button
-                onClick={() => { setCurrentMenuTab('grades'); setSearchQuery(''); }}
+                onClick={() => { setCurrentMenuTab('grades'); }}
                 className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'grades' ? 'text-[#0058c6] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
               >
                 My Grades & Credentials
@@ -573,14 +531,11 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         <button onClick={() => navigate('/dashboard')} className="pb-1 cursor-pointer text-[#4b5563]">
           Home
         </button>
-        <button 
-          onClick={() => { setCurrentMenuTab('catalog'); setSearchQuery(''); }} 
-          className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'catalog' ? 'text-[#0058c6] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
-        >
-          Catalog
+        <button onClick={() => navigate('/courses')} className="pb-1 cursor-pointer text-[#4b5563]">
+          Courses
         </button>
         <button 
-          onClick={() => { setCurrentMenuTab('grades'); setSearchQuery(''); }} 
+          onClick={() => { setCurrentMenuTab('grades'); }} 
           className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'grades' ? 'text-[#0058c6] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
         >
           Grades
@@ -613,28 +568,6 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           </>
         )}
       </div>
-
-      {/* Hero Section (Clean Minimal Centered Board) */}
-      {currentMenuTab === 'catalog' && (
-      <div id="courses-hero" className="bg-[#f9fafb] border-b border-[#e5e7eb] py-12 md:py-16 text-center w-full px-6">
-        <div className="max-w-4xl mx-auto">
-          {/* Subtle icon category badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0070f3]/10 text-[#0058c6] text-[11px] font-mono font-bold tracking-wider uppercase rounded-full mb-4">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>IT & AI TRAININGS</span>
-          </div>
-
-          <h1 id="hero-main-title" className="text-3xl md:text-5xl font-sans font-extrabold text-[#111827] tracking-tight leading-tight mb-4">
-            Learn by building. Climb without limits.
-          </h1>
-          
-          <p className="text-[#6b7280] text-sm md:text-lg leading-relaxed max-w-2xl mx-auto mb-6">
-            Practical IT and AI training from MounTech Solution.
-          </p>
-
-        </div>
-      </div>
-      )}
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-6 lg:px-8 py-10 flex-grow w-full font-sans">
@@ -1506,66 +1439,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         )}
 
           </div>
-        ) : (
-          <>
-            {/* Filter Bar Component */}
-            <FilterBar
-              searchQuery={searchQuery}
-              setSearchQuery={setSearchQuery}
-              selectedType={selectedType}
-              setSelectedType={setSelectedType}
-              selectedDifficulty={selectedDifficulty}
-              setSelectedDifficulty={setSelectedDifficulty}
-              selectedTopic={selectedTopic}
-              setSelectedTopic={setSelectedTopic}
-              types={types}
-              difficulties={difficulties}
-              topics={topics}
-              resultsCount={filteredCourses.length}
-            />
-
-            {/* Course Cards Grid */}
-            <div id="course-grid-container" className="mt-4">
-              {filteredCourses.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredCourses.map((course) => (
-                    <div key={course.id}>
-                      <CourseCard
-                        course={course}
-                        onClick={() => onSelectCourse(course)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                /* Elegant Empty State */
-                <div id="no-results-state" className="text-center py-16 bg-white rounded-xl border border-[#e5e7eb] max-w-md mx-auto p-8 shadow-xs">
-                  <div className="w-12 h-12 bg-gray-50 border border-[#e5e7eb] rounded-full flex items-center justify-center mx-auto mb-4 text-[#0058c6]">
-                    <HelpCircle className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-base font-bold text-[#111827] mb-1">No Courses Found</h3>
-                  <p className="text-[#6b7280] text-xs leading-relaxed mb-6">
-                    None of our academy modules match your specified search or selection categories.
-                  </p>
-                  <button
-                    id="reset-filters-empty-state-btn"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setSelectedType('All');
-                      setSelectedDifficulty('All');
-                      setSelectedTopic('All');
-                    }}
-                    className="px-5 py-2 bg-[#0070f3] text-white rounded-md text-xs font-semibold hover:bg-[#0051b3] transition-all cursor-pointer"
-                  >
-                    Reset Filter Settings
-                  </button>
-                </div>
-              )}
-            </div>
-
-
-          </>
-        )}
+        ) : null}
       </main>
 
       {/* Footer Bar (Clean White / Light Slate Footer) */}
@@ -1584,12 +1458,10 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Pathways</h2>
-            <ul className="text-xs space-y-2 text-[#6b7280]">
-              {topics.map((t) => (
-                <li key={t}><button onClick={() => setSelectedTopic(t)} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">{t}</button></li>
-              ))}
-            </ul>
+            <h2 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Courses</h2>
+            <p className="text-xs text-[#4b5563] leading-relaxed">
+              <button onClick={() => navigate('/courses')} className="font-semibold text-[#163d63] underline underline-offset-2 cursor-pointer">Browse all courses</button>
+            </p>
           </div>
 
           <div className="space-y-3">
