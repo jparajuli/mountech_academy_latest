@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEETING_LINK_HELP, providerOf } from "../utils/meetings.js";
 
 export const EnrollSchema = z.object({
   courseId: z
@@ -58,6 +59,25 @@ export const AdminCourseSchema = z.object({
   instructor_ids: z.array(z.union([z.string(), z.number()])).max(3).optional().nullable(),
 });
 
+// A meeting link from a tool we know, or empty to use the academy's own room
+const meetingLink = z
+  .string()
+  .trim()
+  .max(500, { message: "That link is too long." })
+  .refine((u) => u === "" || providerOf(u) !== null, { message: MEETING_LINK_HELP });
+
+export const ClassDetailsSchema = z.object({
+  meeting_url: meetingLink.optional().default(""),
+  notes: z.string().trim().max(300, { message: "Keep the note under 300 characters." }).optional().default(""),
+  recording_url: z
+    .string()
+    .trim()
+    .max(500, { message: "That link is too long." })
+    .refine((u) => u === "" || /^https:\/\/[^\s]+$/i.test(u), { message: "Enter a full link, starting with https://" })
+    .optional()
+    .default(""),
+});
+
 export const LiveSessionSchema = z.object({
   title: z.string().trim().min(1, { message: "Session title is required." }),
   start_time: z.string().trim().min(1, { message: "Start time is required." }),
@@ -65,6 +85,8 @@ export const LiveSessionSchema = z.object({
   scheduled_start_time: z.string().trim().optional().nullable(),
   is_live_scheduled: z.boolean().optional().default(true),
   cohortId: z.number().int().positive().nullable().optional(),
+  meeting_url: meetingLink.optional().default(""),
+  notes: z.string().trim().max(300, { message: "Keep the note under 300 characters." }).optional().default(""),
 });
 
 

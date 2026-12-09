@@ -3,6 +3,7 @@ import { requireAuth, requireRole, checkCourseSunset } from "../middlewares/auth
 import { requireCourseAccess, requireCourseManage } from "../middlewares/rbac.js";
 import { validateRequest } from "../middlewares/validate.js";
 import { logChange } from "../middlewares/changeLog.js";
+import { ClassDetailsSchema } from "../schemas/course.js";
 import {
   AttendanceSchema,
   CohortLearnerSchema,
@@ -19,6 +20,7 @@ import {
   deleteClass,
   deleteCohort,
   getAttendance,
+  updateClass,
   getManage,
   removeResource,
   saveAttendance,
@@ -49,6 +51,7 @@ router.post("/courses/:courseId/submissions", requireAuth, requireCourseAccess, 
 router.get("/courses/:courseId/manage", ...staff, getManage);
 router.get("/courses/:courseId/gradebook", ...staff, getGradebook);
 router.get("/courses/:courseId/sessions/:sessionId/attendance", ...staff, getAttendance);
+router.put("/courses/:courseId/sessions/:sessionId", ...staff, validateRequest(ClassDetailsSchema), logChange("Edited a class"), updateClass);
 router.put("/courses/:courseId/sessions/:sessionId/attendance", ...staff, validateRequest(AttendanceSchema), logChange("Marked attendance"), saveAttendance);
 router.put("/courses/:courseId/submissions/:submissionId/grade", ...staff, validateRequest(GradeSchema), logChange("Graded a submission"), gradeSubmission);
 router.put("/courses/:courseId/lessons/:lessonId/notes", ...staff, validateRequest(NotesSchema), logChange("Saved lesson notes"), saveNotes);

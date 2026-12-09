@@ -8,6 +8,7 @@ import multer from "multer";
 import { getHomeSettings, updateHomeSettings } from "../controllers/siteController.js";
 import { HomeSettingsSchema } from "../schemas/site.js";
 import { logChange } from "../middlewares/changeLog.js";
+import { classCalendar, sendClassReminders } from "../controllers/liveSessionController.js";
 import {
   getEnrollments,
   enroll,
@@ -73,6 +74,8 @@ router.post("/ratings", requireAuth, validateRequest(RatingSchema), submitRating
 router.post("/admin/courses/:courseId/sessions", requireAuth, requireRole(["admin"]), validateRequest(LiveSessionSchema), logChange("Scheduled a class"), createLiveSession);
 router.get("/courses/:courseId/sessions", requireAuth, requireCourseAccess, checkCourseSunset, listLiveSessions);
 router.get("/sessions/:sessionId/join", requireAuth, checkCourseSunset, joinLiveSession);
+router.get("/sessions/:sessionId/calendar.ics", requireAuth, classCalendar);
+router.all("/cron/reminders", sendClassReminders);
 router.get("/live-sessions/:lessonId/jaas-token", requireAuth, requireCourseAccess, getJaasToken);
 
 // Student Exams Phase 3 routes

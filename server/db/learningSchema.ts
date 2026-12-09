@@ -7,6 +7,11 @@ export function setupLearningSchema(db: any) {
     "ALTER TABLE courses ADD COLUMN delivery TEXT NOT NULL DEFAULT 'cohort'",
     "ALTER TABLE enrollments ADD COLUMN cohort_id INTEGER",
     "ALTER TABLE live_sessions ADD COLUMN cohort_id INTEGER",
+    "ALTER TABLE live_sessions ADD COLUMN meeting_url TEXT",
+    "ALTER TABLE live_sessions ADD COLUMN meeting_provider TEXT",
+    "ALTER TABLE live_sessions ADD COLUMN room_token TEXT",
+    "ALTER TABLE live_sessions ADD COLUMN notes TEXT",
+    "ALTER TABLE live_sessions ADD COLUMN recording_url TEXT",
   ]) {
     try {
       db.exec(statement);

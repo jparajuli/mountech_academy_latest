@@ -1,86 +1,72 @@
+import crypto from "crypto";
 import db from "../db/database.js";
 import { sendLiveClassReminderEmail } from "./email.js";
+import { classroomUrl } from "./meetings.js";
 
-export function processReminderEmails() {
+// A class is announced once, when it is at most this far away. A cron job that runs
+// every 15 minutes or more often therefore never misses one.
+export const REMINDER_WINDOW_MS = 20 * 60 * 1000;
+
+/** Emails the learners of every class starting soon. Each class is claimed first, so it is sent only once. */
+export async function processReminderEmails(now = Date.now()): Promise<{ classes: number; emails: number }> {
+  let classes = 0;
+  let emails = 0;
   try {
-    // 1. Fetch pending unsent live sessions
     const sessions = db.prepare(`
-      SELECT id, course_id, title, start_time, cohort_id
-      FROM live_sessions 
+      SELECT id, course_id, title, start_time, end_time, cohort_id
+      FROM live_sessions
       WHERE reminder_sent = 0
     `).all() as any[];
 
-    if (sessions.length === 0) {
-      return;
-    }
-
-    const currentEpoch = Date.now();
-    const fifteenMinMs = 15 * 60 * 1000;
-    // Plus 30 seconds cushion for periodic timer check misalignment
-    const maxThreshold = fifteenMinMs + 30 * 1000;
-
     for (const session of sessions) {
-      const startEpoch = new Date(session.start_time).getTime();
-      const diffMs = startEpoch - currentEpoch;
+      const diffMs = new Date(session.start_time).getTime() - now;
+      if (!(diffMs > 0 && diffMs <= REMINDER_WINDOW_MS)) continue;
 
-      // Check if session starts within the next 15 minutes, and has not yet started/expired
-      if (diffMs > 0 && diffMs <= maxThreshold) {
-        console.log(`[SCHEDULER] Live Session "${session.title}" (ID: ${session.id}) starts in ${Math.round(diffMs / 60000)} minutes. Processing notifications...`);
+      // Only the run that changes the flag sends the emails
+      if (db.prepare("UPDATE live_sessions SET reminder_sent = 1 WHERE id = ? AND reminder_sent = 0").run(session.id).changes === 0) continue;
+      classes++;
 
-        // A. Instantly mark as sent to avoid dual firing or racing
-        db.prepare("UPDATE live_sessions SET reminder_sent = 1 WHERE id = ?").run(session.id);
+      const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(session.course_id) as { title: string } | undefined;
+      const learners = db.prepare(`
+        SELECT email, name FROM enrollments
+        WHERE courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
+          AND (? IS NULL OR cohort_id = ?)
+      `).all(session.course_id, session.cohort_id, session.cohort_id) as any[];
 
-        // B. Query the associated elective course details
-        const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(session.course_id) as { title: string } | undefined;
-        const courseTitle = course ? course.title : "Mountech Corporate Elective";
-
-        // C. Track down all scholars registered for this track
-        const enrollments = db.prepare(`
-          SELECT email, name FROM enrollments
-          WHERE courseId = ? AND (payment_status IS NULL OR payment_status != 'pending')
-            AND (? IS NULL OR cohort_id = ?)
-        `).all(session.course_id, session.cohort_id, session.cohort_id) as any[];
-
-        if (enrollments.length === 0) {
-          console.log(`[SCHEDULER] No active student enrollments found for course track ID: ${session.course_id}.`);
-          continue;
-        }
-
-        console.log(`[SCHEDULER] Dispatched reminders of course "${courseTitle}" to ${enrollments.length} enrolled student(s).`);
-
-        const generatedJitsiUrl = `https://meet.jit.si/MountechAcademy-LiveClass-${session.id || session.course_id}`;
-
-        // D. Trigger the email dispatch safely
-        for (const scholar of enrollments) {
-          sendLiveClassReminderEmail(
-            scholar.email.trim(),
-            scholar.name.trim(),
+      for (const learner of learners) {
+        try {
+          await sendLiveClassReminderEmail(
+            learner.email.trim(),
+            learner.name.trim(),
             session.title.trim(),
             session.start_time,
-            generatedJitsiUrl,
-            courseTitle
-          ).catch((mailErr) => {
-            console.error(`[SCHEDULER MAIL EXCEPTION] Failed to dispatch to user ${scholar.email}:`, mailErr);
-          });
+            classroomUrl(session.course_id),
+            course?.title ?? "your course"
+          );
+          emails++;
+        } catch (err) {
+          console.error(`[REMINDER] Could not email ${learner.email}:`, err);
         }
       }
     }
   } catch (err: any) {
-    console.error("[CRITICAL SCHEDULER ERROR]", err);
+    console.error("[REMINDER] Failed:", err);
   }
+  return { classes, emails };
 }
 
+/** Whether a request carries the cron secret. Vercel Cron sends it as a bearer token. */
+export function cronAllowed(header: string | undefined): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || !header?.startsWith("Bearer ")) return false;
+  const given = Buffer.from(header.slice(7));
+  const wanted = Buffer.from(secret);
+  return given.length === wanted.length && crypto.timingSafeEqual(given, wanted);
+}
+
+// Only for running the server on a computer; Vercel runs no timers, so it calls /api/cron/reminders
 export function startLiveSessionReminderScheduler() {
-  console.log("⏰ [SYSTEM INTEGRATION] Automated Live Class Email Reminder Scheduler started successfully.");
-  
-  // Run on startup
   processReminderEmails();
-
-  // Run checking interval once every minute (60,000 milliseconds)
-  const timer = setInterval(() => {
-    processReminderEmails();
-  }, 60 * 1000);
-
-  // Safely auto-terminate on server close
+  const timer = setInterval(() => { processReminderEmails(); }, 60 * 1000);
   return () => clearInterval(timer);
 }

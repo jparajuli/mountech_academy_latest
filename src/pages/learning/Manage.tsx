@@ -159,10 +159,43 @@ function Attendance({ courseId, session, onSaved }: { courseId: string; session:
   );
 }
 
+function ClassDetails({ courseId, session, busy, run, onDone }: { courseId: string; session: api.ManageData['classes'][number]; busy: boolean; run: Run; onDone: () => void }) {
+  const [form, setForm] = useState({ meeting_url: session.meetingUrl, notes: session.notes, recording_url: session.recordingUrl });
+  return (
+    <form
+      className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await run(() => api.updateClass(courseId, session.id, form))) onDone();
+      }}
+    >
+      <label className={label}>
+        Meeting link
+        <input className={input} type="url" inputMode="url" placeholder="https://meet.google.com/…" value={form.meeting_url} onChange={(e) => setForm({ ...form, meeting_url: e.target.value })} />
+        <span className="block text-xs font-normal text-slate-600">Google Meet, Zoom, Microsoft Teams or Jitsi. Empty means the academy's private Jitsi room. Only learners of this class receive it, from 5 minutes before the start.</span>
+      </label>
+      <label className={label}>
+        Recording link (after the class)
+        <input className={input} type="url" inputMode="url" placeholder="https://…" value={form.recording_url} onChange={(e) => setForm({ ...form, recording_url: e.target.value })} />
+        <span className="block text-xs font-normal text-slate-600">Learners of this class see it under Past classes. Make sure the link can be opened by people who have it.</span>
+      </label>
+      <label className={`${label} sm:col-span-2`}>
+        Note for learners, such as a passcode (optional)
+        <input className={input} maxLength={300} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+      </label>
+      <div className="flex gap-2 sm:col-span-2">
+        <button type="submit" disabled={busy} className={`${button.primary} cursor-pointer disabled:opacity-50`}>Save</button>
+        <button type="button" className={small} onClick={onDone}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => Promise<unknown> }) {
   const id = data.course.id;
-  const [form, setForm] = useState({ title: '', start: '', minutes: '120', cohort: '' });
+  const [form, setForm] = useState({ title: '', start: '', minutes: '120', cohort: '', link: '' });
   const [open, setOpen] = useState<number | null>(null);
+  const [details, setDetails] = useState<number | null>(null);
   const cohortId = Number(form.cohort || data.cohorts[0]?.id || 0);
 
   return (
@@ -174,14 +207,19 @@ function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => P
             e.preventDefault();
             const start = new Date(form.start);
             const end = new Date(start.getTime() + Number(form.minutes) * 60_000);
-            const ok = await run(() => api.scheduleClass(id, { title: form.title, start_time: start.toISOString(), end_time: end.toISOString(), cohortId }));
-            if (ok) setForm({ ...form, title: '', start: '' });
+            const ok = await run(() => api.scheduleClass(id, { title: form.title, start_time: start.toISOString(), end_time: end.toISOString(), cohortId, meeting_url: form.link }));
+            if (ok) setForm({ ...form, title: '', start: '', link: '' });
           }}
         >
           <label className={label}>Class title<input className={input} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
           <label className={label}>Cohort<select className={input} value={cohortId} onChange={(e) => setForm({ ...form, cohort: e.target.value })}>{data.cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className={label}>Starts (your time)<input className={input} type="datetime-local" required value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></label>
           <label className={label}>Length in minutes<input className={input} type="number" required min={15} max={600} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} /></label>
+          <label className={`${label} sm:col-span-2 lg:col-span-4`}>
+            Meeting link (optional)
+            <input className={input} type="url" inputMode="url" placeholder="https://meet.google.com/…" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
+            <span className="block text-xs font-normal text-slate-600">Google Meet, Zoom, Microsoft Teams or Jitsi. Leave it empty to use a private Jitsi room made by the academy. You can add or change it later.</span>
+          </label>
           <div><button type="submit" disabled={busy} className={`${button.primary} cursor-pointer disabled:opacity-50`}>Schedule class</button></div>
         </form>
       ) : (
@@ -198,14 +236,20 @@ function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => P
                 <div>
                   <p className="font-bold">{s.title}</p>
                   <p className="text-sm text-slate-600">{when(s.start)} · {data.cohorts.find((c) => c.id === s.cohortId)?.name || 'All learners (does not count for attendance)'} · {s.marked ? `${s.marked} marked` : 'attendance not marked'}</p>
+                  <p className="text-sm text-slate-600">
+                    Held on: {s.meetingUrl ? <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className={textLink}>{s.provider || 'your link'}</a> : <span>the academy's private Jitsi room (no link saved)</span>}
+                    {s.recordingUrl && <> · <a href={s.recordingUrl} target="_blank" rel="noopener noreferrer" className={textLink}>Recording</a></>}
+                  </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={small} aria-expanded={details === s.id} onClick={() => setDetails(details === s.id ? null : s.id)}>Link and recording</button>
                   <button type="button" className={small} disabled={!started} aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                     {started ? 'Attendance' : 'Attendance opens at start'}
                   </button>
                   {isAdmin && !s.marked && <button type="button" className={small} disabled={busy} onClick={() => window.confirm(`Remove the class "${s.title}"?`) && run(() => api.removeClass(id, s.id))}>Remove</button>}
                 </div>
               </div>
+              {details === s.id && <ClassDetails courseId={id} session={s} busy={busy} run={run} onDone={() => setDetails(null)} />}
               {open === s.id && <Attendance courseId={id} session={s.id} onSaved={reload} />}
             </li>
           );

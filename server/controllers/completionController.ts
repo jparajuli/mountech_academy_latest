@@ -44,7 +44,7 @@ export function getClassroom(req: Request, res: Response) {
 
   const cohortId = status?.cohort?.id ?? null;
   // Learners see their cohort's classes and course-wide ones; staff see all
-  const classes = (db.prepare("SELECT id, title, start_time, end_time, cohort_id FROM live_sessions WHERE course_id = ? ORDER BY datetime(start_time)").all(course.id) as any[])
+  const classes = (db.prepare("SELECT id, title, start_time, end_time, cohort_id, meeting_provider, recording_url FROM live_sessions WHERE course_id = ? ORDER BY datetime(start_time)").all(course.id) as any[])
     .filter((s) => !status || !s.cohort_id || s.cohort_id === cohortId)
     .map((s) => {
       const mark = db.prepare("SELECT present FROM attendance WHERE session_id = ? AND email = ?").get(s.id, email) as any;
@@ -53,6 +53,7 @@ export function getClassroom(req: Request, res: Response) {
         title: s.title,
         start: s.start_time,
         end: s.end_time,
+        recordingUrl: s.recording_url || "",
         counts: !!cohortId && s.cohort_id === cohortId,
         present: mark ? mark.present === 1 : null,
       };

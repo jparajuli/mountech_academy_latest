@@ -4,6 +4,8 @@ import jwt from "jsonwebtoken";
 import db from "../db/database.js";
 import { canManageCourse, canViewCourse, courseIdFromRef } from "../utils/access.js";
 import { enrolmentOf } from "../utils/completion.js";
+import { cronAllowed, processReminderEmails } from "../utils/reminderScheduler.js";
+import { calendarFile, meetingFor, providerName, providerOf } from "../utils/meetings.js";
 
 // A cohort's classes are for its learners and for the course's staff
 function inMyCohort(user: { email: string; role?: string }, courseId: string, cohortId: number | null) {
@@ -13,7 +15,7 @@ function inMyCohort(user: { email: string; role?: string }, courseId: string, co
 // Phase 2: Live Session Controllers
 export function createLiveSession(req: Request, res: Response) {
   const { courseId } = req.params;
-  const { title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohortId } = req.body;
+  const { title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohortId, meeting_url, notes } = req.body;
 
   try {
     const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(courseId) as { title: string } | undefined;
@@ -32,9 +34,10 @@ export function createLiveSession(req: Request, res: Response) {
     const isLive = is_live_scheduled !== false ? 1 : 0;
 
     const result = db.prepare(`
-      INSERT INTO live_sessions (course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohort_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(courseId, title.trim(), start_time, end_time, scheduledTime, isLive, cohortId ?? null);
+      INSERT INTO live_sessions (course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohort_id, meeting_url, meeting_provider, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(courseId, title.trim(), start_time, end_time, scheduledTime, isLive, cohortId ?? null,
+      meeting_url || null, meeting_url ? providerOf(meeting_url) : null, notes || null);
 
     return res.status(201).json({
       success: true,
@@ -60,7 +63,7 @@ export function listLiveSessions(req: Request, res: Response) {
 
   try {
     const sessions = db.prepare(`
-      SELECT id, course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohort_id FROM live_sessions
+      SELECT id, course_id, title, start_time, end_time, scheduled_start_time, is_live_scheduled, cohort_id, recording_url FROM live_sessions
       WHERE course_id = ?
       ORDER BY datetime(start_time) ASC
     `).all(courseId) as any[];
@@ -113,20 +116,43 @@ export function joinLiveSession(req: Request, res: Response) {
       return res.status(403).json({ error: "Forbidden: This scheduled live classroom session has already ended." });
     }
 
-    const generatedJitsiUrl = `https://meet.jit.si/MountechAcademy-LiveClass-${session.id || session.course_id}`;
+    const meeting = meetingFor(session);
 
     if (req.headers.accept?.includes("text/html") || req.query.redirect === "true") {
-      return res.redirect(generatedJitsiUrl);
+      return res.redirect(meeting.url);
     }
 
     return res.json({
       success: true,
-      meetUrl: generatedJitsiUrl
+      meetUrl: meeting.url,
+      provider: providerName(meeting.provider),
+      notes: session.notes || ""
     });
   } catch (err: any) {
     console.error("[JOIN LIVE SESSION GATEKEEPER ERR]", err);
     return res.status(500).json({ error: "Gatekeeper check failed: " + err.message });
   }
+}
+
+// GET or POST /api/cron/reminders - run by a scheduler that knows CRON_SECRET
+export async function sendClassReminders(req: Request, res: Response) {
+  if (!process.env.CRON_SECRET) return res.status(503).json({ error: "Reminders are not set up: CRON_SECRET is missing." });
+  if (!cronAllowed(req.headers.authorization)) return res.status(401).json({ error: "Not allowed." });
+  return res.json({ success: true, ...(await processReminderEmails()) });
+}
+
+// GET /api/sessions/:sessionId/calendar.ics - a calendar entry for one class
+export function classCalendar(req: Request, res: Response) {
+  const user = (req as any).user;
+  const session = db.prepare("SELECT * FROM live_sessions WHERE id = ?").get(req.params.sessionId) as any;
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  if (!canViewCourse(user, session.course_id) || !inMyCohort(user, session.course_id, session.cohort_id)) {
+    return res.status(403).json({ error: "This class is not part of your courses." });
+  }
+  const course = db.prepare("SELECT title FROM courses WHERE id = ?").get(session.course_id) as { title: string } | undefined;
+  res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="class-${session.id}.ics"`);
+  return res.send(calendarFile(session, course?.title ?? session.course_id));
 }
 
 export function getJaasToken(req: Request, res: Response) {

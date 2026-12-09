@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import db from "../db/database.js";
 import { addCourseInstructor } from "../utils/instructors.js";
 import { emailAssignedInstructors } from "../utils/notifications.js";
+import { providerName, providerOf } from "../utils/meetings.js";
 import { APPROVED, attendanceOf, cohortById, issueIfEarned, moduleList } from "../utils/completion.js";
 
 const courseRow = (id: string) => db.prepare("SELECT id, title, delivery, syllabus FROM courses WHERE id = ?").get(id) as any;
@@ -50,13 +51,17 @@ export function getManage(req: Request, res: Response) {
       };
     });
 
-  const classes = (db.prepare("SELECT id, title, start_time, end_time, cohort_id FROM live_sessions WHERE course_id = ? ORDER BY datetime(start_time)").all(course.id) as any[])
+  const classes = (db.prepare("SELECT id, title, start_time, end_time, cohort_id, meeting_url, meeting_provider, notes, recording_url FROM live_sessions WHERE course_id = ? ORDER BY datetime(start_time)").all(course.id) as any[])
     .map((s) => ({
       id: s.id,
       title: s.title,
       start: s.start_time,
       end: s.end_time,
       cohortId: s.cohort_id,
+      meetingUrl: s.meeting_url || "",
+      provider: providerName(s.meeting_provider) || (s.meeting_url ? "" : "Mountech room"),
+      notes: s.notes || "",
+      recordingUrl: s.recording_url || "",
       marked: count("SELECT COUNT(*) AS n FROM attendance WHERE session_id = ?", s.id),
     }));
 
@@ -165,6 +170,16 @@ export function setLearnerCohort(req: Request, res: Response) {
       AND (SELECT COUNT(DISTINCT LOWER(email)) FROM enrollments WHERE cohort_id = ? AND LOWER(email) != ? AND ${APPROVED}) < ?
   `).run(cohort.id, email, courseId, cohort.id, email, cohort.seats);
   if (!result.changes) return res.status(409).json({ error: "This cohort is full." });
+  res.json({ success: true });
+}
+
+// Staff of the course set where a class is held, a note for learners, and the recording afterwards
+export function updateClass(req: Request, res: Response) {
+  const session = classOfCourse(req.params.courseId, req.params.sessionId);
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  const { meeting_url, notes, recording_url } = req.body;
+  db.prepare("UPDATE live_sessions SET meeting_url = ?, meeting_provider = ?, notes = ?, recording_url = ? WHERE id = ?")
+    .run(meeting_url || null, meeting_url ? providerOf(meeting_url) : null, notes || null, recording_url || null, session.id);
   res.json({ success: true });
 }
 
