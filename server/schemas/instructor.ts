@@ -35,6 +35,11 @@ export const CreateExamSchema = z.object({
   exam_type: z.enum(["lesson", "final"]).optional().default("final"),
   lesson_id: z.number().int().optional().nullable(),
   quiz_data: z.any().optional().nullable(),
+  max_attempts: z.number().int().min(1, { message: "Attempts must be at least 1." }).max(50).optional().nullable(),
+  opens_at: z.string().datetime({ offset: true, message: "Opening date is not valid." }).optional().nullable(),
+  closes_at: z.string().datetime({ offset: true, message: "Closing date is not valid." }).optional().nullable(),
+}).refine((e) => !e.opens_at || !e.closes_at || new Date(e.closes_at) > new Date(e.opens_at), {
+  message: "The closing date must be after the opening date.",
 });
 
 export const CreateQuestionSchema = z.object({

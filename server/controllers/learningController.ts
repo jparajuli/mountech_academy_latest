@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import db from "../db/database.js";
 import { canManageCourse, canViewCourse } from "../utils/access.js";
 import { issueIfEarned } from "../utils/completion.js";
+import { attemptsLeft, availability, startProblem } from "../utils/examRules.js";
 
 // GET /api/courses/:courseId/student-exams - List published exams for student in a course
 export function getCourseExamsForStudent(req: Request, res: Response) {
@@ -15,7 +16,7 @@ export function getCourseExamsForStudent(req: Request, res: Response) {
     }
 
     const exams = db.prepare(`
-      SELECT id, course_id, title, description, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id 
+      SELECT id, course_id, title, description, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id, max_attempts, opens_at, closes_at
       FROM exams 
       WHERE course_id = ? AND is_published = 1
     `).all(courseId) as any[];
@@ -87,7 +88,9 @@ export function getCourseExamsForStudent(req: Request, res: Response) {
         attempts,
         passed,
         bestAttempt,
-        isLocked
+        isLocked,
+        availability: availability(exam),
+        attemptsLeft: attemptsLeft(exam, email)
       };
     });
 
@@ -266,7 +269,7 @@ export function startStudentExam(req: Request, res: Response) {
 
     // 2. Fetch exam and verify it exists & is published
     const exam = db.prepare(`
-      SELECT id, title, description, questions_to_display, passing_score_percentage, is_published, duration_minutes, exam_type, lesson_id, quiz_data
+      SELECT id, title, description, questions_to_display, passing_score_percentage, is_published, duration_minutes, exam_type, lesson_id, quiz_data, max_attempts, opens_at, closes_at
       FROM exams
       WHERE id = ? AND course_id = ?
     `).get(examId, courseId) as any;
@@ -277,6 +280,12 @@ export function startStudentExam(req: Request, res: Response) {
 
     if (exam.is_published !== 1 && !canManageCourse(user, courseId)) {
       return res.status(403).json({ error: "Access Denied: This exam is not currently published." });
+    }
+
+    // Open and close dates and the attempt limit apply to learners, not to the people who run the course
+    if (!canManageCourse(user, courseId)) {
+      const problem = startProblem(exam, email);
+      if (problem) return res.status(403).json({ error: problem, code: "EXAM_NOT_AVAILABLE" });
     }
 
     // A. 3-hour wait between attempts at a final exam; module quizzes have none

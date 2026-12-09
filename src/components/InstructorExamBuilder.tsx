@@ -4,6 +4,7 @@ import {
   fetchCourseExams, 
   createCourseExam, 
   deleteCourseExam, 
+  duplicateCourseExam,
   updateCourseExamDetails, 
   fetchCourseLessons
 } from '../api';
@@ -29,8 +30,17 @@ import {
   BookOpen,
   ArrowUp,
   ArrowDown,
-  RefreshCw
+  RefreshCw,
+  Copy,
+  Eye,
+  Settings
 } from 'lucide-react';
+import { ExamAvailabilityFields } from './ExamAvailabilityFields';
+import type { Availability } from './ExamAvailabilityFields';
+import { ExamSettings } from './ExamSettings';
+import type { ExamSettingsValue } from './ExamSettings';
+import { ExamPreview } from './ExamPreview';
+import { windowLine } from '../utils/examWindow';
 
 interface InstructorExamBuilderProps {
   courseId: string;
@@ -50,12 +60,15 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
   const [examQuestionsToDisplay, setExamQuestionsToDisplay] = useState<number>(5);
   const [examPassingScorePercentage, setExamPassingScorePercentage] = useState<number>(70);
   const [examDurationMinutes, setExamDurationMinutes] = useState<number>(30);
-  const [examChapterId, setExamChapterId] = useState<string>('');
   const [examType, setExamType] = useState<'lesson' | 'final'>('final');
   const [lessonReference, setLessonReference] = useState<string>('');
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [selectedLessonId, setSelectedLessonId] = useState<string>('');
   const [submittingExam, setSubmittingExam] = useState<boolean>(false);
+  const [availability, setAvailability] = useState<Availability>({ max_attempts: null, opens_at: null, closes_at: null });
+  const [view, setView] = useState<'questions' | 'settings' | 'preview'>('questions');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [savingSettings, setSavingSettings] = useState<boolean>(false);
 
   // Selected Exam for builder interaction
   const [selectedExam, setSelectedExam] = useState<Exam | null>(null);
@@ -142,7 +155,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
         questions_to_display: Number(examQuestionsToDisplay) || 5,
         passing_score_percentage: Number(examPassingScorePercentage) || 70,
         duration_minutes: Number(examDurationMinutes) || 30,
-        chapter_id: examChapterId ? examChapterId : null,
+        ...availability,
         exam_type: examType,
         lesson_reference: examType === 'lesson' ? lessonReference : null,
         lesson_id: examType === 'lesson' && selectedLessonId ? Number(selectedLessonId) : null,
@@ -154,7 +167,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
         setExamQuestionsToDisplay(5);
         setExamPassingScorePercentage(70);
         setExamDurationMinutes(30);
-        setExamChapterId('');
+        setAvailability({ max_attempts: null, opens_at: null, closes_at: null });
         setExamType('final');
         setLessonReference('');
         setSelectedLessonId(lessons.length > 0 ? String(lessons[0].id) : '');
@@ -193,9 +206,53 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
     }
   };
 
+  const handleDuplicate = async (examId: number) => {
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await duplicateCourseExam(examId);
+      if (res.success) {
+        setNotice('Copied. The copy is a draft with the same questions and settings, but no dates.');
+        await loadExams();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Could not copy the exam.');
+    }
+  };
+
+  // Settings are saved with the questions that are already saved, not with edits still in progress
+  const handleSaveSettings = async (value: ExamSettingsValue) => {
+    if (!selectedExam?.id) return;
+    setSavingSettings(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await updateCourseExamDetails(selectedExam.id, {
+        ...value,
+        is_published: !!selectedExam.is_published,
+        chapter_id: selectedExam.chapter_id,
+        exam_type: selectedExam.exam_type,
+        lesson_reference: selectedExam.lesson_reference,
+        lesson_id: selectedExam.lesson_id,
+        quiz_data: selectedExam.questions || [],
+      });
+      if (res.success) {
+        setSelectedExam({ ...selectedExam, ...value });
+        setNotice('Settings saved.');
+        await loadExams();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Could not save the settings.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
   // Select Exam and clone its questions locally
   const handleSelectExam = (exam: Exam) => {
     setSelectedExam(exam);
+    setView('questions');
+    setNotice(null);
     setLocalQuestions(exam.questions || []);
     setActiveQuestion(null);
     setQuestionError(null);
@@ -446,21 +503,6 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-bold font-mono text-gray-500 uppercase tracking-wider mb-1">Evaluation Scope (Pre-requisites Apply)</label>
-                    <select
-                      value={examChapterId}
-                      onChange={(e) => setExamChapterId(e.target.value)}
-                      className="w-full text-xs border border-gray-250 rounded-lg p-2.5 focus:border-indigo-550 bg-white font-mono"
-                    >
-                      <option value="">Course Final / Universal (All preceding units required)</option>
-                      {courseSyllabus.map((slice, idx) => (
-                        <option key={idx} value={slice.chapter}>
-                          {slice.chapter}: {slice.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -534,6 +576,8 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
                     </div>
                   )}
                 </div>
+
+                <ExamAvailabilityFields idPrefix="create" value={availability} onChange={setAvailability} />
 
                 <p className="text-xs text-gray-600">A new exam starts as a draft. Add its questions, check them, then publish it.</p>
 
@@ -626,6 +670,8 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
             </div>
           )}
 
+          {notice && <p role="status" className="rounded-lg border border-emerald-400 bg-emerald-50 p-3 text-sm text-emerald-950">{notice}</p>}
+
           {loading ? (
             <div className="py-12 text-center flex flex-col items-center justify-center bg-white border border-gray-150 rounded-xl shadow-xs">
               <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mb-2" />
@@ -677,6 +723,12 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
                       </span>
                     </div>
 
+                    {(exam.max_attempts || windowLine(exam)) && (
+                      <p className="text-sm text-slate-800">
+                        {[exam.max_attempts ? `${exam.max_attempts} ${exam.max_attempts === 1 ? 'attempt' : 'attempts'} allowed` : '', windowLine(exam)].filter(Boolean).join('. ')}
+                      </p>
+                    )}
+
                     <p className="text-xs text-gray-500 line-clamp-3 leading-relaxed">
                       {exam.description || <span className="italic text-gray-400">No descriptive guidelines documented yet.</span>}
                     </p>
@@ -685,10 +737,19 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
                   <div className="border-t border-gray-100 pt-4 mt-5 flex items-center justify-between text-xs font-semibold font-mono text-gray-500 select-none">
                     <div className="flex flex-col gap-0.5">
                       <span>{exam.questions?.length || 0} Questions in Bank</span>
-                      <span className="text-[10px] text-gray-400">Draw limit: {exam.questions_to_display || 5} • Required: {exam.passing_score_percentage || 70}% • Duration: {exam.duration_minutes || 30} mins</span>
+                      <span className="text-sm text-slate-700">{exam.questions_to_display || 5} per attempt. Pass mark {exam.passing_score_percentage || 70}%. {exam.duration_minutes || 30} minutes.</span>
                     </div>
                     
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicate(exam.id!)}
+                        className="inline-flex items-center gap-1 h-9 px-2.5 text-sm font-semibold text-slate-800 border border-slate-400 hover:bg-slate-100 rounded-lg cursor-pointer"
+                      >
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                        <span>Make a copy</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => handleDeleteExam(exam.id!)}
@@ -754,7 +815,26 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
           </div>
 
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+          {notice && <p role="status" className="rounded-lg border border-emerald-400 bg-emerald-50 p-3 text-sm text-emerald-950">{notice}</p>}
 
+          <div role="group" aria-label="Exam views" className="flex flex-wrap gap-2">
+            {([['questions', 'Questions', null], ['settings', 'Settings', <Settings key="s" className="w-4 h-4" aria-hidden="true" />], ['preview', 'Preview as learner', <Eye key="p" className="w-4 h-4" aria-hidden="true" />]] as const).map(([id, label, icon]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => { setView(id); setNotice(null); }}
+                className={`inline-flex items-center gap-1.5 h-10 px-4 text-sm font-semibold rounded-lg border cursor-pointer ${view === id ? 'bg-indigo-700 border-indigo-700 text-white' : 'bg-white border-slate-400 text-slate-800 hover:bg-slate-100'}`}
+              >
+                {icon}{label}
+              </button>
+            ))}
+          </div>
+
+          {view === 'settings' && <ExamSettings key={selectedExam.id} exam={selectedExam} saving={savingSettings} onSave={handleSaveSettings} />}
+          {view === 'preview' && <ExamPreview exam={selectedExam} questions={localQuestions} />}
+
+          {view === 'questions' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* LEFT COLUMN: Dynamic Question Form */}
             <div className="lg:col-span-5 space-y-6 bg-slate-50/50 border border-gray-150 rounded-xl p-5 shadow-2xs">
@@ -1046,6 +1126,7 @@ export const InstructorExamBuilder: React.FC<InstructorExamBuilderProps> = ({ co
               )}
             </div>
           </div>
+          )}
         </div>
       )}
 

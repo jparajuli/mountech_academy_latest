@@ -470,7 +470,7 @@ function CourseManagementView({ course, onBack }: CourseManagementProps) {
           </button>
           <button
             onClick={() => setActiveTab('exams')}
-            className={`pb-3 border-b-2 hover:text-[#0070f3] cursor-pointer transition-colors flex items-center gap-2 ${activeTab === 'exams' ? 'text-[#0070f3] border-[#0070f3]' : 'text-gray-500 border-transparent'}`}
+            className={`pb-3 border-b-2 hover:text-[#0070f3] cursor-pointer transition-colors flex items-center gap-2 ${activeTab === 'exams' ? 'text-blue-700 border-blue-700' : 'text-gray-500 border-transparent'}`}
           >
             <ClipboardList className="w-4 h-4" />
             <span>Exam Builder</span>

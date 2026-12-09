@@ -16,6 +16,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { startStudentExam, submitStudentExamAnswers } from '../api';
 import { Exam, ExamQuestion } from '../types';
+import { windowLine } from '../utils/examWindow';
 
 interface StudentExamTakerProps {
   courseId: string;
@@ -169,6 +170,12 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
     }
   };
 
+  const blocked =
+    exam.availability === 'not_open' ? 'This exam has not opened yet.'
+    : exam.availability === 'closed' ? 'This exam has closed.'
+    : exam.attemptsLeft === 0 ? 'You have used all your attempts.'
+    : null;
+
   const handleSelectOption = (qId: number, val: string) => {
     setAnswers(prev => ({
       ...prev,
@@ -255,7 +262,15 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
                   <li>You need {exam.passing_score_percentage || 70}% to pass.</li>
                   <li>This attempt has {exam.questions_to_display || 5} questions.</li>
                   <li>You have {exam.duration_minutes || 30} minutes. When time runs out, your answers are submitted.</li>
+                  {exam.max_attempts ? (
+                    <li>
+                      You can try {exam.max_attempts} {exam.max_attempts === 1 ? 'time' : 'times'}.
+                      {exam.attemptsLeft !== null && exam.attemptsLeft !== undefined && ` You have ${exam.attemptsLeft} ${exam.attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`}
+                    </li>
+                  ) : null}
+                  {windowLine(exam) && <li>{windowLine(exam)}.</li>}
                 </ul>
+                {blocked && <p role="status" className="font-semibold text-red-800">{blocked}</p>}
               </div>
 
               <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-4 text-xs font-mono">
@@ -291,7 +306,7 @@ export const StudentExamTaker: React.FC<StudentExamTakerProps> = ({ courseId, ex
               <button
                 type="button"
                 onClick={handleStartExam}
-                disabled={loading}
+                disabled={loading || !!blocked}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all cursor-pointer shadow-sm disabled:opacity-50 select-none animate-pulse"
               >
                 {loading ? (

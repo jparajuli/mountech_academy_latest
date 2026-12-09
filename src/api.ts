@@ -471,6 +471,9 @@ export async function createCourseExam(courseId: string, examData: {
   exam_type?: "lesson" | "final";
   lesson_reference?: string | null;
   lesson_id?: number | null;
+  max_attempts?: number | null;
+  opens_at?: string | null;
+  closes_at?: string | null;
 }): Promise<{ success: boolean; message: string; examId: number }> {
   return apiFetch(`/api/instructor/courses/${courseId}/exams`, {
     method: 'POST',
@@ -479,6 +482,10 @@ export async function createCourseExam(courseId: string, examData: {
 }
 
 // Delete Course Exam
+export async function duplicateCourseExam(examId: number): Promise<{ success: boolean; examId: number }> {
+  return apiFetch(`/api/instructor/exams/${examId}/duplicate`, { method: 'POST' });
+}
+
 export async function deleteCourseExam(examId: number): Promise<{ success: boolean; message: string }> {
   return apiFetch(`/api/instructor/exams/${examId}`, {
     method: 'DELETE',
@@ -521,6 +528,9 @@ export async function updateCourseExamDetails(examId: number, examData: {
   lesson_reference?: string | null;
   lesson_id?: number | null;
   quiz_data?: any[] | null;
+  max_attempts?: number | null;
+  opens_at?: string | null;
+  closes_at?: string | null;
 }): Promise<{ success: boolean; message: string }> {
   return apiFetch(`/api/instructor/exams/${examId}`, {
     method: 'PUT',

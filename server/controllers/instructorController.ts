@@ -427,10 +427,37 @@ export function updateCourseSyllabus(req: Request, res: Response) {
   }
 }
 
+const isoOrNull = (value: unknown) => (value ? new Date(String(value)).toISOString() : null);
+
+// POST /api/instructor/exams/:examId/duplicate - Copy an exam and its questions as a new draft
+export function duplicateCourseExam(req: Request, res: Response) {
+  try {
+    const source = db.prepare("SELECT * FROM exams WHERE id = ?").get(req.params.examId) as any;
+    if (!source) return res.status(404).json({ error: "Exam not found." });
+
+    let quiz = source.quiz_data as string | null;
+    if (!quiz) {
+      const legacy = db.prepare("SELECT id, question_text, question_type, options, correct_answer, points FROM exam_questions WHERE exam_id = ? ORDER BY id ASC").all(source.id) as any[];
+      quiz = JSON.stringify(legacy.map((q) => ({ ...q, options: JSON.parse(q.options || "[]") })));
+    }
+
+    // The copy starts as a draft with no dates, so nothing reaches learners by accident
+    const result = db.prepare(`
+      INSERT INTO exams (course_id, title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id, quiz_data, max_attempts)
+      VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(source.course_id, `Copy of ${source.title}`.slice(0, 200), source.description || "", source.questions_to_display, source.passing_score_percentage, source.duration_minutes, source.exam_type, source.lesson_reference, source.lesson_id, quiz, source.max_attempts);
+
+    return res.status(201).json({ success: true, examId: result.lastInsertRowid });
+  } catch (err: any) {
+    console.error("[DUPLICATE EXAM ERR]", err);
+    return res.status(500).json({ error: "Failed to copy the exam: " + err.message });
+  }
+}
+
 // POST /api/instructor/courses/:courseId/exams - Create a course exam
 export function createCourseExam(req: Request, res: Response) {
   const { courseId } = req.params;
-  const { title, description, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id } = req.body;
+  const { title, description, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id, max_attempts, opens_at, closes_at } = req.body;
 
   try {
     const questionsToDisplayVal = Number(questions_to_display) || 5;
@@ -441,9 +468,9 @@ export function createCourseExam(req: Request, res: Response) {
     const lessonIdVal = lesson_id !== undefined && lesson_id !== null && lesson_id !== "" ? Number(lesson_id) : null;
 
     const result = db.prepare(`
-      INSERT INTO exams (course_id, title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(courseId, title.trim(), (description || "").trim(), 0, questionsToDisplayVal, passingScoreVal, durationMinutesVal, examTypeVal, lessonRefVal, lessonIdVal);
+      INSERT INTO exams (course_id, title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id, max_attempts, opens_at, closes_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(courseId, title.trim(), (description || "").trim(), 0, questionsToDisplayVal, passingScoreVal, durationMinutesVal, examTypeVal, lessonRefVal, lessonIdVal, max_attempts || null, isoOrNull(opens_at), isoOrNull(closes_at));
 
     return res.status(201).json({
       success: true,
@@ -459,7 +486,7 @@ export function createCourseExam(req: Request, res: Response) {
 // PUT /api/instructor/exams/:examId - Update course exam configurations
 export function updateCourseExam(req: Request, res: Response) {
   const { examId } = req.params;
-  const { title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id, quiz_data } = req.body;
+  const { title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_reference, lesson_id, quiz_data, max_attempts, opens_at, closes_at } = req.body;
 
   try {
     const publishedVal = (is_published === true || is_published === 1) ? 1 : 0;
@@ -475,11 +502,20 @@ export function updateCourseExam(req: Request, res: Response) {
       return res.status(400).json({ error: "Add at least one question before publishing." });
     }
 
+    // A request that leaves these out keeps what is saved; null clears them
+    const kept = db.prepare("SELECT max_attempts, opens_at, closes_at FROM exams WHERE id = ?").get(examId) as any;
+    const attemptsVal = max_attempts === undefined ? kept?.max_attempts ?? null : max_attempts || null;
+    const opensVal = opens_at === undefined ? kept?.opens_at ?? null : isoOrNull(opens_at);
+    const closesVal = closes_at === undefined ? kept?.closes_at ?? null : isoOrNull(closes_at);
+    if (opensVal && closesVal && new Date(closesVal) <= new Date(opensVal)) {
+      return res.status(400).json({ error: "The closing date must be after the opening date." });
+    }
+
     db.prepare(`
       UPDATE exams
-      SET title = ?, description = ?, is_published = ?, questions_to_display = ?, passing_score_percentage = ?, duration_minutes = ?, exam_type = ?, lesson_reference = ?, lesson_id = ?, quiz_data = ?
+      SET title = ?, description = ?, is_published = ?, questions_to_display = ?, passing_score_percentage = ?, duration_minutes = ?, exam_type = ?, lesson_reference = ?, lesson_id = ?, quiz_data = ?, max_attempts = ?, opens_at = ?, closes_at = ?
       WHERE id = ?
-    `).run(title.trim(), (description || "").trim(), publishedVal, questionsToDisplayVal, passingScoreVal, durationMinutesVal, examTypeVal, lessonRefVal, lessonIdVal, quizDataStr, examId);
+    `).run(title.trim(), (description || "").trim(), publishedVal, questionsToDisplayVal, passingScoreVal, durationMinutesVal, examTypeVal, lessonRefVal, lessonIdVal, quizDataStr, attemptsVal, opensVal, closesVal, examId);
 
     return res.json({
       success: true,
