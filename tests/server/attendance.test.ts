@@ -4,6 +4,7 @@ import app from '../../server/app';
 import db from '../../server/db/database';
 import { setupLearningSchema } from '../../server/db/learningSchema';
 import { createToken } from '../../server/middlewares/auth';
+import { minutesOf, parseAttendanceReport, parseCsv, ReportError } from '../../server/utils/attendanceReport';
 
 const people = {
   admin: 'admin@mountech.academy',
@@ -156,5 +157,106 @@ describe('attendance export', () => {
     expect(feb.text.trim().split('\r\n')).toHaveLength(2);
     expect(feb.text).not.toContain(people.asha);
     expect((await csv('teacher', '?cohort=999999')).status).toBe(400);
+  });
+});
+
+const ZOOM = [
+  'Topic,ID,Host,Duration (minutes),Start time,End time,Participants',
+  'Lab,123 456 789,tara@x.org,90,"Dec 9, 2026 05:43 PM","Dec 9, 2026 07:13 PM",4',
+  '',
+  'Name (original name),User email,Total duration (minutes),Guest',
+  'Asha R.,Asha@Att.Test,40,No',
+  'Asha R.,asha@att.test,10,No',
+  'Somebody Else,stranger@elsewhere.test,85,Yes',
+  '"Karki, Binod",,70,Yes',
+].join('\r\n');
+
+const MEET = [
+  'First name,Last name,Email,Duration,Time joined,Time exited',
+  'Asha,Rai,asha@att.test,1 hr 5 min,5:43 PM,6:48 PM',
+  'Binod,Karki,binod@att.test,12 min,5:50 PM,6:02 PM',
+  'Guest,Person,,30 sec,5:50 PM,5:51 PM',
+].join('\n');
+
+describe('reading a Google Meet or Zoom report', () => {
+  it('splits CSV text with quotes, other separators and a byte order mark', () => {
+    expect(parseCsv('\uFEFFa,"b, ""c""",d\r\n1,2,3', ',')).toEqual([['a', 'b, "c"', 'd'], ['1', '2', '3']]);
+    expect(parseAttendanceReport('Name;Email;Duration\nA;a@x.org;5').map((r) => r.minutes)).toEqual([5]);
+    expect(parseAttendanceReport('Name\tEmail\tDuration\nA\ta@x.org\t7')[0]).toMatchObject({ email: 'a@x.org', minutes: 7 });
+  });
+
+  it('reads durations written in the ways Meet and Zoom write them', () => {
+    expect(minutesOf('1 hr 5 min')).toBe(65);
+    expect(minutesOf('45 min')).toBe(45);
+    expect(minutesOf('2 hr')).toBe(120);
+    expect(minutesOf('30 sec')).toBe(0);
+    expect(minutesOf('1:05:30')).toBe(65);
+    expect(minutesOf('42')).toBe(42);
+    expect(minutesOf('soon')).toBeNull();
+    expect(minutesOf('')).toBeNull();
+  });
+
+  it('finds the people table below the meeting details, and the Meet first and last name columns', () => {
+    const zoom = parseAttendanceReport(ZOOM);
+    expect(zoom).toHaveLength(4);
+    expect(zoom[0]).toEqual({ name: 'Asha R.', email: 'asha@att.test', minutes: 40 });
+    expect(parseAttendanceReport(MEET)[0]).toEqual({ name: 'Asha Rai', email: 'asha@att.test', minutes: 65 });
+  });
+
+  it('explains a file that is not an attendance report', () => {
+    expect(() => parseAttendanceReport('')).toThrow(ReportError);
+    expect(() => parseAttendanceReport('Name,Score\nA,5')).toThrow(/no Email column/);
+    expect(() => parseAttendanceReport('Name,Email\nA,a@x.org')).toThrow(/no Duration column/);
+    expect(() => parseAttendanceReport('Name,Email,Duration\n')).toThrow(/No participants/);
+  });
+});
+
+describe('importing a report for a class', () => {
+  const url = () => `${C}/sessions/${started}/attendance/import`;
+  const send = (who: Who, body: string, to = url()) => request(app).post(to).set(as(who)).set('Content-Type', 'text/plain').send(body);
+
+  it('is for the course staff only', async () => {
+    for (const who of ['other', 'asha', 'outsider'] as const) expect((await send(who, ZOOM)).status, who).toBe(403);
+    expect((await request(app).post(url()).set('Content-Type', 'text/plain').send(ZOOM)).status).toBe(401);
+  });
+
+  it('shows minutes for the learners of the class, joins repeated lines, and keeps strangers apart', async () => {
+    const res = await send('teacher', ZOOM);
+    expect(res.status).toBe(200);
+    expect(res.body.classMinutes).toBe(90);
+    const by = (email: string) => res.body.learners.find((l: any) => l.email === email);
+    expect(by(people.asha)).toMatchObject({ minutes: 50, matchedBy: 'email' });
+    expect(by(people.binod)).toMatchObject({ minutes: null, matchedBy: null }); // the line without an email does not match "=HYPERLINK..."
+    expect(res.body.learners.map((l: any) => l.email)).not.toContain(people.chandra);
+    expect(res.body.unmatched.map((u: any) => u.email)).toContain('stranger@elsewhere.test');
+    expect(res.body.unmatched.map((u: any) => u.name)).toContain('Karki, Binod');
+  });
+
+  it('matches a line without an email by name only when one learner has that name', async () => {
+    const res = await send('admin', 'Name,Email,Duration\nAsha Rai,,33\nChandra Thapa,,50');
+    expect(res.body.learners.find((l: any) => l.email === people.asha)).toMatchObject({ minutes: 33, matchedBy: 'name' });
+    expect(res.body.unmatched.map((u: any) => u.name)).toEqual(['Chandra Thapa']); // learner of another cohort
+  });
+
+  it('saves nothing', async () => {
+    const count = () => (db.prepare('SELECT COUNT(*) AS n FROM attendance_log').get() as any).n;
+    const before = count();
+    await send('teacher', MEET);
+    expect(count()).toBe(before);
+  });
+
+  it('refuses a bad file or a class that has not started', async () => {
+    expect((await send('teacher', 'Name,Score\nA,5')).status).toBe(400);
+    expect((await send('teacher', '')).status).toBe(400);
+    expect((await send('teacher', ZOOM, `${C}/sessions/${soon + 1}/attendance/import`)).status).toBe(409);
+    expect((await send('teacher', ZOOM, `${C}/sessions/999999/attendance/import`)).status).toBe(404);
+  });
+
+  it('accepts a report larger than the usual request limit', async () => {
+    const lines = Array.from({ length: 4000 }, (_, i) => `Person ${i},p${i}@bulk.test,${i % 90}`);
+    const res = await send('teacher', ['Name,Email,Duration', ...lines].join('\n'));
+    expect(res.status).toBe(200);
+    expect(res.body.unmatchedCount).toBe(4000);
+    expect(res.body.unmatched).toHaveLength(50);
   });
 });

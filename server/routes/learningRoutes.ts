@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import { requireAuth, requireRole, checkCourseSunset } from "../middlewares/auth.js";
 import { requireCourseAccess, requireCourseManage } from "../middlewares/rbac.js";
 import { validateRequest } from "../middlewares/validate.js";
@@ -21,6 +21,7 @@ import {
   deleteCohort,
   exportAttendance,
   getAttendance,
+  previewAttendanceImport,
   updateClass,
   getManage,
   removeResource,
@@ -53,6 +54,8 @@ router.get("/courses/:courseId/manage", ...staff, getManage);
 router.get("/courses/:courseId/gradebook", ...staff, getGradebook);
 router.get("/courses/:courseId/attendance.csv", ...staff, exportAttendance);
 router.get("/courses/:courseId/sessions/:sessionId/attendance", ...staff, getAttendance);
+// The report is sent as plain text so it can be larger than the usual request limit
+router.post("/courses/:courseId/sessions/:sessionId/attendance/import", ...staff, express.text({ type: "*/*", limit: "1mb" }), previewAttendanceImport);
 router.put("/courses/:courseId/sessions/:sessionId", ...staff, validateRequest(ClassDetailsSchema), logChange("Edited a class"), updateClass);
 router.put("/courses/:courseId/sessions/:sessionId/attendance", ...staff, validateRequest(AttendanceSchema), logChange("Marked attendance"), saveAttendance);
 router.put("/courses/:courseId/submissions/:submissionId/grade", ...staff, validateRequest(GradeSchema), logChange("Graded a submission"), gradeSubmission);

@@ -129,6 +129,10 @@ function Attendance({ courseId, session, onSaved }: { courseId: string; session:
   const [changes, setChanges] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
   const [query, setQuery] = useState('');
+  const [report, setReport] = useState<api.ReportPreview | null>(null);
+  const [minimum, setMinimum] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [reading, setReading] = useState(false);
 
   if (!data) return <p className="text-sm text-slate-600">{error || 'Loading…'}</p>;
   if (!data.learners.length) return <p className="text-sm text-slate-600">No learner is expected at this class yet.</p>;
@@ -136,6 +140,30 @@ function Attendance({ courseId, session, onSaved }: { courseId: string; session:
   const shown = data.learners.filter((l) => `${l.name} ${l.email}`.toLowerCase().includes(query.trim().toLowerCase()));
   const count = data.learners.filter(present).length;
   const setAll = (value: boolean) => { setSaved(false); setChanges({ ...changes, ...Object.fromEntries(shown.map((l) => [l.email, value])) }); };
+  const inReport = (l: api.AttendanceLearner) => report?.learners.find((r) => r.email === l.email);
+  // Tick everyone who stayed at least the minimum number of minutes; the instructor still checks and saves
+  const applyReport = (r: api.ReportPreview, min: number) => {
+    setSaved(false);
+    setChanges(Object.fromEntries(r.learners.map((l) => [l.email, l.minutes !== null && l.minutes >= min])));
+  };
+  const readFile = async (file: File | undefined) => {
+    if (!file) return;
+    setReportError('');
+    setReading(true);
+    try {
+      if (file.size > 1_000_000) throw new Error('This file is larger than 1 MB. Download the participants report as a CSV file.');
+      const r = await api.readAttendanceReport(courseId, session, await file.text());
+      const min = Math.max(1, Math.round(r.classMinutes / 2));
+      setReport(r);
+      setMinimum(String(min));
+      applyReport(r, min);
+    } catch (e: any) {
+      setReport(null);
+      setReportError(e.message);
+    } finally {
+      setReading(false);
+    }
+  };
   const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -150,6 +178,44 @@ function Attendance({ courseId, session, onSaved }: { courseId: string; session:
       <p className="text-sm text-slate-600">
         "Opened the class link" shows that a learner clicked Join. It does not prove they stayed, so you decide who was present.
       </p>
+      <details className="rounded-lg border border-slate-200 p-3" open={!!report || !!reportError}>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-800">Import a Google Meet or Zoom report</summary>
+        <div className="mt-2 space-y-3">
+          <p className="text-sm text-slate-600">
+            Download the attendance report of this meeting as a CSV file (in Google Meet, the attendance report that is sent after the meeting; in Zoom, the participants report) and choose it here.
+            Learners are matched by email. Nothing is saved until you press Save attendance.
+          </p>
+          <label className={label}>
+            Report file (.csv)
+            <input className={input} type="file" accept=".csv,text/csv,.txt" disabled={reading} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {reading && <p role="status" className="text-sm text-slate-600">Reading the file…</p>}
+          {reportError && <p role="alert" className="text-sm text-red-700">{reportError}</p>}
+          {report && (
+            <div className="space-y-2" role="status">
+              <p className="text-sm">
+                <span className="font-semibold">{report.learners.filter((l) => l.minutes !== null).length} of {report.learners.length} learners</span> are in the report ({report.lines} lines read).
+                The class lasts {report.classMinutes} minutes.
+              </p>
+              <label className={`${label} max-w-xs`}>
+                Present if they stayed at least (minutes)
+                <input className={input} type="number" min={1} max={report.classMinutes} value={minimum}
+                  onChange={(e) => { setMinimum(e.target.value); if (Number(e.target.value) > 0) applyReport(report, Number(e.target.value)); }} />
+              </label>
+              {report.unmatchedCount > 0 && (
+                <details className="text-sm text-slate-700">
+                  <summary className="cursor-pointer">{report.unmatchedCount} {report.unmatchedCount === 1 ? 'person' : 'people'} in the report could not be matched to a learner of this class</summary>
+                  <ul className="mt-1 list-disc pl-5">
+                    {report.unmatched.map((u, i) => <li key={i}>{u.name || 'No name'}{u.email ? ` (${u.email})` : ' (no email)'}, {u.minutes} min</li>)}
+                  </ul>
+                  {report.unmatchedCount > report.unmatched.length && <p className="mt-1">…and {report.unmatchedCount - report.unmatched.length} more.</p>}
+                  <p className="mt-1">If someone joined with another email or name, tick them yourself below.</p>
+                </details>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
       <div className="flex flex-wrap items-end gap-2">
         <label className={`${label} min-w-[12rem] flex-1`}>
           Find a learner
@@ -166,6 +232,7 @@ function Attendance({ courseId, session, onSaved }: { courseId: string; session:
             <input type="checkbox" className="h-5 w-5 accent-[#163d63]" checked={present(l)} onChange={(e) => { setSaved(false); setChanges({ ...changes, [l.email]: e.target.checked }); }} />
             <span className="font-semibold">{l.name}</span>
             <span className={l.joinedAt ? 'text-emerald-800' : 'text-slate-600'}>{l.joinedAt ? `Opened the class link at ${time(l.joinedAt)}` : 'Did not open the class link'}</span>
+            {report && <span className={inReport(l)?.minutes != null ? 'text-slate-800' : 'text-amber-800'}>· {inReport(l)?.minutes != null ? `In the report: ${inReport(l)!.minutes} min${inReport(l)!.matchedBy === 'name' ? ' (matched by name)' : ''}` : 'Not in the report'}</span>}
             {l.present === null
               ? <span className="text-slate-600">· not marked</span>
               : l.markedBy && l.markedAt && <span className="text-slate-600">· marked by {l.markedBy}, {when(l.markedAt)}</span>}

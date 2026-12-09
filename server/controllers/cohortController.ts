@@ -6,6 +6,7 @@ import { emailAssignedInstructors } from "../utils/notifications.js";
 import { providerName, providerOf } from "../utils/meetings.js";
 import { userName } from "../utils/drafts.js";
 import { csvCell } from "./completionController.js";
+import { parseAttendanceReport, ReportError } from "../utils/attendanceReport.js";
 import { APPROVED, attendanceOf, cohortById, issueIfEarned, moduleList } from "../utils/completion.js";
 
 const courseRow = (id: string) => db.prepare("SELECT id, title, delivery, syllabus FROM courses WHERE id = ?").get(id) as any;
@@ -217,6 +218,64 @@ export function getAttendance(req: Request, res: Response) {
         markedAt: mark ? (mark.marked_at as string) : null,
       };
     }),
+  });
+}
+
+// POST /courses/:courseId/sessions/:sessionId/attendance/import - read a Google Meet or Zoom report and
+// say how long each expected learner was in it. Nothing is saved: staff look at it and save the marks.
+export function previewAttendanceImport(req: Request, res: Response) {
+  const session = classOfCourse(req.params.courseId, req.params.sessionId);
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  if (new Date(session.start_time).getTime() > Date.now()) {
+    return res.status(409).json({ error: "A report can be read once the class has started." });
+  }
+  if (typeof req.body !== "string" || !req.body.trim()) return res.status(400).json({ error: "Choose the CSV file of the report." });
+
+  let rows;
+  try {
+    rows = parseAttendanceReport(req.body);
+  } catch (err) {
+    if (err instanceof ReportError) return res.status(400).json({ error: err.message });
+    throw err;
+  }
+
+  // Someone who left and came back appears on several lines
+  const byEmail = new Map<string, { name: string; minutes: number }>();
+  const noEmail: { name: string; minutes: number }[] = [];
+  for (const r of rows) {
+    if (!r.email) { noEmail.push({ name: r.name, minutes: r.minutes }); continue; }
+    const seen = byEmail.get(r.email);
+    byEmail.set(r.email, { name: seen?.name || r.name, minutes: (seen?.minutes ?? 0) + r.minutes });
+  }
+
+  const expected = expectedAt(session);
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  const nameCount = (name: string) => expected.filter((l) => norm(l.name) === norm(name)).length;
+  const found = new Map<string, { minutes: number; matchedBy: "email" | "name" }>();
+  for (const l of expected) {
+    const hit = byEmail.get(l.email);
+    if (hit) found.set(l.email, { minutes: hit.minutes, matchedBy: "email" });
+  }
+  // Lines without an email are matched by name only when exactly one expected learner has that name
+  const unmatched: { name: string; email: string; minutes: number }[] = [];
+  for (const r of noEmail) {
+    const same = expected.filter((l) => norm(l.name) === norm(r.name));
+    if (r.name && same.length === 1 && nameCount(r.name) === 1) {
+      const prior = found.get(same[0].email);
+      found.set(same[0].email, { minutes: (prior?.minutes ?? 0) + r.minutes, matchedBy: prior?.matchedBy ?? "name" });
+    } else unmatched.push({ name: r.name, email: "", minutes: r.minutes });
+  }
+  const expectedEmails = new Set(expected.map((l) => l.email));
+  for (const [email, v] of byEmail) if (!expectedEmails.has(email)) unmatched.push({ name: v.name, email, minutes: v.minutes });
+
+  const classMinutes = Math.max(1, Math.round((new Date(session.end_time).getTime() - new Date(session.start_time).getTime()) / 60000));
+  res.json({
+    success: true,
+    classMinutes,
+    lines: rows.length,
+    learners: expected.map((l) => ({ email: l.email, name: l.name, minutes: found.get(l.email)?.minutes ?? null, matchedBy: found.get(l.email)?.matchedBy ?? null })),
+    unmatchedCount: unmatched.length,
+    unmatched: unmatched.slice(0, 50),
   });
 }
 

@@ -60,6 +60,14 @@ export interface AttendanceLearner { email: string; name: string; present: boole
 export const getAttendance = (id: string, session: number): Promise<{ learners: AttendanceLearner[] }> =>
   send('GET', `${course(id)}/sessions/${session}/attendance`);
 export const saveAttendance = (id: string, session: number, marks: object[]) => send('PUT', `${course(id)}/sessions/${session}/attendance`, { marks });
+export interface ReportPreview {
+  classMinutes: number; lines: number; unmatchedCount: number;
+  learners: { email: string; name: string; minutes: number | null; matchedBy: 'email' | 'name' | null }[];
+  unmatched: { name: string; email: string; minutes: number }[];
+}
+// The file is sent as plain text, which the server accepts at a larger size than JSON
+export const readAttendanceReport = (id: string, session: number, csv: string): Promise<ReportPreview> =>
+  apiFetch(`${course(id)}/sessions/${session}/attendance/import`, { method: 'POST', body: csv, headers: { 'Content-Type': 'text/plain' } });
 export const gradeWork = (id: string, submission: number, body: object) => send('PUT', `${course(id)}/submissions/${submission}/grade`, body);
 export const saveNotes = (id: string, lesson: number, body: { body: string; published: boolean }) => send('PUT', `${course(id)}/lessons/${lesson}/notes`, body);
 export const addResource = (id: string, lesson: number, body: object) => send('POST', `${course(id)}/lessons/${lesson}/resources`, body);
