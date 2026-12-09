@@ -716,3 +716,19 @@ export async function publishDraft(courseId: string) {
 export async function discardDraft(courseId: string) {
   return apiFetch(`/api/courses/${courseId}/draft`, { method: 'DELETE' });
 }
+
+export interface SyllabusRevisionSummary {
+  id: number;
+  kind: 'saved' | 'draft' | 'published' | 'earlier';
+  savedAt: string | null;
+  savedByName: string | null;
+  lessonCount: number;
+}
+
+export async function fetchSyllabusHistory(courseId: string): Promise<{ revisions: SyllabusRevisionSummary[]; inUse: string[]; lastSaved: { at: string; byName: string | null } | null }> {
+  return apiFetch(`/api/courses/${courseId}/syllabus/history`);
+}
+
+export async function fetchSyllabusRevision(courseId: string, id: number): Promise<{ revision: SyllabusRevisionSummary & { syllabus: any[]; syllabus_content: string } }> {
+  return apiFetch(`/api/courses/${courseId}/syllabus/history/${id}`);
+}

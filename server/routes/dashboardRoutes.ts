@@ -13,6 +13,8 @@ import {
   listAnnouncements,
   publishDraft,
   readDraft,
+  syllabusHistory,
+  syllabusRevision,
   saveProgress,
 } from "../controllers/dashboardController.js";
 
@@ -28,6 +30,8 @@ router.get("/courses/:courseId/announcements", requireAuth, requireCourseAccess,
 router.post("/courses/:courseId/announcements", requireAuth, staff, requireCourseManage, validateRequest(AnnouncementSchema), logChange("Posted an announcement"), createAnnouncement);
 router.delete("/courses/:courseId/announcements/:announcementId", requireAuth, staff, requireCourseManage, logChange("Removed an announcement"), deleteAnnouncement);
 
+router.get("/courses/:courseId/syllabus/history", requireAuth, staff, requireCourseManage, syllabusHistory);
+router.get("/courses/:courseId/syllabus/history/:id", requireAuth, staff, requireCourseManage, syllabusRevision);
 router.get("/courses/:courseId/draft", requireAuth, staff, requireCourseManage, readDraft);
 router.post("/courses/:courseId/draft/publish", requireAuth, requireRole(["admin"]), logChange("Published a syllabus draft"), publishDraft);
 router.delete("/courses/:courseId/draft", requireAuth, staff, requireCourseManage, logChange("Discarded a syllabus draft"), discardDraft);

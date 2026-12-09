@@ -18,6 +18,10 @@ let otherCourse: string;
 const get = (url: string, who?: string) => request(app).get(url).set(who ? as(who) : {});
 const send = (method: 'put' | 'post' | 'delete', url: string, who: string | undefined, body?: object) =>
   request(app)[method](url).set(who ? as(who) : {}).send(body);
+const renamedFirst = () => {
+  const list = JSON.parse((db.prepare('SELECT syllabus FROM courses WHERE id = ?').get(course) as any).syllabus);
+  return [{ ...list[0], title: 'Draft lesson' }, ...list.slice(1)];
+};
 const liveSyllabus = () => (db.prepare('SELECT syllabus_content FROM courses WHERE id = ?').get(course) as any).syllabus_content;
 
 beforeAll(async () => {
@@ -145,7 +149,7 @@ describe('syllabus drafts', () => {
 
   it.each([['shared', shared], ['portal', portal]])('holds an instructor edit made through the %s route', async (_n, url) => {
     const before = liveSyllabus();
-    const res = await send('put', url(), TEACHER, { syllabus_content: 'draft text', syllabus: [{ chapter: 'Lesson 1', title: 'Draft lesson', description: 'd' }] });
+    const res = await send('put', url(), TEACHER, { syllabus_content: 'draft text', syllabus: renamedFirst() });
     expect(res.body.draft).toBe(true);
     expect(liveSyllabus()).toBe(before);
     expect(JSON.stringify((await get('/api/courses')).body)).not.toContain('Draft lesson');

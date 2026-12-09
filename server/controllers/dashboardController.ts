@@ -6,6 +6,7 @@ import { teachingCourseIds } from "../utils/access.js";
 import { issueIfEarned } from "../utils/completion.js";
 import { certificateUrl } from "../utils/certificateCode.js";
 import { deleteDraft, describeDraft, getDraft, userName } from "../utils/drafts.js";
+import { getRevision, keepOriginal, lessonChangeProblem, lessonsInUse, listRevisions, recordRevision, syncLessonText } from "../utils/syllabusRules.js";
 import { missingProfileDetails } from "../utils/instructors.js";
 
 const parseList = (json: string | null | undefined): any[] => {
@@ -214,10 +215,16 @@ export function publishDraft(req: Request, res: Response) {
   if (describeDraft(draft).outdated) {
     return res.status(409).json({ error: "The live syllabus changed after this draft was saved. Discard the draft or ask the instructor to save it again." });
   }
+  const lessons = draft.syllabus ? JSON.parse(draft.syllabus) : null;
+  const problem = lessonChangeProblem(courseId, lessons);
+  if (problem) return res.status(409).json({ error: problem, code: "LESSONS_IN_USE" });
+  keepOriginal(courseId);
   db.prepare(`
     UPDATE courses SET syllabus_content = ?, syllabus = COALESCE(?, syllabus), syllabus_last_updated_at = ?, syllabus_last_updated_by = ?
     WHERE id = ?
   `).run(draft.syllabus_content || "", draft.syllabus, new Date().toISOString(), draft.updated_by, courseId);
+  recordRevision(courseId, draft.syllabus_content, lessons, draft.updated_by, "published");
+  if (Array.isArray(lessons)) syncLessonText(courseId, lessons);
   deleteDraft(courseId);
   res.json({ success: true });
 }
@@ -225,4 +232,20 @@ export function publishDraft(req: Request, res: Response) {
 export function discardDraft(req: Request, res: Response) {
   if (!deleteDraft(req.params.courseId).changes) return res.status(404).json({ error: "There is no draft for this course." });
   res.json({ success: true });
+}
+
+// Earlier versions of the syllabus, and what stops lessons from being moved
+export function syllabusHistory(req: Request, res: Response) {
+  const live = db.prepare("SELECT syllabus_last_updated_at AS at, syllabus_last_updated_by AS by FROM courses WHERE id = ?").get(req.params.courseId) as { at: string | null; by: string | null } | undefined;
+  res.json({
+    revisions: listRevisions(req.params.courseId),
+    inUse: lessonsInUse(req.params.courseId),
+    lastSaved: live?.at ? { at: live.at, byName: live.by ? userName(live.by) : null } : null,
+  });
+}
+
+export function syllabusRevision(req: Request, res: Response) {
+  const revision = getRevision(req.params.courseId, Number(req.params.id));
+  if (!revision) return res.status(404).json({ error: "That version was not found." });
+  res.json({ revision });
 }

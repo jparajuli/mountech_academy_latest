@@ -2,6 +2,7 @@ export interface SyllabusItem {
   chapter: string;
   title: string;
   description: string;
+  duration?: string;
 }
 
 export interface Course {

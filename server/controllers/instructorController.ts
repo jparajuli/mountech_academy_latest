@@ -12,6 +12,7 @@ import { courseProblem, profileCourseIds, setProfileCourses } from "../utils/ins
 import { sendInstructorEmail } from "../utils/notifications.js";
 import { questionCount } from "../utils/completion.js";
 import { draftConflict, needsDraft, saveDraft } from "../utils/drafts.js";
+import { keepOriginal, lessonChangeProblem, recordRevision, syncLessonText } from "../utils/syllabusRules.js";
 
 // GET /api/instructors - Return all instructor profiles
 export function listInstructors(req: Request, res: Response) {
@@ -388,11 +389,16 @@ export function updateCourseSyllabus(req: Request, res: Response) {
   const user = req.user!;
 
   try {
+    const problem = lessonChangeProblem(courseId, syllabus);
+    if (problem) return res.status(409).json({ error: problem, code: "LESSONS_IN_USE" });
+
+    keepOriginal(courseId);
     if (needsDraft(user.role, courseId)) {
       if (draftConflict(courseId, user.email, clientLastUpdatedAt)) {
         return res.status(409).json({ error: "Conflict: Another instructor saved a draft since you opened this syllabus.", code: "CONCURRENCY_CONFLICT" });
       }
       saveDraft(courseId, syllabus_content, syllabus, user.email);
+      recordRevision(courseId, syllabus_content, syllabus, user.email, "draft");
       return res.json({ success: true, draft: true, message: "Draft saved. Students see it after an admin publishes it.", syllabus_content });
     }
 
@@ -407,6 +413,8 @@ export function updateCourseSyllabus(req: Request, res: Response) {
     }
     db.prepare("UPDATE courses SET syllabus_last_updated_at = ?, syllabus_last_updated_by = ? WHERE id = ?")
       .run(new Date().toISOString(), user.email, courseId);
+    recordRevision(courseId, syllabus_content, syllabus, user.email, "saved");
+    if (Array.isArray(syllabus)) syncLessonText(courseId, syllabus);
 
     return res.json({
       success: true,

@@ -4,6 +4,7 @@ import { emailAssignedInstructors } from "../utils/notifications.js";
 import { sessionUser } from "../middlewares/auth.js";
 import { teachingCourseIds } from "../utils/access.js";
 import { deleteDraft, draftConflict, getDraft, isNewer, needsDraft, saveDraft } from "../utils/drafts.js";
+import { keepOriginal, lessonChangeProblem, recordRevision, syncLessonText } from "../utils/syllabusRules.js";
 
 
 // Lesson material: a video, a document, published slides or a scheduled class
@@ -229,11 +230,16 @@ export function updateSharedSyllabus(req: Request, res: Response) {
     // Retrieve user database identifier (email)
     let userId = user.email;
 
+    const problem = lessonChangeProblem(courseId, syllabus);
+    if (problem) return res.status(409).json({ error: problem, code: "LESSONS_IN_USE" });
+
+    keepOriginal(courseId);
     if (needsDraft(user.role, courseId)) {
       if (draftConflict(courseId, userId, clientLastUpdatedAt)) {
         return res.status(409).json({ error: "Conflict: Another instructor saved a draft since you opened this syllabus.", code: "CONCURRENCY_CONFLICT" });
       }
       const draftAt = saveDraft(courseId, syllabus_content, syllabus, userId);
+      recordRevision(courseId, syllabus_content, syllabus, userId, "draft");
       return res.json({
         success: true,
         draft: true,
@@ -270,6 +276,8 @@ export function updateSharedSyllabus(req: Request, res: Response) {
         WHERE id = ?
       `).run(syllabus_content || "", lastUpdatedInstant, userId, courseId);
     }
+    recordRevision(courseId, syllabus_content, syllabus, userId, "saved");
+    if (Array.isArray(syllabus)) syncLessonText(courseId, syllabus);
 
     // Retrieve the user name of the updater to render in the client directly
     const updaterName = user.name || "Unknown Author";
@@ -286,16 +294,6 @@ export function updateSharedSyllabus(req: Request, res: Response) {
     console.error("[SHARED SYLLABUS EDIT ERR]", err);
     return res.status(500).json({ error: "Failed to update unified syllabus node: " + err.message });
   }
-}
-
-// Lessons carry their own copy of each module's text; keep it in step
-function syncLessonText(courseId: string, syllabus: { chapter: string; title: string; description?: string }[]) {
-  const update = db.prepare("UPDATE lessons SET chapter = ?, title = ?, description = ? WHERE course_id = ? AND order_index = ?");
-  const insert = db.prepare("INSERT INTO lessons (course_id, chapter, title, description, order_index) VALUES (?, ?, ?, ?, ?)");
-  syllabus.forEach((m, i) => {
-    const changed = update.run(m.chapter, m.title, m.description || "", courseId, i + 1).changes;
-    if (!changed) insert.run(courseId, m.chapter, m.title, m.description || "", i + 1);
-  });
 }
 
 // Update an existing course
