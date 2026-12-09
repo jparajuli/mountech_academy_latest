@@ -41,7 +41,7 @@ export const getStudentsOverview = catchAsync(async (req: Request, res: Response
 
   // Fetch all exam attempts with associated exam metadata
   const attempts = db.prepare(`
-    SELECT ea.id, ea.exam_id, ea.user_id, ea.score, ea.passed, ea.started_at, ea.completed_at,
+    SELECT ea.id, ea.exam_id, ea.user_id, ea.score, ea.passed, ea.late, ea.started_at, ea.completed_at,
            e.title AS exam_title, e.exam_type, e.course_id
     FROM exam_attempts ea
     JOIN exams e ON ea.exam_id = e.id
@@ -114,6 +114,7 @@ export const getStudentsOverview = catchAsync(async (req: Request, res: Response
           type: att.exam_type || 'final',
           score: att.score || 0,
           passed: att.passed === 1,
+          late: att.late === 1,
           date: att.completed_at || att.started_at
         }))
       };

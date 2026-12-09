@@ -588,6 +588,7 @@ export async function submitStudentExamAnswers(
   totalPoints?: number;
   percentage?: number;
   passed?: boolean;
+  late?: boolean;
   passing_score_percentage?: number;
   questions?: any[];
 }> {

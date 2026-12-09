@@ -166,3 +166,44 @@ describe('copying an exam', () => {
     expect(copied).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('time limit', () => {
+  const startedMinutesAgo = (attemptId: number, minutes: number) =>
+    db.prepare("UPDATE exam_attempts SET started_at = datetime('now', ?) WHERE id = ?").run(`-${minutes} minutes`, attemptId);
+  const perfect = [{ questionId: 1, answer: '4' }, { questionId: 2, answer: 'True' }];
+  const sit = async (minutes: number) => {
+    await send('put', `/api/instructor/exams/${examId}`, TEACHER, examBody({ exam_type: 'lesson', max_attempts: null, opens_at: null, closes_at: null, duration_minutes: 10, passing_score_percentage: 50 }));
+    const started = await start();
+    startedMinutesAgo(started.body.attemptId, minutes);
+    return send('post', `/api/attempts/${started.body.attemptId}/submit`, STUDENT, { answers: perfect });
+  };
+
+  it('passes an attempt handed in on time', async () => {
+    const res = await sit(9);
+    expect(res.body.late).toBe(false);
+    expect(res.body.passed).toBe(true);
+  });
+
+  it('allows a short grace period for the network', async () => {
+    const res = await sit(11); // 10 minutes plus 1 of the 2 allowed
+    expect(res.body.late).toBe(false);
+    expect(res.body.passed).toBe(true);
+  });
+
+  it('marks and keeps the answers of a late attempt, but it cannot pass', async () => {
+    const res = await sit(13);
+    expect(res.status).toBe(200);
+    expect(res.body.late).toBe(true);
+    expect(res.body.percentage).toBe(100);
+    expect(res.body.passed).toBe(false);
+    const saved = db.prepare('SELECT score, passed, late, completed_at FROM exam_attempts WHERE id = ?').get(res.body.attempt.id) as any;
+    expect(saved).toMatchObject({ score: 100, passed: 0, late: 1 });
+    expect(saved.completed_at).toBeTruthy();
+  });
+
+  it('shows staff which attempts were late', async () => {
+    const body = (await get('/api/admin/students/overview', ADMIN)).body;
+    const dossiers = body.students || body.dossiers || body;
+    expect(JSON.stringify(dossiers)).toContain('"late":true');
+  });
+});

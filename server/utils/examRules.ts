@@ -37,3 +37,15 @@ export function startProblem(exam: ExamAccess, email: string, now = Date.now()):
   if (attemptsLeft(exam, email) === 0) return `You have used all ${exam.max_attempts} attempts allowed for this exam.`;
   return null;
 }
+
+// The learner's screen submits when time runs out. The server allows this much extra for the network and clock drift.
+export const TIME_GRACE_MS = 2 * 60 * 1000;
+
+// SQLite stores started_at as UTC text without a zone
+const startedAtMs = (startedAt: string) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(startedAt) ? startedAt : startedAt.replace(" ", "T") + "Z").getTime();
+
+// True when an attempt is handed in after its time limit plus the grace period
+export function isLate(startedAt: string, durationMinutes: number | null | undefined, now = Date.now()): boolean {
+  const limit = (durationMinutes || 30) * 60 * 1000 + TIME_GRACE_MS;
+  return now - startedAtMs(startedAt) > limit;
+}
