@@ -1884,7 +1884,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                       <div className="p-4 bg-slate-900 border border-gray-800 rounded-lg space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-[9px] text-[#38bdf8] font-bold uppercase tracking-wider block">Classroom Stream Configuration ⚙️</span>
-                          <span className="text-[8px] text-emerald-400 font-mono font-bold">Jitsi Secure Node</span>
+                          <span className="text-[8px] text-emerald-400 font-mono font-bold">Live video</span>
                         </div>
                         <p className="text-[11px] text-gray-400 leading-normal">
                           Enable automatic local or cloud-based recording for this specific lecture room session. Students can watch recordings in their archives.

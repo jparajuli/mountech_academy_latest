@@ -13,7 +13,7 @@ export interface ClassroomData {
   learner: boolean;
   expired: boolean;
   cohort: { name: string; startDate: string; endDate: string; instructorName: string } | null;
-  classes: { id: number; title: string; start: string; end: string; counts: boolean; present: boolean | null }[];
+  classes: { id: number; title: string; start: string; end: string; counts: boolean; present: boolean | null; recordingUrl: string }[];
   modules: {
     chapter: string; title: string; description: string; done: boolean; uploads: boolean;
     notes: string; resources: Resource[]; quizzes: { id: number; title: string; passed: boolean }[];
@@ -30,7 +30,7 @@ export interface Cohort {
 export interface ManageData {
   course: { id: string; title: string; delivery: 'cohort' | 'self-paced' };
   cohorts: Cohort[];
-  classes: { id: number; title: string; start: string; end: string; cohortId: number | null; marked: number }[];
+  classes: { id: number; title: string; start: string; end: string; cohortId: number | null; marked: number; meetingUrl: string; provider: string; notes: string; recordingUrl: string }[];
   modules: { lessonId: number; title: string; resources: Resource[]; notes: { body: string; published: boolean } | null }[];
   draftExams: number;
   learners: { email: string; name: string; cohortId: number | null }[];
@@ -69,6 +69,9 @@ export const updateCohort = (id: string, cohort: number, body: object) => send('
 export const removeCohort = (id: string, cohort: number) => send('DELETE', `${admin(id)}/cohorts/${cohort}`);
 export const setLearnerCohort = (id: string, email: string, cohortId: number | null) => send('PUT', `${admin(id)}/learners`, { email, cohortId });
 export const scheduleClass = (id: string, body: object) => send('POST', `${admin(id)}/sessions`, body);
+export const updateClass = (id: string, session: number, body: { meeting_url: string; notes: string; recording_url: string }) =>
+  send('PUT', `${course(id)}/sessions/${session}`, body);
+export const joinClass = (session: number): Promise<{ meetUrl: string; provider: string; notes: string }> => send('GET', `/api/sessions/${session}/join`);
 export const removeClass = (id: string, session: number) => send('DELETE', `${admin(id)}/sessions/${session}`);
 export const setWithdrawn = (code: string, withdrawn: boolean) => send('POST', `/api/admin/certificates/${code}/${withdrawn ? 'withdraw' : 'restore'}`);
 

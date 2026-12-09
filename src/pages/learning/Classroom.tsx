@@ -3,6 +3,7 @@ import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from '../dashboard/ui';
 import LinkedInShare from './LinkedInShare';
+import LiveClasses from './LiveClasses';
 import Notes from './Notes';
 import Shell, { day, issuedOn, input, label, small, useData } from './Shell';
 import { ClassroomData, download, getClassroom, markModules, Submission, submitWork } from './api';
@@ -140,27 +141,7 @@ export default function Classroom({ courseId }: { courseId: string }) {
 
           {data.course.delivery === 'cohort' && (
             <Section title="Live classes">
-              {data.classes.length ? (
-                <ul className={`${card} divide-y divide-slate-100 !py-1`}>
-                  {data.classes.map((s) => {
-                    const over = new Date(s.end).getTime() < Date.now();
-                    return (
-                      <li key={s.id} className="flex flex-wrap justify-between gap-x-4 py-2 text-sm">
-                        <span><span className="font-semibold">{s.title}</span> · {when(s.start)}</span>
-                        {s.present !== null ? (
-                          <span className={s.present ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-800'}>{s.present ? 'Present' : 'Absent'}</span>
-                        ) : over ? (
-                          <span className="text-slate-600">Not marked yet</span>
-                        ) : (
-                          <Link href={`/courses/${courseId}`} className={textLink}>Join from the course page</Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="text-sm text-slate-600">No class is scheduled yet.</p>
-              )}
+              <LiveClasses classes={data.classes} />
             </Section>
           )}
 

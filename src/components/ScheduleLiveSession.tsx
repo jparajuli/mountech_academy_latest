@@ -33,6 +33,7 @@ export const ScheduleLiveSession: React.FC<ScheduleLiveSessionProps> = ({
   const [sessionTitle, setSessionTitle] = useState('');
   const [sessionStart, setSessionStart] = useState('');
   const [sessionEnd, setSessionEnd] = useState('');
+  const [meetingLink, setMeetingLink] = useState('');
   const [scheduling, setScheduling] = useState(false);
   const [scheduleSuccess, setScheduleSuccess] = useState('');
   const [scheduleError, setScheduleError] = useState('');
@@ -52,6 +53,7 @@ export const ScheduleLiveSession: React.FC<ScheduleLiveSessionProps> = ({
         title: sessionTitle || 'Live Online Class Session',
         start_time: startIso,
         end_time: endIso,
+        meeting_url: meetingLink,
       });
 
       if (res.success) {
@@ -59,6 +61,7 @@ export const ScheduleLiveSession: React.FC<ScheduleLiveSessionProps> = ({
         setSessionTitle('');
         setSessionStart('');
         setSessionEnd('');
+        setMeetingLink('');
         if (onScheduleSuccess) {
           onScheduleSuccess();
         }
@@ -84,7 +87,7 @@ export const ScheduleLiveSession: React.FC<ScheduleLiveSessionProps> = ({
           </p>
         </div>
         <span className="bg-rose-50 border border-rose-100 text-rose-700 text-[10px] font-bold px-2 py-1 rounded-md">
-          🔒 Secure Jitsi Classroom auto-provisioned
+          Private Jitsi room unless you add a link
         </span>
       </div>
 
@@ -144,14 +147,27 @@ export const ScheduleLiveSession: React.FC<ScheduleLiveSessionProps> = ({
           </div>
         </div>
 
+        <div>
+          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
+            Meeting link (optional)
+            <input
+              type="url"
+              value={meetingLink}
+              onChange={(e) => setMeetingLink(e.target.value)}
+              placeholder="https://meet.google.com/..."
+              className="mt-1.5 w-full px-3.5 py-2 text-xs font-normal normal-case tracking-normal border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+            />
+          </label>
+        </div>
+
         <div className="bg-rose-50/50 border border-rose-100/60 p-3 rounded-lg flex items-start gap-2.5">
           <div className="p-1 bg-rose-500 text-white rounded-full">
             <Video className="w-3.5 h-3.5" />
           </div>
           <div className="space-y-0.5">
-            <span className="font-bold text-[#111827] text-[11px]">Automated WebRTC Provisioning</span>
+            <span className="font-bold text-[#111827] text-[11px]">Where the class is held</span>
             <p className="text-[#4b5563] text-[10px] leading-normal">
-              A dedicated, encrypted Jitsi meet-room will be automatically configured for this session ID. Students can join instantly without copying URLs.
+              Add a Google Meet, Zoom, Microsoft Teams or Jitsi link below. Without one, learners join a Jitsi room with a name nobody can guess. Only registered learners receive the link.
             </p>
           </div>
         </div>

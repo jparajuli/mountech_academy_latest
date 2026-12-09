@@ -14,3 +14,7 @@ export function Section({ title, children }: { title: string; children: React.Re
 
 export const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/** Date and time in the reader's own time zone, with the zone named so nobody has to guess */
+export const whenZone = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
