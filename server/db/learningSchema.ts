@@ -98,6 +98,56 @@ export function setupLearningSchema(db: any) {
       updated_at TEXT NOT NULL,
       published_by TEXT
     );
+    CREATE TABLE IF NOT EXISTS materials (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      lesson_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'ready',
+      problem TEXT,
+      published INTEGER NOT NULL DEFAULT 0,
+      position INTEGER NOT NULL DEFAULT 0,
+      object_key TEXT,
+      file_name TEXT,
+      content_type TEXT,
+      size_bytes INTEGER,
+      mux_asset_id TEXT,
+      playback_id TEXT,
+      duration_seconds REAL,
+      url TEXT,
+      link_type TEXT,
+      provider TEXT,
+      legacy TEXT UNIQUE,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_by TEXT,
+      updated_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_materials_lesson ON materials (lesson_id, position);
+    CREATE TABLE IF NOT EXISTS material_progress (
+      email TEXT NOT NULL,
+      material_id INTEGER NOT NULL,
+      seconds INTEGER NOT NULL DEFAULT 0,
+      done INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (email, material_id)
+    );
+  `);
+
+  // Links and uploads made before the materials list existed join it, still visible to learners.
+  // The old rows stay where they are.
+  db.exec(`
+    INSERT OR IGNORE INTO materials (lesson_id, kind, title, status, published, position, url, link_type, provider, legacy, created_by, created_at)
+    SELECT lesson_id, 'link', title, 'ready', 1, id, url, kind,
+      CASE WHEN url LIKE 'https://drive.google.com/%' OR url LIKE 'https://docs.google.com/%' THEN 'google_drive' END,
+      'resource:' || id, created_by, created_at
+    FROM lesson_resources;
+    INSERT OR IGNORE INTO materials (lesson_id, kind, title, status, published, position, object_key, file_name, legacy, created_by, created_at)
+    SELECT id, 'file', 'Lesson document', 'ready', 1, 0, document_key, document_key, 'document:' || id, 'earlier upload', datetime('now')
+    FROM lessons WHERE document_key IS NOT NULL AND document_key != '';
+    INSERT OR IGNORE INTO materials (lesson_id, kind, title, status, published, position, playback_id, legacy, created_by, created_at)
+    SELECT id, 'video', 'Lesson video', 'ready', 1, 0, video_playback_id, 'video:' || id, 'earlier upload', datetime('now')
+    FROM lessons WHERE video_playback_id IS NOT NULL AND video_playback_id != '';
   `);
 
   // Certificates handed out before codes existed get one, so they can be checked too

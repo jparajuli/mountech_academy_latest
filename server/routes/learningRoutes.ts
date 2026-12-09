@@ -10,9 +10,13 @@ import {
   CohortSchema,
   DeliverySchema,
   GradeSchema,
+  MaterialLinkSchema,
+  MaterialUpdateSchema,
   NotesSchema,
+  ProgressSchema,
   ResourceSchema,
   SubmissionSchema,
+  UploadRequestSchema,
 } from "../schemas/learning.js";
 import {
   addResource,
@@ -32,6 +36,16 @@ import {
   updateCohort,
 } from "../controllers/cohortController.js";
 import {
+  addLink,
+  checkVideo,
+  completeUpload,
+  openMaterial,
+  reportFailure,
+  requestUpload,
+  saveProgress,
+  updateMaterial,
+} from "../controllers/materialController.js";
+import {
   exportGradebook,
   getClassroom,
   getGradebook,
@@ -47,6 +61,8 @@ const staff = [requireAuth, requireRole(["instructor", "admin"]), requireCourseM
 
 // Learners
 router.get("/courses/:courseId/classroom", requireAuth, requireCourseAccess, getClassroom);
+router.get("/courses/:courseId/materials/:materialId/open", requireAuth, requireCourseAccess, checkCourseSunset, openMaterial);
+router.put("/courses/:courseId/materials/:materialId/progress", requireAuth, requireCourseAccess, checkCourseSunset, validateRequest(ProgressSchema), saveProgress);
 router.post("/courses/:courseId/submissions", requireAuth, requireCourseAccess, checkCourseSunset, validateRequest(SubmissionSchema), submitWork);
 
 // Course instructors and admins
@@ -60,6 +76,12 @@ router.put("/courses/:courseId/sessions/:sessionId", ...staff, validateRequest(C
 router.put("/courses/:courseId/sessions/:sessionId/attendance", ...staff, validateRequest(AttendanceSchema), logChange("Marked attendance"), saveAttendance);
 router.put("/courses/:courseId/submissions/:submissionId/grade", ...staff, validateRequest(GradeSchema), logChange("Graded a submission"), gradeSubmission);
 router.put("/courses/:courseId/lessons/:lessonId/notes", ...staff, validateRequest(NotesSchema), logChange("Saved lesson notes"), saveNotes);
+router.post("/courses/:courseId/lessons/:lessonId/materials/upload", ...staff, validateRequest(UploadRequestSchema), logChange("Started a material upload"), requestUpload);
+router.post("/courses/:courseId/lessons/:lessonId/materials/link", ...staff, validateRequest(MaterialLinkSchema), logChange("Added a material link"), addLink);
+router.post("/courses/:courseId/materials/:materialId/complete", ...staff, logChange("Finished a material upload"), completeUpload);
+router.post("/courses/:courseId/materials/:materialId/failed", ...staff, reportFailure);
+router.post("/courses/:courseId/materials/:materialId/check", ...staff, checkVideo);
+router.patch("/courses/:courseId/materials/:materialId", ...staff, validateRequest(MaterialUpdateSchema), logChange("Changed a material"), updateMaterial);
 router.post("/courses/:courseId/lessons/:lessonId/resources", ...staff, validateRequest(ResourceSchema), logChange("Added a lesson link"), addResource);
 router.delete("/courses/:courseId/resources/:resourceId", ...staff, logChange("Removed a lesson link"), removeResource);
 

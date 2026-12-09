@@ -3,6 +3,7 @@ import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
 import { card, Section, textLink, when } from '../dashboard/ui';
 import LinkedInShare from './LinkedInShare';
+import LearnerMaterials from './LearnerMaterials';
 import LiveClasses from './LiveClasses';
 import Notes from './Notes';
 import Shell, { day, issuedOn, input, label, small, useData } from './Shell';
@@ -164,12 +165,9 @@ export default function Classroom({ courseId }: { courseId: string }) {
                       <div className="mt-2"><Notes text={m.notes} /></div>
                     </details>
                   )}
-                  {(m.resources.length > 0 || m.quizzes.length > 0 || m.uploads) && (
+                  <LearnerMaterials courseId={courseId} items={m.materials} onChanged={() => run(async () => {})} />
+                  {m.quizzes.length > 0 && (
                     <ul className="space-y-1 text-sm">
-                      {m.resources.map((r) => (
-                        <li key={r.id}><span className="capitalize text-slate-600">{r.kind}: </span><a href={r.url} target="_blank" rel="noopener noreferrer" className={textLink}>{r.title}</a></li>
-                      ))}
-                      {m.uploads && <li><Link href={`/courses/${courseId}`} className={textLink}>Lesson materials on the course page</Link></li>}
                       {m.quizzes.map((q) => (
                         <li key={q.id}><span className="text-slate-600">Quiz: </span><Link href={`/courses/${courseId}`} className={textLink}>{q.title}</Link>{q.passed && <span className="font-semibold text-emerald-700"> · Passed</span>}</li>
                       ))}

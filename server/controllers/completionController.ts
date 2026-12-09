@@ -1,5 +1,6 @@
 // The learner's classroom, submissions and grading, the gradebook and certificates.
 import { Request, Response } from "express";
+import { materialsForLearner } from "./materialController.js";
 import db from "../db/database.js";
 import { userName } from "../utils/drafts.js";
 import { certificateUrl } from "../utils/certificateCode.js";
@@ -85,8 +86,7 @@ export function getClassroom(req: Request, res: Response) {
       notes: open
         ? ((db.prepare("SELECT body FROM lesson_notes WHERE lesson_id = ? AND published = 1").get(lesson.id) as any)?.body ?? "")
         : "",
-      resources: open ? db.prepare("SELECT id, kind, title, url FROM lesson_resources WHERE lesson_id = ? ORDER BY id").all(lesson.id) : [],
-      uploads: open && !!(lesson.document_key || lesson.video_playback_id || db.prepare("SELECT 1 FROM instructor_slides WHERE lesson_id = ?").get(String(lesson.id))),
+      materials: open ? materialsForLearner(lesson.id, email) : [],
       quizzes,
     };
   });

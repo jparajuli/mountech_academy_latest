@@ -2,6 +2,19 @@ import { apiFetch, getToken } from '../../api';
 
 export interface Check { key: string; label: string; met: boolean; detail: string }
 export interface Resource { id: number; kind: 'video' | 'document' | 'slides'; title: string; url: string }
+export type MaterialStatus = 'uploading' | 'processing' | 'ready' | 'failed';
+export interface StaffMaterial {
+  id: number; kind: 'video' | 'file' | 'link'; title: string; status: MaterialStatus; problem: string; published: boolean;
+  fileName: string; sizeBytes: number | null; durationSeconds: number | null; url: string | null; linkType: string | null; provider: string;
+}
+export interface LearnerMaterial {
+  id: number; kind: 'video' | 'file' | 'link'; title: string; fileName: string; sizeBytes: number | null; durationSeconds: number | null;
+  linkType: string | null; provider: string; seconds: number; done: boolean;
+}
+export type Opened =
+  | { kind: 'link'; url: string; provider: string }
+  | { kind: 'file'; url: string; fileName: string; expiresInSeconds: number }
+  | { kind: 'video'; playbackId: string; token: string; startAt: number };
 export interface Submission {
   id: number; kind: 'capstone' | 'project'; url: string; note: string; submittedAt: string;
   status: 'submitted' | 'passed' | 'needs_work'; grade: number | null; feedback: string; gradedBy: string | null;
@@ -16,8 +29,8 @@ export interface ClassroomData {
   classes: { id: number; title: string; start: string; end: string; counts: boolean; present: boolean | null; recordingUrl: string }[];
   attendance: { classes: number; present: number; percent: number; required: number; needed: number } | null;
   modules: {
-    chapter: string; title: string; description: string; done: boolean; uploads: boolean;
-    notes: string; resources: Resource[]; quizzes: { id: number; title: string; passed: boolean }[];
+    chapter: string; title: string; description: string; done: boolean;
+    notes: string; materials: LearnerMaterial[]; quizzes: { id: number; title: string; passed: boolean }[];
   }[];
   checks: Check[];
   submissions: Submission[];
@@ -32,7 +45,7 @@ export interface ManageData {
   course: { id: string; title: string; delivery: 'cohort' | 'self-paced' };
   cohorts: Cohort[];
   classes: { id: number; title: string; start: string; end: string; cohortId: number | null; marked: number; meetingUrl: string; provider: string; notes: string; recordingUrl: string }[];
-  modules: { lessonId: number; title: string; resources: Resource[]; notes: { body: string; published: boolean } | null }[];
+  modules: { lessonId: number; title: string; resources: Resource[]; materials: StaffMaterial[]; notes: { body: string; published: boolean } | null }[];
   draftExams: number;
   learners: { email: string; name: string; cohortId: number | null }[];
   instructors?: { id: number; name: string }[];
@@ -72,6 +85,40 @@ export const gradeWork = (id: string, submission: number, body: object) => send(
 export const saveNotes = (id: string, lesson: number, body: { body: string; published: boolean }) => send('PUT', `${course(id)}/lessons/${lesson}/notes`, body);
 export const addResource = (id: string, lesson: number, body: object) => send('POST', `${course(id)}/lessons/${lesson}/resources`, body);
 export const removeResource = (id: string, resource: number) => send('DELETE', `${course(id)}/resources/${resource}`);
+
+
+// Materials: videos and files go straight from the browser to storage
+const material = (id: string, m: number) => `${course(id)}/materials/${m}`;
+export const addMaterialLink = (id: string, lesson: number, body: { title: string; url: string; linkType: string }) =>
+  send('POST', `${course(id)}/lessons/${lesson}/materials/link`, body);
+export const updateMaterial = (id: string, m: number, body: { title?: string; published?: boolean; move?: 'up' | 'down' }) => send('PATCH', material(id, m), body);
+export const checkMaterial = (id: string, m: number): Promise<{ material: StaffMaterial }> => send('POST', `${material(id, m)}/check`);
+export const openMaterial = (id: string, m: number, download = false): Promise<Opened> => send('GET', `${material(id, m)}/open${download ? '?download=1' : ''}`);
+export const saveMaterialProgress = (id: string, m: number, seconds: number, done = false) => send('PUT', `${material(id, m)}/progress`, { seconds, done });
+
+function putFile(url: string, file: File, headers: Record<string, string>, onProgress: (percent: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error('The upload was refused by file storage.')));
+    xhr.onerror = () => reject(new Error('The upload did not finish. Check your connection and try again.'));
+    xhr.send(file);
+  });
+}
+
+export async function uploadMaterial(id: string, lesson: number, file: File, kind: 'video' | 'file', title: string, onProgress: (percent: number) => void) {
+  const start: { id: number; uploadUrl: string; headers: Record<string, string> } =
+    await send('POST', `${course(id)}/lessons/${lesson}/materials/upload`, { kind, title, fileName: file.name, size: file.size });
+  try {
+    await putFile(start.uploadUrl, file, start.headers, onProgress);
+  } catch (e) {
+    await send('POST', `${material(id, start.id)}/failed`).catch(() => {});
+    throw e;
+  }
+  await send('POST', `${material(id, start.id)}/complete`);
+}
 
 export const setDelivery = (id: string, delivery: string) => send('PUT', `${admin(id)}/delivery`, { delivery });
 export const createCohort = (id: string, body: object) => send('POST', `${admin(id)}/cohorts`, body);
