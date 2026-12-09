@@ -471,7 +471,7 @@ function Gradebook({ courseId, isAdmin }: { courseId: string; isAdmin: boolean }
         {data.rows.length === 0 ? (
           <p className="text-sm text-slate-600">No one is registered on this course yet.</p>
         ) : (
-          <div className={`${card} overflow-x-auto`}>
+          <div className={`${card} overflow-x-auto`} tabIndex={0} role="region" aria-label="Gradebook, scrolls sideways on small screens">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-600">
@@ -531,7 +531,7 @@ export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmi
   };
 
   return (
-    <Shell courseId={courseId} title={data?.course.title || 'Manage course'} subtitle="Cohorts, attendance, lessons, exams and grading" error={error} loading={!data}>
+    <Shell courseId={courseId} staff title={data?.course.title || 'Manage course'} subtitle="Cohorts, attendance, lessons, exams and grading" error={error} loading={!data}>
       {props && (
         <>
           <nav aria-label="Sections" className="flex flex-wrap gap-2">

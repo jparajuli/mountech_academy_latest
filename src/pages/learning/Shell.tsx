@@ -3,7 +3,7 @@ import { Link } from '../../utils/router';
 import solutionLogo from '../../assets/images/mountech_solution_logo.png';
 import { textLink } from '../dashboard/ui';
 
-export const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-[#163d63]';
+export const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-[#163d63] focus-within:outline-2 focus-within:outline-[#163d63]';
 export const label = 'block space-y-1 text-sm font-semibold text-slate-700';
 export const small = 'inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -43,8 +43,8 @@ export function useData<T>(load: () => Promise<T>, key: string) {
   return { data, error, busy, run };
 }
 
-export default function Shell({ title, subtitle, courseId, error, loading, children }: {
-  title: string; subtitle?: string; courseId: string; error: string; loading: boolean; children: React.ReactNode;
+export default function Shell({ title, subtitle, courseId, staff, error, loading, children }: {
+  title: string; subtitle?: string; courseId?: string; staff?: boolean; error: string; loading: boolean; children: React.ReactNode;
 }) {
   useEffect(() => { document.title = `${title} | Mountech Academy`; }, [title]);
   return (
@@ -57,7 +57,8 @@ export default function Shell({ title, subtitle, courseId, error, loading, child
           </Link>
           <nav aria-label="Main" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <Link href="/dashboard" className={textLink}>My dashboard</Link>
-            <Link href={`/courses/${courseId}`} className={textLink}>Course page</Link>
+            {staff && <Link href="/guide" className={textLink}>Instructor guide</Link>}
+            {courseId && <Link href={`/courses/${courseId}`} className={textLink}>Course page</Link>}
           </nav>
         </div>
       </header>

@@ -19,7 +19,7 @@ export function getLiveSessionCountdown(
     return { isUnlocked: false, label: 'Class Ended' };
   }
   if (now >= unlockTime) {
-    return { isUnlocked: true, label: 'Enter Live Classroom' };
+    return { isUnlocked: true, label: 'Join class' };
   }
 
   const totalSecs = Math.floor((unlockTime - now) / 1000);

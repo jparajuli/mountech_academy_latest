@@ -453,7 +453,7 @@ export default function SignIn({ onSignInSuccess }: SignInProps) {
                     type="button"
                     aria-pressed={isSignUp === signUp}
                     onClick={() => switchTab(signUp)}
-                    className={`rounded-md py-2 text-sm font-semibold cursor-pointer ${isSignUp === signUp ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                    className={`rounded-md py-2 text-sm font-semibold cursor-pointer ${isSignUp === signUp ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-700 hover:text-slate-900'}`}
                   >
                     {signUp ? 'Create account' : 'Sign in'}
                   </button>

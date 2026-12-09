@@ -11,6 +11,7 @@ import { navigate, rememberReturnTo, safeNext, takeReturnTo, usePath } from './u
 import { getProfile, getEnrollments, enrollInCourse, clearToken, getToken, fetchCoursesList, fetchAdminCoursesList } from './api';
 import Classroom from './pages/learning/Classroom';
 import Manage from './pages/learning/Manage';
+import Guide from './pages/learning/Guide';
 import Verify from './pages/learning/Verify';
 
 // The signed-in screens are large, so visitors do not download them
@@ -255,6 +256,10 @@ export default function App() {
           }}
         />
       );
+    }
+
+    if (path === '/guide') {
+      return user.role === 'instructor' || user.role === 'admin' ? <Guide isAdmin={user.role === 'admin'} /> : <Redirect to="/dashboard" />;
     }
 
     const learning = path.match(/^\/courses\/([^/]+)\/(learn|manage)\/?$/);

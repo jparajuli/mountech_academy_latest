@@ -477,13 +477,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               </button>
               <button
                 onClick={() => { setCurrentMenuTab('catalog'); setSearchQuery(''); }}
-                className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'catalog' ? 'text-[#0070f3] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
+                className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'catalog' ? 'text-[#0058c6] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
               >
                 Catalog
               </button>
               <button
                 onClick={() => { setCurrentMenuTab('grades'); setSearchQuery(''); }}
-                className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'grades' ? 'text-[#0070f3] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
+                className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'grades' ? 'text-[#0058c6] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
               >
                 My Grades & Credentials
               </button>
@@ -542,7 +542,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   </span>
                 )}
                 {user.role === 'student' && (
-                  <span className="text-[9px] font-bold font-mono tracking-wider uppercase px-1.5 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-250 rounded-full">
+                  <span className="text-[9px] font-bold font-mono tracking-wider uppercase px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-250 rounded-full">
                     Student
                   </span>
                 )}
@@ -573,13 +573,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         </button>
         <button 
           onClick={() => { setCurrentMenuTab('catalog'); setSearchQuery(''); }} 
-          className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'catalog' ? 'text-[#0070f3] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
+          className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'catalog' ? 'text-[#0058c6] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
         >
           Catalog
         </button>
         <button 
           onClick={() => { setCurrentMenuTab('grades'); setSearchQuery(''); }} 
-          className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'grades' ? 'text-[#0070f3] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
+          className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'grades' ? 'text-[#0058c6] border-b-2 border-[#0070f3]' : 'text-[#4b5563] border-transparent'}`}
         >
           Grades
         </button>
@@ -617,7 +617,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
       <div id="courses-hero" className="bg-[#f9fafb] border-b border-[#e5e7eb] py-12 md:py-16 text-center w-full px-6">
         <div className="max-w-4xl mx-auto">
           {/* Subtle icon category badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0070f3]/10 text-[#0070f3] text-[11px] font-mono font-bold tracking-wider uppercase rounded-full mb-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0070f3]/10 text-[#0058c6] text-[11px] font-mono font-bold tracking-wider uppercase rounded-full mb-4">
             <GraduationCap className="w-3.5 h-3.5" />
             <span>IT & AI TRAININGS</span>
           </div>
@@ -727,7 +727,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 onClick={() => setAdminSubTab('payments')}
                 className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                   adminSubTab === 'payments'
-                    ? 'border-emerald-600 text-emerald-600'
+                    ? 'border-emerald-600 text-emerald-700'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
                 id="btn-admin-tab-payments"
@@ -739,7 +739,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 onClick={() => setAdminSubTab('matrix')}
                 className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                   adminSubTab === 'matrix'
-                    ? 'border-[#0070f3] text-[#0070f3]'
+                    ? 'border-[#0070f3] text-[#0058c6]'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
                 id="btn-admin-tab-matrix"
@@ -789,7 +789,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                     <div className="bg-white border border-[#e5e7eb] rounded-2xl shadow-sm p-6 space-y-6 animate-fade-in" id="course-provisioner-form-card">
                     <div className="border-b border-gray-100 pb-4">
                       <h2 className="text-sm font-bold text-[#111827] uppercase tracking-wider flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-[#0070f3] animate-pulse" />
+                        <Sparkles className="w-5 h-5 text-[#0058c6] animate-pulse" />
                         Academic Course & Syllabus Provisioner
                       </h2>
                       <p className="text-[11px] text-[#6b7280] mt-1">
@@ -919,7 +919,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                           return (
                             <div key={index} className="flex gap-2 items-center">
                               <div className="flex-1">
-                                <span className="block text-[10px] text-gray-400 font-medium mb-1">
+                                <span className="block text-[10px] text-gray-600 font-medium mb-1">
                                   {isPrimary ? "Primary Instructor" : `Co-Instructor #${index}`}
                                 </span>
                                 <select
@@ -1107,7 +1107,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             type="checkbox"
                             checked={newCourseIsPaid}
                             onChange={(e) => setNewCourseIsPaid(e.target.checked)}
-                            className="w-4 h-4 text-[#0070f3] border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                            className="w-4 h-4 text-[#0058c6] border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
                           />
                           <label htmlFor="isPaidCheckbox" className="text-xs font-bold text-gray-800 select-none cursor-pointer">
                             This is a premium tuition-based course *
@@ -1167,9 +1167,9 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         {skillsList.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pt-1.5">
                             {skillsList.map((skill, idx) => (
-                              <span key={idx} className="inline-flex items-center gap-1 text-[10px] font-medium bg-[#0070f3]/5 text-[#0070f3] border border-[#0070f3]/10 px-2 py-0.5 rounded">
+                              <span key={idx} className="inline-flex items-center gap-1 text-[10px] font-medium bg-[#0070f3]/5 text-[#0058c6] border border-[#0070f3]/10 px-2 py-0.5 rounded">
                                 {skill}
-                                <button type="button" onClick={() => handleRemoveSkill(idx)} className="text-[#0070f3]/65 hover:text-red-550 font-bold ml-1">×</button>
+                                <button type="button" onClick={() => handleRemoveSkill(idx)} className="text-[#0058c6]/65 hover:text-red-550 font-bold ml-1">×</button>
                               </span>
                             ))}
                           </div>
@@ -1203,7 +1203,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             {reqsList.map((req, idx) => (
                               <div key={idx} className="flex justify-between items-center text-[11px] text-[#4b5563] bg-gray-50 border border-gray-100 px-3 py-1 rounded">
                                 <span>• {req}</span>
-                                <button type="button" onClick={() => handleRemoveReq(idx)} className="text-gray-400 hover:text-red-500 font-bold">Remove</button>
+                                <button type="button" onClick={() => handleRemoveReq(idx)} className="text-gray-600 hover:text-red-500 font-bold">Remove</button>
                               </div>
                             ))}
                           </div>
@@ -1265,7 +1265,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         {/* Render Syllabus list */}
                         {syllabusList.length > 0 ? (
                           <div className="space-y-2 pt-2">
-                            <p className="text-[10px] font-bold text-slate-400 font-mono tracking-wide uppercase">STRUCTURED SYLLABUS ({syllabusList.length} Chapters):</p>
+                            <p className="text-[10px] font-bold text-slate-600 font-mono tracking-wide uppercase">STRUCTURED SYLLABUS ({syllabusList.length} Chapters):</p>
                             {syllabusList.map((chap, idx) => (
                               <div key={idx} className="p-3 bg-white border border-gray-150 rounded-lg flex items-start gap-4 justify-between shadow-xs">
                                 <div className="space-y-1">
@@ -1286,7 +1286,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             ))}
                           </div>
                         ) : (
-                          <div className="p-3 bg-white border border-dashed text-center text-[11px] text-gray-400 rounded-lg">
+                          <div className="p-3 bg-white border border-dashed text-center text-[11px] text-gray-600 rounded-lg">
                             No Lesson Syllabus created yet. Please formulate at least one academic session topic.
                           </div>
                         )}
@@ -1369,7 +1369,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-105 text-xs">
                           <thead>
-                            <tr className="text-[10px] font-bold text-gray-400 font-mono text-left uppercase tracking-wider">
+                            <tr className="text-[10px] font-bold text-gray-600 font-mono text-left uppercase tracking-wider">
                               <th className="pb-3 text-[#6b7280]">Course Details</th>
                               <th className="pb-3 text-[#6b7280]">Status & Visibility</th>
                               <th className="pb-3 text-right text-[#6b7280]">Management Options</th>
@@ -1382,7 +1382,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                 <tr key={course.id} className="hover:bg-gray-50/50 transition-all text-xs" id={`course-row-${course.id}`}>
                                   <td className="py-4 pr-3">
                                     <div className="font-semibold text-gray-900 leading-snug">{course.title}</div>
-                                    <div className="flex items-center gap-1.5 text-[10px] text-gray-400 font-mono mt-0.5">
+                                    <div className="flex items-center gap-1.5 text-[10px] text-gray-600 font-mono mt-0.5">
                                       <span>ID: {course.id}</span>
                                       <span>•</span>
                                       <span>{course.type}</span>
@@ -1399,7 +1399,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                         </span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold font-mono tracking-wider uppercase border bg-emerald-50 text-emerald-700 border-emerald-200">
-                                          <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                                          <Check className="w-3 h-3 text-emerald-700 shrink-0" />
                                           Student Live
                                         </span>
                                       )}
@@ -1449,7 +1449,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                               Track active courses, academic fees paid, and enrollment status of all registered scholarship accounts.
                             </p>
                           </div>
-                          <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 border border-emerald-150 px-2 py-0.5 rounded font-bold uppercase shrink-0 w-fit">
+                          <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-150 px-2 py-0.5 rounded font-bold uppercase shrink-0 w-fit">
                             ADMIN ACCESS UNLOCKED
                           </span>
                         </div>
@@ -1464,7 +1464,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                           <div className="overflow-x-auto">
                             <table className="min-w-full divide-y divide-gray-100">
                               <thead>
-                                <tr className="text-[10px] font-bold text-gray-400 font-mono text-left uppercase tracking-wider">
+                                <tr className="text-[10px] font-bold text-gray-600 font-mono text-left uppercase tracking-wider">
                                   <th className="pb-3 text-[#6b7280]">Scholar & Email</th>
                                   <th className="pb-3 text-[#6b7280]">Registered Course</th>
                                   <th className="pb-3 text-[#6b7280]">Fee Status</th>
@@ -1482,7 +1482,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                     <tr key={regIdx} id={`reg-row-${regIdx}`} className="hover:bg-gray-50/50 transition-all">
                                       <td className="py-4 pr-3">
                                         <div className="font-semibold text-gray-900">{reg.name || 'Anonymous Scholar'}</div>
-                                        <div className="text-[10px] font-mono text-gray-400">{reg.email}</div>
+                                        <div className="text-[10px] font-mono text-gray-600">{reg.email}</div>
                                       </td>
                                       <td className="py-4 pr-3 max-w-[200px] truncate">
                                         <span className="font-medium text-gray-800" title={reg.courseTitle}>
@@ -1552,7 +1552,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 {/* Role Permission Documentation Card */}
                 <div className="bg-white border border-[#e5e7eb] rounded-2xl p-5 space-y-3 shadow-xs">
                   <h3 className="text-xs font-semibold text-[#111827] uppercase tracking-wider flex items-center gap-1">
-                    <Shield className="w-3.5 h-3.5 text-gray-400" />
+                    <Shield className="w-3.5 h-3.5 text-gray-600" />
                     Granular Access Guidelines
                   </h3>
                   <div className="space-y-2.5 text-[11px] leading-relaxed text-[#6b7280]">
@@ -1565,7 +1565,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       <p className="flex-1">Create course modules, upload lecture resources, manage curriculum boards.</p>
                     </div>
                     <div className="flex items-start gap-1.5">
-                      <span className="font-bold font-mono text-emerald-600 bg-emerald-50 px-1 rounded text-[10px]">Student</span>
+                      <span className="font-bold font-mono text-emerald-700 bg-emerald-50 px-1 rounded text-[10px]">Student</span>
                       <p className="flex-1">Register dynamic lectures, request training certificates, and synchronize progress.</p>
                     </div>
                   </div>
@@ -1612,7 +1612,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               ) : (
                 /* Elegant Empty State */
                 <div id="no-results-state" className="text-center py-16 bg-white rounded-xl border border-[#e5e7eb] max-w-md mx-auto p-8 shadow-xs">
-                  <div className="w-12 h-12 bg-gray-50 border border-[#e5e7eb] rounded-full flex items-center justify-center mx-auto mb-4 text-[#0070f3]">
+                  <div className="w-12 h-12 bg-gray-50 border border-[#e5e7eb] rounded-full flex items-center justify-center mx-auto mb-4 text-[#0058c6]">
                     <HelpCircle className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-bold text-[#111827] mb-1">No Courses Found</h3>
@@ -1669,13 +1669,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
             <p className="text-xs text-[#6b7280] leading-relaxed">
               Questions about your account or enrollment?
             </p>
-            <div className="text-xs text-[#0070f3] font-mono font-semibold">
+            <div className="text-xs text-[#0058c6] font-mono font-semibold">
               aimldsn@gmail.com
             </div>
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 mt-10 pt-6 border-t border-[#e5e7eb] flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#9ca3af]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 mt-10 pt-6 border-t border-[#e5e7eb] flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#4b5563]">
           <div>
             © 2026 MounTech Solution
           </div>
