@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { auth, GoogleAuthProvider, signInWithPopup } from '../firebase';
-import { io } from 'socket.io-client';
 import { getToken, getCourseRatings, submitCourseRating, ReviewRating, fetchLiveSessions, joinLiveSessionRequest, fetchInstructors, fetchStudentExams, checkoutManual, fetchCourseLessons, updateLessonConfig } from '../api';
 import { fetchProgress, saveProgress } from '../api';
 import { Link } from '../utils/router';
@@ -21,9 +20,6 @@ import { StudentExamTaker } from '../components/StudentExamTaker';
 import { feeLabel } from '../utils/fee';
 import { cohortLine } from '../utils/cohort';
 import { PythonSandbox } from '../components/PythonSandbox';
-import { ClassroomTheater } from '../components/ClassroomTheater';
-import { VideoEmbed } from '../components/VideoEmbed';
-import { LiveClassroomWrapper } from '../components/LiveClassroomWrapper';
 import MuxPlayer from '@mux/mux-player-react';
 import SecureDocumentViewer from '../components/SecureDocumentViewer';
 import { getLessonDocumentUrl, getLessonVideoToken, uploadLessonMedia, requestPresignedUrls, finalizeLessonMedia } from '../api';
@@ -60,7 +56,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [confirmDownloadedAt, setConfirmDownloadedAt] = useState<string>('');
   const [downloadingCert, setDownloadingCert] = useState<boolean>(false);
-  const [activeLiveRoomSession, setActiveLiveRoomSession] = useState<LiveSession | null>(null);
 
   // Find enrollment metadata for current course
   const currentEnrollment = rawEnrollments.find(e => e.courseId === course.id);
@@ -690,53 +685,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
   const [loadingRevisions, setLoadingRevisions] = useState<boolean>(false);
   const [showRevisionsDropdown, setShowRevisionsDropdown] = useState<boolean>(false);
 
-  // WebSockets states
-  const [socket, setSocket] = useState<any>(null);
-  const [liveSyncEnabled, setLiveSyncEnabled] = useState<boolean>(true);
-  const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!course?.id || !user) return;
-
-    const socketUrl = window.location.origin;
-    const newSocket = io(socketUrl, {
-      transports: ["websocket", "polling"]
-    });
-
-    setSocket(newSocket);
-
-    newSocket.emit("join-lesson", {
-      lessonId: course.id,
-      email: user.email,
-      role: user.role
-    });
-
-    if (user.role === "student") {
-      setIsLiveSynced(true);
-    }
-
-    newSocket.on("slide-change", ({ slideIndex }: { slideIndex: number }) => {
-      if (user.role === "student") {
-        setActiveSlide(slideIndex);
-        setIsLiveSynced(true);
-      }
-    });
-
-    return () => {
-      newSocket.disconnect();
-    };
-  }, [course?.id, user]);
-
-  useEffect(() => {
-    if (socket && liveSyncEnabled && (user?.role === 'instructor' || user?.role === 'admin')) {
-      socket.emit("slide-change", {
-        lessonId: course.id,
-        slideIndex: activeSlide
-      });
-    }
-  }, [activeSlide, socket, liveSyncEnabled, course?.id, user?.role]);
-
-
   // Live Decoupled Preview Parsing Effect
   useEffect(() => {
     try {
@@ -1263,19 +1211,19 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     }
   };
 
-  if (activeLiveRoomSession) {
-    return (
-      <div id="course-detail-root" className="min-h-screen bg-[#030712] text-slate-100 font-sans p-6 md:p-12">
-        <div className="max-w-7xl mx-auto">
-          <ClassroomTheater
-            session={activeLiveRoomSession}
-            user={user}
-            onBack={() => setActiveLiveRoomSession(null)}
-          />
-        </div>
-      </div>
-    );
-  }
+  // Opens the meeting link the instructor saved for the class (Google Meet, Zoom, Teams or Jitsi)
+  const joinClass = async (session: LiveSession) => {
+    // Open the tab first so the browser does not block it
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const res = await joinLiveSessionRequest(session.id);
+      if (tab) tab.location.href = res.meetUrl;
+    } catch (e: any) {
+      tab?.close();
+      alert(e.message || 'You cannot join this class yet.');
+    }
+  };
 
   return (
     <div id="course-detail-root" className="min-h-screen bg-white text-[#111827] font-sans flex flex-col justify-between">
@@ -1365,10 +1313,10 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
           {/* Hero Left Content (8 columns) */}
           <div className="lg:col-span-8 space-y-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span id="detail-type-badge" className="text-[10px] font-mono tracking-wider text-[#0070f3] border border-[#0070f3]/25 bg-[#0070f3]/5 px-2.5 py-0.5 rounded font-bold uppercase">
+              <span id="detail-type-badge" className="text-[10px] font-mono tracking-wider text-[#0058c6] border border-[#0070f3]/25 bg-[#0070f3]/5 px-2.5 py-0.5 rounded font-bold uppercase">
                 {course.type}
               </span>
-              <span id="detail-topic-badge" className="text-[10px] font-mono tracking-wider text-emerald-600 border border-emerald-500/25 bg-emerald-50 px-2.5 py-0.5 rounded font-bold uppercase">
+              <span id="detail-topic-badge" className="text-[10px] font-mono tracking-wider text-emerald-700 border border-emerald-500/25 bg-emerald-50 px-2.5 py-0.5 rounded font-bold uppercase">
                 {course.topic}
               </span>
               {course.difficulty && (
@@ -1800,838 +1748,13 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           )}
 
                         </div>
-
-                        {/* Standard Syllabus Whiteboard Deck Fallback list */}
-                        <div className="p-5 bg-slate-950 border border-slate-850 rounded-xl space-y-3">
-                          <span className="font-mono text-[9px] text-[#38bdf8] font-bold uppercase tracking-wider block">Whiteboard Lecture Presentation Deck 📋</span>
-                          <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                            {slides.map((sld: any, sIdx: number) => (
-                              <button
-                                key={sIdx}
-                                type="button"
-                                onClick={() => {
-                                  setLectureSubMode('live');
-                                  setActiveSlide(sIdx);
-                                }}
-                                className={`w-full p-2.5 rounded-lg border text-left transition-all flex items-center justify-between gap-3 text-xs ${
-                                  activeSlide === sIdx
-                                    ? 'bg-slate-900 border-indigo-500 text-indigo-400'
-                                    : 'bg-slate-950/40 border-slate-850 text-slate-400 hover:text-white'
-                                }`}
-                              >
-                                <span className="truncate">{sIdx + 1}. {sld.t}</span>
-                                <span className="text-[8px] font-mono shrink-0 px-1 bg-slate-900 rounded text-gray-550 border border-slate-800 uppercase">Slide {sIdx + 1}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
                       </div>
                     </div>
                   ) : (
-                    <LiveClassroomWrapper
-                      user={user}
-                      lessonId={activeLessonDb?.id || course.id}
-                      lessonTitle={activeLessonDb?.title || course.syllabus[activeLessonIndex || 0]?.title || course.title}
-                      courseId={course.id}
-                      slides={slides}
-                      activeSlide={activeSlide}
-                      onNextSlide={() => setActiveSlide((prev) => Math.min(slides.length - 1, prev + 1))}
-                      onPrevSlide={() => setActiveSlide((prev) => Math.max(0, prev - 1))}
-                      socket={socket}
-                      videoLayoutMode={videoLayoutMode}
-                      setVideoLayoutMode={setVideoLayoutMode}
-                      isRecording={configIsChosenForRecording}
-                      setIsRecording={setConfigIsChosenForRecording}
-                      onSyncSandbox={() => {
-                        if (socket) {
-                          socket.emit("sandbox-sync", {
-                            lessonId: course.id,
-                            code: slides[activeSlide]?.code || ""
-                          });
-                          alert("Sandbox state synchronized with all active students!");
-                        }
-                      }}
-                    >
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="live-lecture-grid">
-                  
-                  {/* Visual Projector / Slide Whiteboard Deck (8 columns) */}
-                  <div className="lg:col-span-8 space-y-4">
-                    {/* 
-                      Functional Layout Harmony & Fluid Mode Scaling:
-                      To maximize lecture presentation and playground real estate, the live video feed is wrapped
-                      in a transition-friendly container.
-                      - Split Mode (Prominent): Video remains in normal document flow, positioned above 
-                        the slide projector. Ideal for introductory discussions and direct lectures.
-                      - Focus Mode (Floating PiP): Video transitions smoothly into a compact, non-intrusive,
-                        floating corner panel (using fixed positioning) that hovers over the desk. This allows 
-                        the presentation slide deck and Python executing console to automatically claim the
-                        reclaimed vertical space and maximize the active coding canvas without any unmounting
-                        of the WebRTC stream.
-                    */}
-                    <div 
-                      id="jitsi-layout-wrapper" 
-                      className={`transition-all duration-300 ${
-                        videoLayoutMode === 'floating'
-                          ? 'fixed bottom-6 right-6 z-50 w-80 md:w-96 shadow-2xl bg-slate-900 border border-slate-800 rounded-lg overflow-hidden'
-                          : 'w-full'
-                      }`}
-                    >
-                      <VideoEmbed lessonId={activeLessonDb?.id} socket={socket} user={user} isChosenForRecording={!!activeLessonDb?.is_chosen_for_recording} />
+                    <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 space-y-2">
+                      <p className="font-bold">The in-app live room is not available.</p>
+                      <p>Live classes now run in Google Meet, Zoom, Microsoft Teams or Jitsi, using the link your instructor saves for each class. Open <a className="font-semibold underline" href={`/courses/${course.id}/learn`}>your classroom</a> to join a class, or press Join under Live Sessions on this page. Earlier chat, code and attendance records are kept.</p>
                     </div>
-
-                    {/* Instructor/Admin Live Broadcast Config Panel */}
-                    {(user?.role === 'instructor' || user?.role === 'admin') && activeLessonDb && (
-                      <div className="p-4 bg-slate-900 border border-gray-800 rounded-lg space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-[9px] text-[#38bdf8] font-bold uppercase tracking-wider block">Classroom Stream Configuration ⚙️</span>
-                          <span className="text-[8px] text-emerald-400 font-mono font-bold">Live video</span>
-                        </div>
-                        <p className="text-[11px] text-gray-400 leading-normal">
-                          Enable automatic local or cloud-based recording for this specific lecture room session. Students can watch recordings in their archives.
-                        </p>
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                          <label className="flex items-center gap-2 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-gray-300 cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={configIsChosenForRecording}
-                              onChange={(e) => setConfigIsChosenForRecording(e.target.checked)}
-                              className="accent-indigo-500 h-3.5 w-3.5 rounded border-slate-800 bg-slate-950 text-indigo-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
-                            />
-                            <span>Enable Stream Recording</span>
-                          </label>
-
-                          <button
-                            type="button"
-                            disabled={updatingConfig}
-                            onClick={() => handleUpdateLessonChannelId(activeLessonDb.id, '', configIsChosenForRecording)}
-                            className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-mono font-bold transition-all disabled:opacity-55 cursor-pointer flex items-center justify-center gap-1 shrink-0"
-                          >
-                            {updatingConfig ? (
-                              <>
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                <span>Saving...</span>
-                              </>
-                            ) : (
-                              <span>Save Config</span>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  <div className={isLectureFullscreen ? "fixed inset-0 z-[9999] p-6 md:p-8 bg-[#090f1d] flex flex-col justify-between shadow-2xl overflow-y-auto" : "bg-[#121929] border border-gray-800 rounded-lg p-5 relative overflow-hidden aspect-[16/9] flex flex-col justify-between shadow-inner"}>
-                    {showSlideStudio && (user?.role === 'instructor' || user?.role === 'admin') ? (
-                      /* SLIDE STUDIO EDITOR VIEW */
-                      <div className="flex-grow flex flex-col h-full space-y-2 text-slate-100 overflow-hidden text-xs">
-                        {/* Top Control Bar */}
-                        <div className="flex flex-wrap justify-between items-center border-b border-gray-800 pb-2 gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
-                            <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-indigo-400">
-                              Enterprise Slide Studio & AI Scribe
-                            </h4>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {/* Format toggle */}
-                            <div className="bg-slate-950 p-0.5 rounded border border-slate-800 flex gap-0.5 scale-90">
-                              <button
-                                type="button"
-                                onClick={() => setSlideFormat('markdown')}
-                                className={`px-2 py-0.5 text-[8px] font-mono rounded font-bold transition-all cursor-pointer ${
-                                  slideFormat === 'markdown'
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'text-gray-400 hover:text-white'
-                                }`}
-                              >
-                                Markdown
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setSlideFormat('json')}
-                                className={`px-2 py-0.5 text-[8px] font-mono rounded font-bold transition-all cursor-pointer ${
-                                  slideFormat === 'json'
-                                    ? 'bg-indigo-600 text-white'
-                                    : 'text-gray-400 hover:text-white'
-                                }`}
-                              >
-                                JSON
-                              </button>
-                            </div>
-
-                            {/* Export drop button */}
-                            <div className="relative group scale-90">
-                              <button
-                                type="button"
-                                className="px-2 py-1 bg-slate-900 border border-slate-850 hover:bg-slate-800 text-[9px] font-mono rounded flex items-center gap-1 text-gray-300"
-                              >
-                                <Download className="w-3 h-3 text-cyan-400" />
-                                <span>Export</span>
-                              </button>
-                              <div className="absolute right-0 top-full mt-1 bg-slate-950 border border-slate-800 rounded shadow-xl hidden group-hover:block z-50 py-1 min-w-[100px]">
-                                <button
-                                  type="button"
-                                  onClick={() => handleExportSlides('markdown')}
-                                  className="w-full text-left px-2 py-1 text-[9px] font-mono hover:bg-slate-900 text-gray-300 hover:text-white"
-                                >
-                                  As Markdown (.md)
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleExportSlides('json')}
-                                  className="w-full text-left px-2 py-1 text-[9px] font-mono hover:bg-slate-900 text-gray-300 hover:text-white"
-                                >
-                                  As JSON (.json)
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Insert Drive Image Button */}
-                            <button
-                              type="button"
-                              onClick={handleInsertDriveImage}
-                              className="px-2 py-1 bg-slate-900 border border-slate-850 hover:bg-slate-800 text-[9px] font-mono rounded flex items-center gap-1 text-gray-300 scale-90 cursor-pointer"
-                              title="Insert direct-link image from Google Drive"
-                            >
-                              <Image className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>Insert Image</span>
-                            </button>
-
-                            {/* Version History Dropdown */}
-                            <div className="relative scale-90">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowRevisionsDropdown(!showRevisionsDropdown);
-                                  if (!showRevisionsDropdown) {
-                                    loadRevisions();
-                                  }
-                                }}
-                                className="px-2 py-1 bg-slate-900 border border-slate-850 hover:bg-slate-800 text-[9px] font-mono rounded flex items-center gap-1 text-gray-300 cursor-pointer"
-                                title="View previous published versions"
-                              >
-                                <History className="w-3.5 h-3.5 text-indigo-400" />
-                                <span>Version History ({revisions.length})</span>
-                              </button>
-                              {showRevisionsDropdown && (
-                                <div className="absolute right-0 top-full mt-1 bg-slate-950 border border-slate-800 rounded shadow-xl z-50 py-1 min-w-[200px] max-h-[220px] overflow-y-auto border border-indigo-950/50">
-                                  {loadingRevisions ? (
-                                    <div className="px-3 py-2 text-[8.5px] font-mono text-gray-500 flex items-center gap-1.5">
-                                      <RefreshCw className="w-3 h-3 animate-spin text-indigo-400" />
-                                      <span>Loading logs...</span>
-                                    </div>
-                                  ) : revisions.length === 0 ? (
-                                    <div className="px-3 py-2 text-[8.5px] font-mono text-gray-400 italic">
-                                      No published logs found.
-                                    </div>
-                                  ) : (
-                                    revisions.map((rev) => (
-                                      <button
-                                        key={rev.id}
-                                        type="button"
-                                        onClick={() => handleSelectRevision(rev)}
-                                        className="w-full text-left px-3 py-2 text-[8.5px] font-mono hover:bg-indigo-950/40 text-gray-300 hover:text-indigo-200 border-b border-slate-900 last:border-0 flex flex-col gap-0.5 cursor-pointer"
-                                      >
-                                        <span className="font-bold text-gray-200 flex items-center gap-1">
-                                          <Clock className="w-2.5 h-2.5 text-indigo-450" />
-                                          {formatTimestamp(rev.created_at)}
-                                        </span>
-                                        <span className="text-[7.5px] text-gray-500 font-mono">
-                                          Format: {rev.format_type}
-                                        </span>
-                                      </button>
-                                    ))
-                                  )}
-                                </div>
-                              )}
-                            </div>
-
-                            {/* AI Scribe Toggle */}
-                            <button
-                              type="button"
-                              onClick={() => setShowAiInput(!showAiInput)}
-                              className={`px-2.5 py-1 text-[9px] font-mono rounded flex items-center gap-1 scale-90 transition-all ${
-                                showAiInput
-                                  ? 'bg-purple-650 border-purple-600 text-white'
-                                  : 'bg-slate-900 border border-slate-850 hover:bg-slate-800 text-purple-400'
-                              }`}
-                            >
-                              <Sparkles className="w-3 h-3 text-purple-400" />
-                              <span>AI Auto-Scribe</span>
-                            </button>
-
-                            {/* Fullscreen Toggle */}
-                            <button
-                              type="button"
-                              onClick={() => setIsLectureFullscreen(!isLectureFullscreen)}
-                              className="px-2.5 py-1 bg-indigo-950 border border-indigo-900 hover:bg-indigo-900 text-[9px] font-mono rounded flex items-center gap-1 text-indigo-300 scale-90 cursor-pointer"
-                              title={isLectureFullscreen ? "Exit Fullscreen" : "Fullscreen View"}
-                            >
-                              {isLectureFullscreen ? (
-                                <>
-                                  <Minimize2 className="w-3.5 h-3.5 text-indigo-400" />
-                                  <span>Exit Fullscreen</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Maximize2 className="w-3.5 h-3.5 text-indigo-400" />
-                                  <span>Fullscreen</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* AI Input Section */}
-                        {showAiInput && (
-                          <div className="bg-purple-950/20 border border-purple-500/20 p-2 rounded flex flex-col md:flex-row gap-1.5 items-center transition-all animate-fadeIn">
-                            <div className="flex-grow w-full relative">
-                              <input
-                                type="text"
-                                value={aiPrompt}
-                                onChange={(e) => setAiPrompt(e.target.value)}
-                                placeholder="Enter lecture topic or guidelines (e.g. 'Draft 4 slides detailing multi-agent architectures')..."
-                                className="w-full bg-slate-950 border border-purple-500/30 rounded px-2.5 py-1 text-[10px] text-slate-100 font-mono focus:border-purple-500 outline-none pr-8"
-                              />
-                              <Sparkles className="w-3.5 h-3.5 text-purple-500 absolute right-2.5 top-1/2 -translate-y-1/2 animate-pulse" />
-                            </div>
-                            <div className="flex gap-1.5 w-full md:w-auto justify-end">
-                              <button
-                                type="button"
-                                onClick={() => setShowAiInput(false)}
-                                className="px-2 py-1 bg-slate-950 border border-slate-900 rounded text-[9px] font-mono text-gray-400 hover:text-white"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                onClick={handleAutoGenerateSlides}
-                                disabled={aiGenerating}
-                                className="px-3 py-1 bg-purple-600 hover:bg-purple-750 disabled:opacity-40 text-white font-bold rounded text-[9px] font-mono flex items-center gap-1"
-                              >
-                                {aiGenerating ? (
-                                  <>
-                                    <RefreshCw className="w-3 h-3 animate-spin" />
-                                    <span>Scribing...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <span>Draft with AI</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Split Editor / Preview Pane */}
-                        <div className="flex-grow grid grid-cols-1 md:grid-cols-12 gap-3 min-h-0 overflow-hidden">
-                          {/* Left Column: Monaco Editor */}
-                          <div className="md:col-span-7 flex flex-col space-y-1.5 min-h-0">
-                            <div className="flex justify-between items-center text-[8.5px] font-mono">
-                              <span className="text-gray-400 uppercase font-bold tracking-wider">Source Code Scribe</span>
-                              {customCourseSlides[course.id] && (
-                                <button
-                                  type="button"
-                                  onClick={handleResetCourseSlides}
-                                  className="text-rose-450 hover:text-rose-350 hover:underline cursor-pointer"
-                                >
-                                  Reset Default Deck
-                                </button>
-                              )}
-                            </div>
-
-                            <div className="flex-grow border border-slate-850 rounded overflow-hidden min-h-[140px] bg-slate-950">
-                              <Editor
-                                height="100%"
-                                theme="vs-dark"
-                                language={slideFormat === 'markdown' ? 'markdown' : 'json'}
-                                value={slideInputText}
-                                onChange={(val) => setSlideInputText(val || '')}
-                                onMount={(editor) => setEditorRef(editor)}
-                                options={{
-                                  minimap: { enabled: false },
-                                  fontSize: 10,
-                                  fontFamily: "JetBrains Mono, monospace",
-                                  lineHeight: 14,
-                                  wordWrap: 'on',
-                                  padding: { top: 4, bottom: 4 },
-                                  scrollBeyondLastLine: false,
-                                  automaticLayout: true,
-                                }}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Right Column: Live Presentation Preview */}
-                          <div className="md:col-span-5 flex flex-col space-y-1.5 min-h-0">
-                            <div className="flex justify-between items-center text-[8.5px] font-mono">
-                              <span className="text-emerald-400 uppercase font-bold tracking-wider flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                Dynamic Whiteboard Preview
-                              </span>
-                              <span className="text-gray-500 text-[8px]">
-                                {previewSlides.length > 0 ? `Slide ${activePreviewSlide + 1} of ${previewSlides.length}` : 'Empty Deck'}
-                              </span>
-                            </div>
-
-                            <div className="flex-grow bg-[#090f1a] border border-slate-855 rounded p-3 flex flex-col justify-between min-h-[140px] shadow-inner overflow-y-auto">
-                              {previewSlides.length > 0 ? (
-                                <div className="space-y-2 flex-grow flex flex-col justify-between">
-                                  <div className="space-y-1">
-                                    <h5 className="font-bold text-white text-[11px] leading-tight font-sans tracking-tight border-b border-slate-900 pb-1">
-                                      {previewSlides[activePreviewSlide]?.t}
-                                    </h5>
-                                    <p className="text-[9px] text-gray-300 leading-relaxed font-sans line-clamp-3 overflow-y-auto max-h-[48px]">
-                                      {previewSlides[activePreviewSlide]?.d}
-                                    </p>
-                                  </div>
-
-                                  {previewSlides[activePreviewSlide]?.code && (
-                                    <pre className="bg-[#040810] border border-slate-900 p-1.5 rounded text-[8.5px] text-emerald-400 font-mono overflow-x-auto max-h-[50px] overflow-y-auto scrollbar-thin">
-                                      <code>{previewSlides[activePreviewSlide]?.code}</code>
-                                    </pre>
-                                  )}
-
-                                  {/* Preview Slider Pagination */}
-                                  <div className="flex justify-between items-center pt-1 border-t border-slate-900 shrink-0">
-                                    <span className="text-[8px] font-mono text-gray-500 uppercase">Preview Slide</span>
-                                    <div className="flex gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => setActivePreviewSlide(prev => Math.max(0, prev - 1))}
-                                        disabled={activePreviewSlide === 0}
-                                        className="p-1 bg-slate-900 border border-slate-800 disabled:opacity-30 rounded hover:bg-slate-850 cursor-pointer text-gray-400 hover:text-white"
-                                      >
-                                        <ChevronLeft className="w-2.5 h-2.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setActivePreviewSlide(prev => Math.min(previewSlides.length - 1, prev + 1))}
-                                        disabled={activePreviewSlide === previewSlides.length - 1}
-                                        className="p-1 bg-slate-900 border border-slate-800 disabled:opacity-30 rounded hover:bg-slate-850 cursor-pointer text-gray-400 hover:text-white"
-                                      >
-                                        <ChevronRight className="w-2.5 h-2.5" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div className="flex-grow flex flex-col items-center justify-center text-center text-gray-500 font-mono space-y-1 py-4">
-                                  <FileText className="w-6 h-6 text-slate-700 animate-pulse" />
-                                  <span className="text-[8.5px]">No preview slides parsed. Enter content on the left pane to begin.</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Error and Success notifications */}
-                        {slideStudioError && (
-                          <div className="p-1.5 bg-rose-950/30 border border-rose-500/20 rounded text-[9px] text-rose-400 font-mono flex items-center gap-1 animate-fadeIn">
-                            <AlertCircle className="w-3 h-3 shrink-0 text-rose-500" />
-                            <span>{slideStudioError}</span>
-                          </div>
-                        )}
-                        {slideStudioSuccess && (
-                          <div className="p-1.5 bg-emerald-950/30 border border-emerald-500/20 rounded text-[9px] text-emerald-400 font-mono flex items-center gap-1 animate-fadeIn">
-                            <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-400" />
-                            <span>{slideStudioSuccess}</span>
-                          </div>
-                        )}
-
-                        {/* Footer Actions */}
-                        <div className="flex justify-between items-center pt-1.5 border-t border-gray-850 shrink-0">
-                          <label className="text-[8px] font-mono text-emerald-400 flex items-center gap-1 cursor-pointer hover:underline">
-                            <input
-                              type="file"
-                              accept={slideFormat === 'markdown' ? '.md,.txt' : '.json'}
-                              className="hidden"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (!file) return;
-                                const r = new FileReader();
-                                r.onload = (evt) => {
-                                  const text = evt.target?.result;
-                                  if (typeof text === 'string') {
-                                    setSlideInputText(text);
-                                    setSlideStudioSuccess(`Loaded file "${file.name}"! Click Compile to launch.`);
-                                    setTimeout(() => setSlideStudioSuccess(null), 3000);
-                                  }
-                                };
-                                r.readAsText(file);
-                              }}
-                            />
-                            <Upload className="w-2.5 h-2.5 shrink-0" />
-                            <span>Import File</span>
-                          </label>
-
-                          <div className="flex justify-end gap-1.5 text-[9.5px] font-mono">
-                            <button
-                              type="button"
-                              onClick={() => setShowSlideStudio(false)}
-                              className="px-2.5 py-1 bg-slate-950 hover:bg-slate-900 text-gray-400 rounded border border-slate-900 cursor-pointer"
-                            >
-                              Close
-                            </button>
-                            
-                            {/* Publish to Database Button */}
-                            <button
-                              type="button"
-                              onClick={handlePublishSlidesToDb}
-                              disabled={publishingSlides}
-                              className="px-3 py-1 bg-[#0f172a] hover:bg-slate-900 text-amber-400 rounded border border-amber-500/35 font-bold cursor-pointer transition-all flex items-center gap-1 disabled:opacity-40"
-                              title="Publish slide deck to Course database for all students to access"
-                            >
-                              {publishingSlides ? (
-                                <>
-                                  <RefreshCw className="w-3 h-3 animate-spin text-amber-400" />
-                                  <span>Publishing...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span>Publish to Course</span>
-                                </>
-                              )}
-                            </button>
-
-                            {/* Push to Presentation Button */}
-                            <button
-                              type="button"
-                              onClick={() => handleApplyCustomSlides(slideInputText, slideFormat)}
-                              className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-bold cursor-pointer transition-all"
-                            >
-                              Push to Live
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      /* ORIGINAL PROJECTOR VIEW */
-                      <>
-                        {/* Top Watermark bar */}
-                        <div className="flex justify-between items-center text-[9px] font-mono text-gray-500 uppercase tracking-widest border-b border-gray-800 pb-2">
-                          <span className="flex items-center gap-1">
-                            Lecture slides
-                          </span>
-                          <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setIsLectureFullscreen(!isLectureFullscreen)}
-                              className="p-1 rounded bg-[#090f1d] border border-slate-800 hover:bg-slate-800 text-gray-450 hover:text-white transition-all cursor-pointer flex items-center gap-1 normal-case font-semibold text-[10px]"
-                              title={isLectureFullscreen ? "Exit Fullscreen" : "Fullscreen View"}
-                            >
-                              {isLectureFullscreen ? (
-                                <>
-                                  <Minimize2 className="w-3.5 h-3.5 text-indigo-400" />
-                                  <span className="hidden sm:inline">Exit Fullscreen</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Maximize2 className="w-3.5 h-3.5 text-indigo-400" />
-                                  <span className="hidden sm:inline">Fullscreen</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Central Slide Context Area */}
-                        <div className="my-auto py-4 space-y-4">
-                          <div className="space-y-1.5">
-                            <span className={`uppercase font-mono font-bold text-blue-400 block tracking-wider ${isLectureFullscreen ? 'text-xs md:text-sm' : 'text-[10px]'}`}>
-                              Slide Module {activeSlide + 1} of {slides.length}
-                            </span>
-                            <h4 className={`font-bold tracking-tight text-white leading-tight ${isLectureFullscreen ? 'text-2xl md:text-4xl' : 'text-lg md:text-2xl'}`}>
-                              {slides[activeSlide]?.t}
-                            </h4>
-                            <p className={`text-gray-300 leading-relaxed max-w-4xl ${isLectureFullscreen ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>
-                              {slides[activeSlide]?.d}
-                            </p>
-                          </div>
-
-                          {/* Code companion illustration inside presentation screen */}
-                          {slides[activeSlide]?.lang === 'python-runnable' || slides[activeSlide]?.lang === 'language-python-runnable' ? (
-                            <div className="w-full mt-2 rounded border border-gray-850 bg-[#080d16]/95 p-3 overflow-y-auto max-h-[380px]">
-                              <div className="text-[10px] uppercase font-mono text-indigo-400 font-bold mb-2 flex items-center justify-between">
-                                <span className="flex items-center gap-1">
-                                  <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-                                  Live Runnable Python Sandbox
-                                </span>
-                                <span className="text-gray-500 text-[8px]">Interactive Slide Module</span>
-                              </div>
-                              <PythonSandbox
-                                lessonId={parseInt(course.id) || null}
-                                initialCode={slides[activeSlide]?.code}
-                              />
-                            </div>
-                          ) : slides[activeSlide]?.code && (
-                            <div className="bg-[#080d16] border border-gray-850 p-4 rounded font-mono text-[10px] md:text-xs text-emerald-400 overflow-x-auto shadow-inner select-all relative">
-                              <span className="absolute top-2 right-2 text-[8px] text-gray-600 uppercase font-mono select-none">
-                                {slides[activeSlide]?.lang ? `${slides[activeSlide]?.lang.toUpperCase()} Code Segment` : "Whiteboard Code Segment"}
-                              </span>
-                              {slides[activeSlide]?.code}
-                            </div>
-                          )}
-
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Widescreen presentation player slide controllers */}
-                  <div className="border-t border-gray-800 pt-3 flex items-center justify-between">
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500 font-mono font-semibold">
-                      {user?.role === 'student' && isLiveSynced && socket?.connected && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 animate-pulse text-[9px]">
-                          <Radio className="w-3 h-3 text-emerald-400" />
-                          <span>Live: Syncing with Instructor</span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {/* Live Sync Toggle for Instructors */}
-                      {(user?.role === 'instructor' || user?.role === 'admin') && (
-                        <button
-                          type="button"
-                          onClick={() => setLiveSyncEnabled(!liveSyncEnabled)}
-                          className={`px-2 py-1 text-[10px] font-mono rounded border flex items-center gap-1 cursor-pointer transition-all ${
-                            liveSyncEnabled
-                              ? 'bg-emerald-600/95 border-emerald-600 text-white font-bold'
-                              : 'bg-slate-900 border-slate-800 text-gray-400 hover:text-white'
-                          }`}
-                          title="Toggle broadcasting slide changes to students in real-time"
-                        >
-                          <Radio className={`w-3.5 h-3.5 ${liveSyncEnabled ? 'animate-pulse text-emerald-200' : ''}`} />
-                          <span>Live Sync: {liveSyncEnabled ? 'ON' : 'OFF'}</span>
-                        </button>
-                      )}
-
-                      {/* Interactive Slide Studio trigger */}
-                      {(user?.role === 'instructor' || user?.role === 'admin') && (
-                        <button
-                          onClick={() => {
-                            const nextState = !showSlideStudio;
-                            setShowSlideStudio(nextState);
-                            if (nextState) {
-                              loadRevisions();
-                            }
-                            // Initialize text field if empty with current custom deck or default template
-                            if (!slideInputText) {
-                              if (customCourseSlides[course.id]) {
-                                setSlideInputText(customCourseSlides[course.id].map(s => `# ${s.t}\n${s.d}\n\n\`\`\`python\n${s.code}\n\`\`\``).join('\n\n---\n\n'));
-                                setSlideFormat('markdown');
-                              } else {
-                                const defaultMd = slides.map(s => `# ${s.t}\n${s.d}\n\n\`\`\`python\n${s.code}\n\`\`\``).join('\n\n---\n\n');
-                                setSlideInputText(defaultMd);
-                                setSlideFormat('markdown');
-                              }
-                            }
-                          }}
-                          className={`px-2 py-1 text-[10px] font-mono rounded border flex items-center gap-1 cursor-pointer transition-all ${
-                            showSlideStudio
-                              ? 'bg-indigo-600 border-indigo-600 text-white font-bold'
-                              : 'bg-slate-900 border-slate-800 text-indigo-400 hover:text-white hover:border-slate-700'
-                          }`}
-                          title="Upload, draft, or edit slides for this live session"
-                        >
-                          <Upload className="w-3.5 h-3.5" />
-                          <span>Slide Studio</span>
-                          <span className="bg-amber-400 text-slate-950 font-extrabold text-[8px] px-1 rounded scale-90 select-none">INST</span>
-                        </button>
-                      )}
-
-                      <button
-                        onClick={() => setActiveSlide((prev) => Math.max(0, prev - 1))}
-                        disabled={activeSlide === 0}
-                        className="p-1.5 bg-gray-800 border border-gray-700 hover:bg-gray-700 disabled:opacity-40 rounded cursor-pointer text-xs"
-                        title="Previous Slide"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <span className="text-xs font-mono font-medium tracking-widest text-[#38bdf8]">
-                        {activeSlide + 1} / {slides.length}
-                      </span>
-                      <button
-                        onClick={() => setActiveSlide((prev) => Math.min(slides.length - 1, prev + 1))}
-                        disabled={activeSlide === slides.length - 1}
-                        className="p-1.5 bg-gray-800 border border-gray-700 hover:bg-gray-700 disabled:opacity-40 rounded cursor-pointer text-xs"
-                        title="Next Slide"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Study notes kept by the viewer (4 columns) */}
-                <div className="lg:col-span-4 bg-[#121929] border border-gray-800 rounded-lg p-4 flex flex-col justify-between min-h-[420px]">
-                  <div className="flex-grow flex flex-col justify-between">
-                    <div>
-                      <h4 className="border-b border-gray-800 pb-2 mb-3 text-xs font-bold text-slate-200">📚 Study notes</h4>
-
-                        /* LECTURE STUDY SUMMARY PANEL */
-                        <div className="space-y-4 max-h-[350px] overflow-y-auto pr-1">
-                          {summaryNotice && (
-                            <div className="p-2 bg-emerald-950/60 border border-emerald-500/25 rounded-lg text-center text-[10px] text-emerald-400 font-mono font-bold flex items-center justify-center gap-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>{summaryNotice}</span>
-                            </div>
-                          )}
-
-                          {/* Companion Banner */}
-                          <div className="p-3 bg-gradient-to-br from-indigo-950/20 to-slate-950 border border-indigo-950/40 rounded-xl flex flex-col items-center justify-center text-center space-y-2.5 shadow">
-                            <div className="space-y-1">
-                              <span className="text-[9px] uppercase font-mono tracking-wider font-extrabold text-[#38bdf8] block">Automatic Study Companion</span>
-                              <h4 className="text-[11px] font-bold text-slate-100">Study Summary & Compiler</h4>
-                              <p className="text-[9.5px] text-gray-400 leading-snug">
-                                Save lecture whiteboard codes, pin active questions, and export a beautifully compiled Study Sheet (.md) instantly!
-                              </p>
-                            </div>
-
-                            <button
-                              onClick={handleDownloadSummary}
-                              type="button"
-                              className="w-full py-1.5 bg-[#0070f3] hover:bg-blue-600 text-white font-mono font-bold text-[10px] rounded-lg cursor-pointer transition-all flex items-center justify-center gap-1 tracking-wider shadow"
-                            >
-                              <Download className="w-3 h-3 text-white" />
-                              <span>Download Summary (.md)</span>
-                            </button>
-                          </div>
-
-                          {/* Pinned QA block */}
-                          <div className="space-y-2 border-t border-gray-800/80 pt-2.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-mono text-indigo-400 uppercase font-black flex items-center gap-1">
-                                <Pin className="w-2.5 h-2.5 text-indigo-400 rotate-45" /> My questions ({pinnedQAs.length})
-                              </span>
-                              <button
-                                onClick={() => setShowAddQAForm(!showAddQAForm)}
-                                className="text-[8.5px] font-mono text-[#38bdf8] hover:text-[#0ea5e9] hover:underline cursor-pointer flex items-center gap-0.5"
-                              >
-                                <Plus className="w-2.5 h-2.5" />
-                                <span>Add Q&A Entry</span>
-                              </button>
-                            </div>
-
-                            {showAddQAForm && (
-                              <form onSubmit={handleAddNewQA} className="p-2.5 bg-slate-950 border border-slate-900 rounded-lg space-y-2">
-                                <div className="space-y-1">
-                                  <label className="text-[8.5px] font-mono text-gray-400 uppercase block font-semibold">Question</label>
-                                  <input
-                                    type="text"
-                                    required
-                                    placeholder="e.g. What is JAX compilation?"
-                                    value={newQuestion}
-                                    onChange={(e) => setNewQuestion(e.target.value)}
-                                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-[10px] text-slate-200 outline-none focus:border-indigo-500 font-mono"
-                                  />
-                                </div>
-                                <div className="space-y-1">
-                                  <label className="text-[8.5px] font-mono text-gray-400 uppercase block font-semibold">Answer Details</label>
-                                  <textarea
-                                    placeholder="Enter corresponding notes..."
-                                    value={newAnswer}
-                                    rows={2}
-                                    onChange={(e) => setNewAnswer(e.target.value)}
-                                    className="w-full bg-slate-900 border border-slate-800 rounded p-1 text-[10px] text-slate-200 outline-none focus:border-indigo-500 font-mono"
-                                  />
-                                </div>
-                                <div className="flex justify-end gap-1.5 text-[9.5px] font-mono">
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowAddQAForm(false)}
-                                    className="px-1.5 py-0.5 text-gray-500 hover:text-white cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                  <button
-                                    type="submit"
-                                    className="bg-[#0070f3] text-white px-2 py-0.5 rounded font-bold cursor-pointer"
-                                  >
-                                    Add Note
-                                  </button>
-                                </div>
-                              </form>
-                            )}
-
-                            {pinnedQAs.length === 0 ? (
-                              <p className="text-[9px] font-mono text-gray-550 italic p-1.5 bg-slate-950/40 border border-dashed border-slate-800 rounded">No notes yet. Add your own question and answer.</p>
-                            ) : (
-                              <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
-                                {pinnedQAs.map((item) => (
-                                  <div key={item.id} className="p-2 bg-slate-950 border border-slate-900 rounded-lg space-y-1 relative group">
-                                    <button
-                                      onClick={() => handleRemoveQA(item.id)}
-                                      type="button"
-                                      className="absolute top-1.5 right-1.5 text-gray-600 hover:text-[#ff4d4f] opacity-0 group-hover:opacity-100 transition-opacity p-0.5 cursor-pointer"
-                                      title="Delete QA item from notes"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                    </button>
-                                    <div className="flex items-start gap-1">
-                                      <span className="text-[9px] font-mono font-bold text-indigo-400 shrink-0">Q:</span>
-                                      <p className="text-[10px] text-slate-200 leading-normal font-bold font-sans">{item.question}</p>
-                                    </div>
-                                    <div className="flex items-start gap-1 border-t border-slate-900 pt-1 mt-1">
-                                      <span className="text-[9px] font-mono font-bold text-emerald-400 shrink-0">A:</span>
-                                      <p className="text-[9.5px] text-slate-300 leading-normal font-mono">{item.answer}</p>
-                                    </div>
-                                    <span className="text-[8px] font-mono text-gray-500 block">By: {item.author}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Code snippets block */}
-                          <div className="space-y-2 border-t border-gray-800/80 pt-2.5">
-                            <span className="text-[9px] font-mono text-indigo-400 uppercase font-black block">
-                              💻 Saved code ({sharedSnippets.length})
-                            </span>
-
-                            {sharedSnippets.length === 0 ? (
-                              <p className="text-[9px] font-mono text-gray-500 italic p-1.5 bg-slate-950/40 border border-dashed border-slate-800 rounded">No code saved. Hit "Save to Summary" inside the Code Playground tab!</p>
-                            ) : (
-                              <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
-                                {sharedSnippets.map((snippet) => (
-                                  <div key={snippet.id} className="p-2 bg-slate-950 border border-slate-900 rounded-lg space-y-1 relative group">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-[10px] font-bold text-slate-200 font-sans tracking-tight">{snippet.title}</span>
-                                      <span className="text-[8px] font-mono text-indigo-400 font-bold uppercase bg-indigo-950/40 px-1 border border-indigo-900/20 rounded">{snippet.language}</span>
-                                    </div>
-                                    {snippet.description && (
-                                      <p className="text-[8.5px] text-gray-400 leading-relaxed italic">{snippet.description}</p>
-                                    )}
-                                    <pre className="p-1.5 bg-[#090f1e] rounded border border-slate-900 font-mono text-[8.5px] text-cyan-400 overflow-x-auto whitespace-pre leading-relaxed select-all max-h-[80px]">
-                                      {snippet.code}
-                                    </pre>
-                                    <button
-                                      onClick={() => {
-                                        navigator.clipboard.writeText(snippet.code);
-                                        setSummaryNotice("Snippet code copied directly to clipboard!");
-                                        setTimeout(() => setSummaryNotice(null), 3000);
-                                      }}
-                                      type="button"
-                                      className="text-[8.5px] text-[#38bdf8] hover:underline cursor-pointer flex items-center gap-0.5 mt-1 font-mono transition-all"
-                                    >
-                                      <Copy className="w-2.5 h-2.5" />
-                                      <span>Copy Code Block</span>
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                    </div>
-
-                  </div>
-                </div>
-
-              </div>
-            </LiveClassroomWrapper>
                   )}
                 </div>
               );
@@ -2687,7 +1810,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   <div className="py-6 text-center border-2 border-dashed border-gray-100 rounded-xl">
                     <Video className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     <p className="text-xs font-bold text-slate-600">No live sessions scheduled</p>
-                    <p className="text-[10px] text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">Check back later or contact your instructor/board member for individualized training schedules.</p>
+                    <p className="text-[10px] text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">Check back later or contact your instructor/board member for individualized training schedules.</p>
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-100 font-sans text-xs">
@@ -2737,7 +1860,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           <div className="flex flex-wrap items-center gap-2">
                             <LiveSessionButton 
                               session={session} 
-                              onJoinClass={() => setActiveLiveRoomSession(session)} 
+                              onJoinClass={() => joinClass(session)} 
                             />
                           </div>
                         </div>
@@ -2788,7 +1911,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 {isEnrolled && (
                   <div className="bg-slate-50 border border-gray-200 rounded-xl p-5 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-4" id="syllabus-progress-tracker-bar">
                     <div className="space-y-1">
-                      <span className="text-[10px] font-mono tracking-wider font-bold text-[#0070f3] uppercase">Course progress</span>
+                      <span className="text-[10px] font-mono tracking-wider font-bold text-[#0058c6] uppercase">Course progress</span>
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-black text-slate-900">{completionPercentage}% Completed</span>
                         <span className="text-xs text-gray-500">({completedLessons.length} of {course.syllabus.length} lessons reviewed)</span>
@@ -3222,7 +2345,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               {/* Rating Stats Overview Grid */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-slate-50 border border-gray-150 rounded-xl p-6">
                 <div className="md:col-span-4 text-center border-b md:border-b-0 md:border-r border-gray-200 pb-4 md:pb-0 md:pr-4">
-                  <span className="text-[10px] font-mono tracking-wider text-gray-400 font-bold uppercase block">AVERAGE SCORE</span>
+                  <span className="text-[10px] font-mono tracking-wider text-gray-600 font-bold uppercase block">AVERAGE SCORE</span>
                   <div className="text-5xl font-extrabold text-[#111827] mt-1">
                     {averageRating.toFixed(1)}
                   </div>
@@ -3287,7 +2410,9 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           onClick={() => setUserRating(star)}
                           onMouseEnter={() => setUserHoverRating(star)}
                           onMouseLeave={() => setUserHoverRating(null)}
-                          className="focus:outline-none transition-transform active:scale-95 cursor-pointer"
+                          aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                          aria-pressed={userRating === star}
+                          className="rounded focus-visible:outline-2 focus-visible:outline-[#163d63] transition-transform active:scale-95 cursor-pointer"
                         >
                           <Star
                             className={`w-7 h-7 ${
@@ -3356,7 +2481,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
 
               {/* Reviews List */}
               <div className="space-y-4">
-                <span className="text-[10px] font-mono font-bold tracking-wider text-gray-400 uppercase block">
+                <span className="text-[10px] font-mono font-bold tracking-wider text-gray-600 uppercase block">
                   SCHOLAR REGISTRY ENTRIES ({ratings.length})
                 </span>
 
@@ -3364,7 +2489,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   <div className="text-center py-8 rounded-xl border border-dashed border-gray-200 bg-slate-50/50">
                     <MessageSquare className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     <p className="text-xs text-slate-500 font-medium font-sans">No reviews submitted yet.</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 font-sans">Be the first to rate this course and share feedback!</p>
+                    <p className="text-[10px] text-slate-600 mt-0.5 font-sans">Be the first to rate this course and share feedback!</p>
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-100 max-h-[400px] overflow-y-auto pr-2 space-y-4">
@@ -3422,7 +2547,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
             <div id="detail-sticky-enroll-box" className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-5">
               
               <div className="space-y-1 text-center md:text-left">
-                <span className="text-[10px] font-mono tracking-wider text-gray-400 font-bold uppercase block">
+                <span className="text-[10px] font-mono tracking-wider text-gray-600 font-bold uppercase block">
                   Course fee
                 </span>
                 <div className="text-3xl font-sans font-black text-[#111827] flex items-center gap-1.5 justify-center md:justify-start">
@@ -3523,7 +2648,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 <h4 className="text-[10px] font-mono font-bold text-gray-700 uppercase">Need assistance?</h4>
               </div>
               <p className="text-[11px] text-gray-500 leading-relaxed">
-                Questions or problems? Reach us at: <span className="font-semibold text-brand-blue">aimldsn@gmail.com</span>
+                Questions or problems? Reach us at: <span className="font-semibold text-[#0058c6]">aimldsn@gmail.com</span>
               </p>
             </div>
 
@@ -3662,8 +2787,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
       )}
 
       {/* Footer Bar */}
-      <footer className="bg-[#f9fafb] text-gray-400 py-8 border-t border-[#e5e7eb]">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400">
+      <footer className="bg-[#f9fafb] text-gray-600 py-8 border-t border-[#e5e7eb]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-600">
           <div>
             © 2026 MounTech Solution
           </div>

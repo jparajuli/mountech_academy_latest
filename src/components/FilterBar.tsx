@@ -45,7 +45,7 @@ export default function FilterBar({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         {/* Search input (5-cols) */}
         <div className="lg:col-span-5 relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
           <input
             id="search-input"
             type="text"
@@ -58,7 +58,7 @@ export default function FilterBar({
             <button
               id="clear-search-button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-600 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -70,6 +70,7 @@ export default function FilterBar({
           <div className="relative">
             <select
               id="type-select"
+              aria-label="Course type"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-250 rounded-lg text-xs md:text-sm text-gray-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-brand-blue focus:bg-white cursor-pointer appearance-none shadow-2xs"
@@ -81,7 +82,7 @@ export default function FilterBar({
                 </option>
               ))}
             </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-600">
               <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                 <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
               </svg>
@@ -94,6 +95,7 @@ export default function FilterBar({
           <div className="relative">
             <select
               id="difficulty-select"
+              aria-label="Difficulty"
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-250 rounded-lg text-xs md:text-sm text-gray-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-brand-blue focus:bg-white cursor-pointer appearance-none shadow-2xs"
@@ -105,7 +107,7 @@ export default function FilterBar({
                 </option>
               ))}
             </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-600">
               <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                 <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
               </svg>
@@ -117,7 +119,7 @@ export default function FilterBar({
       {/* Popular Topics Quick Filter Pills Row */}
       <div id="topics-row" className="mt-5 pt-5 border-t border-gray-100">
         <div className="flex flex-col gap-2">
-          <span className="text-[10px] font-mono tracking-widest text-neutral-400 font-semibold uppercase">
+          <span className="text-[10px] font-mono tracking-widest text-neutral-600 font-semibold uppercase">
             Filter by popular topics
           </span>
           <div className="flex flex-wrap gap-2 mt-1">
@@ -151,7 +153,7 @@ export default function FilterBar({
       </div>
 
       {/* Results and Clear Button */}
-      <div className="mt-4 flex items-center justify-between text-xs text-gray-400 font-mono">
+      <div className="mt-4 flex items-center justify-between text-xs text-gray-600 font-mono">
         <div id="results-count">
           Showing <span className="font-semibold text-gray-900">{resultsCount}</span> course{resultsCount !== 1 ? 's' : ''}
         </div>
@@ -159,7 +161,7 @@ export default function FilterBar({
           <button
             id="clear-all-filters"
             onClick={handleClearFilters}
-            className="flex items-center gap-1 text-brand-blue hover:text-brand-hover font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1 text-[#0058c6] hover:text-brand-hover font-semibold transition-colors cursor-pointer"
           >
             Clear all filters
           </button>

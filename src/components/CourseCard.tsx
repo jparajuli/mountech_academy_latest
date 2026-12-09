@@ -18,8 +18,8 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
           <svg viewBox="0 0 400 200" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" id={`svg-prompt-${course.id}`}>
             <rect width="400" height="200" fill="currentColor" opacity="0.04" />
             {/* Braces */}
-            <text x="40" y="115" className="font-mono text-brand-blue font-bold" fontSize="48" opacity="0.2">{'['}</text>
-            <text x="320" y="115" className="font-mono text-brand-blue font-bold" fontSize="48" opacity="0.2">{']'}</text>
+            <text x="40" y="115" className="font-mono text-[#0058c6] font-bold" fontSize="48" opacity="0.2">{'['}</text>
+            <text x="320" y="115" className="font-mono text-[#0058c6] font-bold" fontSize="48" opacity="0.2">{']'}</text>
             {/* Prompt lines */}
             <line x1="100" y1="80" x2="300" y2="80" stroke="#0070f3" strokeWidth="2.5" strokeDasharray="5,5" opacity="0.8" />
             <line x1="100" y1="105" x2="260" y2="105" stroke="#0070f3" strokeWidth="2.5" />
@@ -168,7 +168,7 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
       case 'Beginner':
         return 'bg-slate-100 text-slate-800';
       case 'Intermediate':
-        return 'bg-blue-50 text-[#0070f3]';
+        return 'bg-blue-50 text-[#0058c6]';
       case 'Advanced':
         return 'bg-zinc-800 text-white';
       default:
@@ -179,9 +179,9 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
   const getTypeBadgeStyle = (type: Course['type']) => {
     switch (type) {
       case 'Short Course':
-        return 'text-[#0070f3] font-bold border-[#0070f3]/20 bg-[#0070f3]/5';
+        return 'text-[#0058c6] font-bold border-[#0070f3]/20 bg-[#0070f3]/5';
       case 'Course':
-        return 'text-emerald-600 font-bold border-emerald-500/20 bg-emerald-500/5';
+        return 'text-emerald-700 font-bold border-emerald-500/20 bg-emerald-500/5';
       case 'Professional Certificate':
         return 'text-purple-600 font-bold border-purple-500/20 bg-purple-500/5';
       default:
@@ -215,7 +215,7 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
             <span id={`type-badge-${course.id}`} className={`text-[10px] uppercase font-mono tracking-wider px-2 py-0.5 rounded border ${getTypeBadgeStyle(course.type)}`}>
               {course.type}
             </span>
-            <span id={`price-badge-${course.id}`} className={`text-[10px] font-mono tracking-wider font-semibold ${course.isPaid ? 'text-blue-600 bg-blue-50 px-2 py-0.5 border border-blue-200 rounded' : 'text-emerald-600 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded'}`}>
+            <span id={`price-badge-${course.id}`} className={`text-[10px] font-mono tracking-wider font-semibold ${course.isPaid ? 'text-blue-600 bg-blue-50 px-2 py-0.5 border border-blue-200 rounded' : 'text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 rounded'}`}>
               {feeLabel(course)}
             </span>
           </div>
@@ -253,14 +253,14 @@ export default function CourseCard({ course, onClick }: CourseCardProps) {
             <span className="text-[11px] font-semibold text-gray-800 line-clamp-1 max-w-[120px]" title={course.instructorName}>
               {course.instructorName}
             </span>
-            <span className="text-[9px] text-gray-400">
+            <span className="text-[9px] text-gray-600">
               {course.instructors && course.instructors.length > 1 ? `${course.instructors.length} Instructors` : 'Instructor'}
             </span>
           </div>
           </>)}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-gray-400 font-mono font-medium">
+        <div className="flex items-center gap-3 text-xs text-gray-600 font-mono font-medium">
           {course.duration && (
             <div id={`duration-${course.id}`} className="flex items-center gap-1" title="Duration">
               <Clock className="w-3.5 h-3.5 text-gray-300" />

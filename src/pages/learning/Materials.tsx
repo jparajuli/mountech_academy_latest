@@ -77,8 +77,8 @@ function Item({ courseId, item, first, last, busy, run }: { courseId: string; it
           {item.published ? 'Hide' : 'Show to learners'}
         </button>
         <button type="button" className={small} disabled={busy} onClick={() => setRenaming(!renaming)}>Rename</button>
-        <button type="button" className={small} disabled={busy || first} onClick={() => run(() => api.updateMaterial(courseId, item.id, { move: 'up' }))} aria-label={`Move ${item.title} up`}>Move up</button>
-        <button type="button" className={small} disabled={busy || last} onClick={() => run(() => api.updateMaterial(courseId, item.id, { move: 'down' }))} aria-label={`Move ${item.title} down`}>Move down</button>
+        <button type="button" className={small} disabled={busy || first} onClick={() => run(() => api.updateMaterial(courseId, item.id, { move: 'up' }))} aria-label={`Move up: ${item.title}`}>Move up</button>
+        <button type="button" className={small} disabled={busy || last} onClick={() => run(() => api.updateMaterial(courseId, item.id, { move: 'down' }))} aria-label={`Move down: ${item.title}`}>Move down</button>
       </div>
       {renaming && (
         <form
