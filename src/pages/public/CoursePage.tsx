@@ -5,6 +5,7 @@ import { Badges } from '../../components/public/PublicCourseCard';
 import { useCatalog } from './useCatalog';
 import { feeLabel } from '../../utils/fee';
 import { cohortLine } from '../../utils/cohort';
+import { SyllabusList } from '../../components/public/SyllabusList';
 
 export default function CoursePage({ courseId }: { courseId: string }) {
   const { courses, loading, error } = useCatalog();
@@ -67,15 +68,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
             {course.syllabus?.length > 0 && (
               <section className="mt-10">
                 <h2 className="text-xl font-bold">Syllabus</h2>
-                <ol className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
-                  {course.syllabus.map((s, i) => (
-                    <li key={i} className="p-4">
-                      <p className="text-xs font-semibold text-slate-600">{s.chapter}</p>
-                      <p className="font-semibold">{s.title}</p>
-                      <p className="mt-1 text-sm text-slate-600">{s.description}</p>
-                    </li>
-                  ))}
-                </ol>
+                <SyllabusList items={course.syllabus} />
               </section>
             )}
 

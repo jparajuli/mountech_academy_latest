@@ -1,13 +1,17 @@
-import { fetchDraft } from '../../api';
+import { fetchDraft, fetchSyllabusHistory, fetchSyllabusRevision } from '../../api';
+import type { SyllabusRevisionSummary } from '../../api';
+import { SyllabusList } from '../public/SyllabusList';
+import { when } from '../../pages/dashboard/ui';
 import type { DraftInfo } from '../../types';
 import React, { useState, useEffect } from 'react';
-import { Save, AlertCircle, CheckCircle2, Loader2, FileEdit, BookOpen, Clock, Plus, Trash2, Shield, AlertTriangle } from 'lucide-react';
+import { Save, AlertCircle, CheckCircle2, Loader2, Clock, Plus, Trash2, ArrowUp, ArrowDown, History, Eye, Lock } from 'lucide-react';
 import { updateCourseSyllabus, fetchCoursesList, fetchAdminCoursesList, fetchInstructorDashboard } from '../../api';
 
 interface SyllabusItem {
   chapter: string;
   title: string;
   description: string;
+  duration?: string;
 }
 
 interface SyllabusEditorProps {
@@ -26,7 +30,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
   const incomingInitialContent = initialSyllabus || initialSyllabusContent || '';
   
   // Tab states: 'lessons' (structured chapters) or 'markdown' (full page syllabus markdown)
-  const [activeTab, setActiveTab] = useState<'lessons' | 'markdown'>('lessons');
+  const [activeTab, setActiveTab] = useState<'lessons' | 'preview' | 'notes' | 'history'>('lessons');
   
   // Data states
   const [syllabus, setSyllabus] = useState<string>(incomingInitialContent);
@@ -42,6 +46,10 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
   const [copied, setCopied] = useState<boolean>(false);
   const [draft, setDraft] = useState<(DraftInfo & { syllabus: any[] | null; syllabus_content: string | null }) | null>(null);
   const [savedAsDraft, setSavedAsDraft] = useState(false);
+  const [revisions, setRevisions] = useState<SyllabusRevisionSummary[]>([]);
+  const [inUse, setInUse] = useState<string[]>([]);
+  const [lastSaved, setLastSaved] = useState<{ at: string; byName: string | null } | null>(null);
+  const [loadedNote, setLoadedNote] = useState<string | null>(null);
 
   // Load course details (markdown + structured chapter list)
   const loadCourseData = async () => {
@@ -154,9 +162,19 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
     }
   };
 
+  const loadHistory = async () => {
+    try {
+      const res = await fetchSyllabusHistory(courseId);
+      setRevisions(res.revisions);
+      setInUse(res.inUse);
+      setLastSaved(res.lastSaved);
+    } catch (_) {}
+  };
+
   useEffect(() => {
     loadCourseData();
     loadCoordinationAudit();
+    loadHistory();
   }, [courseId]);
 
   // Saving is checked against the newest version shown, draft or live
@@ -164,10 +182,16 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
 
   // Handle saving both structured and markdown syllabus together
   const handleSaveSyllabus = async () => {
-    setSaving(true);
     setError(null);
     setSuccess(false);
     setIsConflict(false);
+    setLoadedNote(null);
+    if (lessons.some((l) => !l.title.trim())) {
+      setActiveTab('lessons');
+      setError('Every lesson needs a title before you can save.');
+      return;
+    }
+    setSaving(true);
 
     try {
       // Submit syllabus content and structural lessons matrix to backend
@@ -196,6 +220,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
         
         // Reload all data to keep synced
         await loadCourseData();
+        await loadHistory();
 
         setTimeout(() => setSuccess(false), 4000);
       } else {
@@ -204,7 +229,7 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
     } catch (err: any) {
       if (err.status === 409 || err.code === 'CONCURRENCY_CONFLICT') {
         setIsConflict(true);
-        setError("Conflict: Another user has updated this syllabus since you opened it. Please copy your recent changes to your clipboard, and refresh the page to sync the latest version.");
+        setError("Someone else changed this syllabus since you opened it.");
       } else {
         setError(err?.message || 'Failed connecting to server. Ensure you have proper instructor/admin credentials.');
       }
@@ -213,313 +238,263 @@ export const SyllabusEditor: React.FC<SyllabusEditorProps> = ({
     }
   };
 
-  const loadSampleMarkdown = () => {
-    const sample = `### Course Syllabus & Learning Path
+  // Labels like "Lesson 3" follow the position; labels the author wrote are left alone
+  const renumber = (list: SyllabusItem[]) =>
+    list.map((l, i) => (/^Lesson \d+$/.test(l.chapter) ? { ...l, chapter: `Lesson ${i + 1}` } : l));
 
-#### Week 1: Foundations & Core Paradigms
-- Introduction to architectural principles and foundational systems layout.
-- Designing modular files, avoiding single-resource compilation bottlenecks.
-- Hands-on Lab: Spinning up multi-stage SQLite relational setups.
+  const locked = inUse.length > 0;
 
-#### Week 2: Routing Security & Auth Gates
-- Restricting controllers using token validations and join checks.
-- Building custom validation pipelines with Zod schemas.
-- Hands-on Lab: Writing a course-ownership gate middleware.
-
-#### Week 3: Interactive Visualizations & Exam Systems
-- Implementing responsive d3 canvas elements.
-- Constructing question pipelines (MCQs, True/False, Short answers).
-- Final Project Submission & Peer Grading.`;
-    setSyllabus(sample);
-  };
-
-  // Structured list helpers
   const handleAddLesson = () => {
-    const nextChapterNumber = lessons.length + 1;
-    setLessons([
-      ...lessons,
-      {
-        chapter: `Lesson ${nextChapterNumber}`,
-        title: `New Dynamic Subject ${nextChapterNumber}`,
-        description: 'Introduce core concepts, structural syntax rules, and run local playground cell units.'
-      }
-    ]);
+    setLessons([...lessons, { chapter: `Lesson ${lessons.length + 1}`, title: '', description: '' }]);
   };
 
   const handleRemoveLesson = (index: number) => {
-    const updated = lessons.filter((_, i) => i !== index);
-    // Relabel chapters sequentially to stay neat
-    const sequential = updated.map((les, i) => ({
-      ...les,
-      chapter: `Lesson ${i + 1}`
-    }));
-    setLessons(sequential);
+    if (!window.confirm(`Remove lesson ${index + 1}? It is gone from the list once you save, but earlier versions stay in History.`)) return;
+    setLessons(renumber(lessons.filter((_, i) => i !== index)));
+  };
+
+  const handleMove = (index: number, by: -1 | 1) => {
+    const target = index + by;
+    if (target < 0 || target >= lessons.length) return;
+    const next = [...lessons];
+    [next[index], next[target]] = [next[target], next[index]];
+    setLessons(renumber(next));
   };
 
   const handleLessonChange = (index: number, field: keyof SyllabusItem, value: string) => {
     const updated = [...lessons];
-    updated[index] = {
-      ...updated[index],
-      [field]: value
-    };
+    updated[index] = { ...updated[index], [field]: value };
     setLessons(updated);
   };
 
+  const handleLoadVersion = async (id: number) => {
+    setError(null);
+    try {
+      const { revision } = await fetchSyllabusRevision(courseId, id);
+      setLessons(revision.syllabus || []);
+      setSyllabus(revision.syllabus_content || '');
+      setSuccess(false);
+      setLoadedNote(`Loaded the version from ${stamp(revision)}. Check it, then press Save to make it the current syllabus.`);
+      setActiveTab('lessons');
+    } catch (err: any) {
+      setError(err?.message || 'Could not load that version.');
+    }
+  };
+
+  const stamp = (r: { savedAt: string | null; savedByName: string | null }) =>
+    `${r.savedAt ? when(r.savedAt) : 'Date not recorded'}${r.savedByName ? ` by ${r.savedByName}` : ''}`;
+
+  const kindLabel = (kind: SyllabusRevisionSummary['kind']) =>
+    ({ saved: 'Saved', draft: 'Draft saved', published: 'Draft published', earlier: 'Version before the first recorded change' })[kind];
+
+  const tabs: { id: typeof activeTab; label: string; icon?: React.ReactNode }[] = [
+    { id: 'lessons', label: 'Lessons' },
+    { id: 'preview', label: 'Preview as learner', icon: <Eye className="w-4 h-4" aria-hidden="true" /> },
+    { id: 'notes', label: 'Outline notes' },
+    { id: 'history', label: 'History', icon: <History className="w-4 h-4" aria-hidden="true" /> },
+  ];
+
+  const field = 'w-full text-sm bg-white border border-slate-400 rounded-lg p-2.5 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600';
+  const label = 'block text-sm font-semibold text-slate-800 mb-1';
+  const iconButton = 'inline-flex items-center gap-1 h-10 px-3 rounded-lg border border-slate-400 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700';
+
   return (
-    <div className="bg-white border border-gray-150 rounded-xl shadow-sm p-6 space-y-6 animate-fade-in" id="unified-syllabus-editor-container">
-      
+    <div className="bg-white border border-slate-300 rounded-xl shadow-sm p-4 sm:p-6 space-y-5" id="unified-syllabus-editor-container">
       {draft && (
-        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950">
+        <div role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-3.5 text-sm text-amber-950">
           {draft.outdated
             ? 'An older draft was saved before the latest published change. You are seeing the published syllabus.'
-            : `You are seeing an unpublished draft saved by ${draft.updatedByName}. Students still see the published syllabus.`}
+            : `You are seeing an unpublished draft saved by ${draft.updatedByName}. Learners still see the published syllabus.`}
         </div>
       )}
 
-      {/* Coordination / Auditing UI Banner */}
-      {lastUpdated ? (
-        <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-indigo-900 shadow-3xs" id="syllabus-audit-banner">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-indigo-600/10 flex items-center justify-center text-indigo-700 shrink-0">
-              <Clock className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-semibold block text-indigo-950">Syllabus Coordination Tracker</span>
-              <span className="text-indigo-805 text-[11px]">
-                Last updated on <span className="font-bold">{new Date(lastUpdated.date).toLocaleDateString('en-US', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', year: 'numeric' })}</span> by <span className="font-bold text-indigo-950 font-sans">{lastUpdated.user}</span>
-              </span>
-            </div>
-          </div>
-          <span className="text-[9px] font-bold font-mono text-indigo-600 bg-indigo-100/80 px-2.5 py-1 rounded-md border border-indigo-200 uppercase tracking-wider select-none shrink-0 w-fit self-start sm:self-auto">
-            Synced with Backend
-          </span>
-        </div>
-      ) : (
-        <div className="bg-slate-50 border border-gray-200/60 rounded-xl p-3.5 flex items-center gap-2 text-xs text-gray-400">
-          <Clock className="w-4 h-4 italic text-gray-300" />
-          <span>Syllabus coordination data not yet set. Save to publish your first tracked revision.</span>
-        </div>
-      )}
+      <div>
+        <h3 className="text-lg font-bold text-slate-900">Syllabus</h3>
+        <p className="text-sm text-slate-700 mt-1">
+          The lesson list is what learners see on the course page and tick off as they go.
+        </p>
+        <p className="text-sm text-slate-700 mt-1 flex items-center gap-1.5" id="syllabus-audit-banner">
+          <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {lastSaved
+            ? `Last saved ${when(lastSaved.at)}${lastSaved.byName ? ` by ${lastSaved.byName}` : ''}.`
+            : lastUpdated
+              ? `Last saved ${when(lastUpdated.date)} by ${lastUpdated.user}.`
+              : 'No save recorded yet. Saving keeps a copy in History.'}
+        </p>
+      </div>
 
-      {/* Primary Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
-        <div>
-          <h3 className="text-md font-bold text-gray-900 flex items-center gap-1.5">
-            <FileEdit className="w-5 h-5 text-indigo-600" />
-            <span>Syllabus & Curriculum Editor</span>
-          </h3>
-          <p className="text-xs text-gray-550 mt-0.5">Define structured curriculum lectures and publish printable markdown syllabi for the student academy catalog.</p>
-        </div>
-
-        <div className="flex items-center gap-2" id="syllabus-tab-controls">
+      <div role="group" aria-label="Syllabus views" className="flex flex-wrap gap-2" id="syllabus-tab-controls">
+        {tabs.map((t) => (
           <button
+            key={t.id}
             type="button"
-            onClick={() => setActiveTab('lessons')}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-              activeTab === 'lessons'
-                ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'bg-slate-50 border border-gray-200 text-slate-700 hover:bg-slate-100'
+            aria-pressed={activeTab === t.id}
+            onClick={() => setActiveTab(t.id)}
+            className={`inline-flex items-center gap-1.5 h-10 px-4 text-sm font-semibold rounded-lg border cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 ${
+              activeTab === t.id ? 'bg-indigo-700 border-indigo-700 text-white' : 'bg-white border-slate-400 text-slate-800 hover:bg-slate-100'
             }`}
           >
-            Structured Lessons list
+            {t.icon}
+            {t.label}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('markdown')}
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-              activeTab === 'markdown'
-                ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'bg-slate-50 border border-gray-200 text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            Markdown Syllabus Document
-          </button>
-        </div>
+        ))}
       </div>
 
       {isConflict ? (
-        <div className="p-5 bg-rose-50 border border-rose-200 rounded-xl space-y-4 shadow-3xs animate-fade-in" id="syllabus-conflict-banner">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-rose-600 rounded-lg text-white shrink-0">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <h4 className="text-sm font-bold text-rose-955">Warning: Someone else has modified this syllabus</h4>
-              <p className="text-xs text-rose-900 leading-relaxed font-sans">
-                Another instructor has updated this syllabus since you opened it. Please copy your recent changes to your clipboard, and refresh the page to sync the latest version.
-              </p>
-            </div>
+        <div role="alert" className="p-4 bg-rose-50 border border-rose-400 rounded-xl space-y-3" id="syllabus-conflict-banner">
+          <div className="flex items-start gap-2 text-sm text-rose-950">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <p>Someone else changed this syllabus since you opened it. Copy your changes, then refresh the page to see the latest version.</p>
           </div>
-          <div className="flex items-center gap-2 justify-end">
+          <div className="flex flex-wrap gap-2 justify-end">
             <button
               type="button"
               onClick={() => {
-                const textToCopy = activeTab === 'markdown' ? syllabus : JSON.stringify(lessons, null, 2);
-                navigator.clipboard.writeText(textToCopy);
+                navigator.clipboard.writeText(JSON.stringify(lessons, null, 2));
                 setCopied(true);
                 setTimeout(() => setCopied(false), 3000);
               }}
-              className="px-4 py-2 border border-rose-300 text-rose-700 hover:bg-rose-100/50 hover:text-rose-800 text-xs font-bold rounded-lg transition-colors cursor-pointer"
+              className={iconButton}
             >
-              {copied ? 'Copied to Clipboard! ✓' : 'Copy Changes to Clipboard'}
+              {copied ? 'Copied' : 'Copy my changes'}
             </button>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer shadow-3xs"
-            >
-              Refresh Page
+            <button type="button" onClick={() => window.location.reload()} className="h-10 px-4 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold">
+              Refresh page
             </button>
           </div>
         </div>
       ) : error ? (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 text-xs text-red-700 font-sans">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+        <div role="alert" className="p-3.5 bg-red-50 border border-red-400 rounded-lg flex items-start gap-2 text-sm text-red-950">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{error}</span>
         </div>
       ) : null}
 
+      {loadedNote && (
+        <div role="status" className="p-3.5 bg-indigo-50 border border-indigo-300 rounded-lg text-sm text-indigo-950">{loadedNote}</div>
+      )}
+
       {success && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-start gap-2 text-xs text-emerald-850">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-emerald-950">{savedAsDraft ? 'Draft saved' : 'Syllabus published'}</p>
-            <p className="text-gray-600 text-[11px] mt-0.5">{savedAsDraft ? 'Students see these changes after an admin publishes them.' : 'Students now see these changes.'}</p>
-          </div>
+        <div role="status" className="p-3.5 bg-emerald-50 border border-emerald-400 rounded-lg flex items-start gap-2 text-sm text-emerald-950">
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{savedAsDraft ? 'Draft saved. Learners see it after an admin publishes it.' : 'Saved. Learners now see these changes.'}</span>
         </div>
       )}
 
-      {/* Tab Contents */}
-      {activeTab === 'lessons' ? (
-        <div className="space-y-4 animate-fade-in" id="structured-lessons-editor-layout">
-          <div className="flex items-center justify-between bg-indigo-50/50 border border-indigo-100 px-4 py-3 rounded-xl">
-            <div className="flex items-center gap-1.5 text-xs text-indigo-950">
-              <Shield className="w-4 h-4 text-indigo-600" />
-              <span>Configure Interactive Chapters shown on Student Dashboard Checklists</span>
+      {activeTab === 'lessons' && (
+        <div className="space-y-4" id="structured-lessons-editor-layout">
+          {locked && (
+            <div className="rounded-xl border border-amber-400 bg-amber-50 p-3.5 text-sm text-amber-950" id="syllabus-locked-note">
+              <p className="font-semibold flex items-center gap-1.5"><Lock className="w-4 h-4" aria-hidden="true" />Lessons cannot be moved or removed</p>
+              <p className="mt-1">{inUse.join('. ')}. You can still rename lessons and add new ones at the end.</p>
             </div>
-            <button
-              type="button"
-              onClick={handleAddLesson}
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer select-none"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Syllabus Chapter</span>
-            </button>
-          </div>
+          )}
 
-          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2" id="lessons-curriculum-list">
-            {lessons.length === 0 ? (
-              <div className="text-center py-12 bg-slate-50 border border-gray-150 rounded-xl space-y-2">
-                <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto" />
-                <h4 className="text-xs font-bold text-gray-750">Curriculum Matrix is Empty</h4>
-                <p className="text-[11px] text-gray-400">Initialize a chapter to construct interactive sandbox elements and test banks for students.</p>
-              </div>
-            ) : (
-              lessons.map((lesson, idx) => (
-                <div key={idx} className="bg-slate-50 border border-gray-200 rounded-xl p-4 space-y-3 relative group hover:border-indigo-200 transition-all">
-                  <div className="flex items-center justify-between pb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] bg-slate-200 border border-slate-300 text-slate-800 px-2 py-0.5 rounded font-black max-w-[80px]">
-                        {lesson.chapter}
-                      </span>
-                      <span className="text-[10px] text-gray-400 font-mono">Index #{idx}</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveLesson(idx)}
-                      className="p-1 px-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer select-none"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remove Chapter</span>
+          <ol className="space-y-4" id="lessons-curriculum-list">
+            {lessons.length === 0 && (
+              <li className="text-center py-10 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-700">
+                There are no lessons yet. Add the first one.
+              </li>
+            )}
+            {lessons.map((lesson, idx) => (
+              <li key={idx} className="bg-slate-50 border border-slate-300 rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-base font-bold text-slate-900">Lesson {idx + 1}</h4>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={iconButton} disabled={locked || idx === 0} onClick={() => handleMove(idx, -1)} aria-label={`Move lesson ${idx + 1} up`}>
+                      <ArrowUp className="w-4 h-4" aria-hidden="true" />Up
+                    </button>
+                    <button type="button" className={iconButton} disabled={locked || idx === lessons.length - 1} onClick={() => handleMove(idx, 1)} aria-label={`Move lesson ${idx + 1} down`}>
+                      <ArrowDown className="w-4 h-4" aria-hidden="true" />Down
+                    </button>
+                    <button type="button" className={`${iconButton} !text-rose-800 !border-rose-500`} disabled={locked} onClick={() => handleRemoveLesson(idx)} aria-label={`Remove lesson ${idx + 1}`}>
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />Remove
                     </button>
                   </div>
+                </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="md:col-span-1 space-y-1">
-                      <label className="block text-[10px] font-bold font-mono tracking-wide text-gray-400 uppercase">Chapter Code Name</label>
-                      <input
-                        type="text"
-                        required
-                        value={lesson.chapter}
-                        onChange={(e) => handleLessonChange(idx, 'chapter', e.target.value)}
-                        className="w-full text-xs bg-white border border-gray-200 rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                        placeholder="e.g. Lesson 1"
-                      />
-                    </div>
-                    <div className="md:col-span-3 space-y-1">
-                      <label className="block text-[10px] font-bold font-mono tracking-wide text-gray-400 uppercase">Interactive Lesson Title</label>
-                      <input
-                        type="text"
-                        required
-                        value={lesson.title}
-                        onChange={(e) => handleLessonChange(idx, 'title', e.target.value)}
-                        className="w-full text-xs bg-white border border-gray-200 rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                        placeholder="e.g. Scaling Neural Architectures & Kernels with JAX"
-                      />
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label htmlFor={`ch-${idx}`} className={label}>Label</label>
+                    <input id={`ch-${idx}`} type="text" value={lesson.chapter} onChange={(e) => handleLessonChange(idx, 'chapter', e.target.value)} className={field} placeholder="Lesson 1" />
                   </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-[10px] font-bold font-mono tracking-wide text-gray-400 uppercase">Detailed Chapter Objectives & Content Description</label>
-                    <textarea
-                      required
-                      rows={2}
-                      value={lesson.description}
-                      onChange={(e) => handleLessonChange(idx, 'description', e.target.value)}
-                      className="w-full text-xs bg-white border border-gray-200 rounded-lg p-2.5 focus:ring-1 focus:ring-indigo-500 focus:outline-none leading-relaxed"
-                      placeholder="e.g. Explore basic functional programming with JAX and configure execution loops."
-                    />
+                  <div className="md:col-span-3">
+                    <label htmlFor={`ti-${idx}`} className={label}>Title</label>
+                    <input id={`ti-${idx}`} type="text" value={lesson.title} onChange={(e) => handleLessonChange(idx, 'title', e.target.value)} className={field} />
                   </div>
                 </div>
-              ))
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4 animate-fade-in" id="markdown-syllabus-editor-layout">
-          <div className="flex items-center justify-between">
-            <span className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wider font-mono">
-              Curriculum Markdown Document
-            </span>
-            <button
-              type="button"
-              onClick={loadSampleMarkdown}
-              className="px-2.5 py-1 text-[10px] border border-indigo-200 text-indigo-600 hover:bg-indigo-50 font-bold rounded-lg transition-colors cursor-pointer"
-            >
-              Insert Template Structure
-            </button>
-          </div>
+                <div>
+                  <label htmlFor={`de-${idx}`} className={label}>What learners will learn</label>
+                  <textarea id={`de-${idx}`} rows={2} value={lesson.description} onChange={(e) => handleLessonChange(idx, 'description', e.target.value)} className={field} />
+                </div>
+                <div className="md:w-1/2">
+                  <label htmlFor={`du-${idx}`} className={label}>Time needed (optional)</label>
+                  <input id={`du-${idx}`} type="text" value={lesson.duration || ''} onChange={(e) => handleLessonChange(idx, 'duration', e.target.value)} className={field} placeholder="For example 45 minutes" />
+                </div>
+              </li>
+            ))}
+          </ol>
 
+          <button type="button" onClick={handleAddLesson} className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold">
+            <Plus className="w-4 h-4" aria-hidden="true" />Add a lesson
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'preview' && (
+        <div id="syllabus-preview">
+          <p className="text-sm text-slate-700">This is how the lesson list looks on the course page, including changes you have not saved yet.</p>
+          {lessons.length ? <SyllabusList items={lessons} /> : <p className="mt-4 text-sm text-slate-700">There are no lessons to show yet.</p>}
+        </div>
+      )}
+
+      {activeTab === 'notes' && (
+        <div className="space-y-2" id="markdown-syllabus-editor-layout">
+          <label htmlFor="outline-notes" className={label}>Outline notes</label>
+          <p className="text-sm text-slate-700">Learners do not see these notes. Use them for your own planning. Learners only see the lesson list.</p>
           <textarea
+            id="outline-notes"
             value={syllabus}
             onChange={(e) => setSyllabus(e.target.value)}
-            placeholder="Type your course syllabus here (supports Markdown format)..."
-            rows={14}
-            className="w-full text-xs font-mono border border-gray-200 rounded-xl p-4 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50/50 leading-relaxed"
+            rows={12}
+            className={`${field} font-mono leading-relaxed`}
           />
         </div>
       )}
 
-      {/* Common Action Footer */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 border border-gray-150 p-4 rounded-xl">
-        <div className="flex items-center gap-2 text-xs text-gray-550">
-          <BookOpen className="w-4 h-4 text-gray-400 shrink-0" />
-          <span>MountTech Unified Syllabus Manager: publishes both structured chapters and markdown document instantly.</span>
+      {activeTab === 'history' && (
+        <div id="syllabus-history">
+          <p className="text-sm text-slate-700">Every save is kept here. Nothing is deleted. Loading a version puts it in the editor. It only becomes current when you save it.</p>
+          {revisions.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-700">No versions yet. The first save will be recorded.</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-300">
+              {revisions.map((r) => (
+                <li key={r.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-sm text-slate-800">
+                    <p className="font-semibold">{kindLabel(r.kind)}</p>
+                    <p className="text-slate-700">{stamp(r)}, {r.lessonCount} {r.lessonCount === 1 ? 'lesson' : 'lessons'}</p>
+                  </div>
+                  <button type="button" className={iconButton} onClick={() => handleLoadVersion(r.id)} aria-label={`Load in editor, version from ${stamp(r)}`}>
+                    Load in editor
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
+      )}
 
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-300 p-4 rounded-xl">
+        <p className="text-sm text-slate-700">Saving keeps a copy of this version in History.</p>
         <button
           type="button"
           onClick={handleSaveSyllabus}
           disabled={saving}
-          className="inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors cursor-pointer shrink-0 select-none shadow-3xs"
+          className="inline-flex items-center justify-center gap-1.5 bg-indigo-700 hover:bg-indigo-800 disabled:bg-indigo-400 text-white font-semibold text-sm h-11 px-5 rounded-lg cursor-pointer shrink-0"
         >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          <span>{saving ? 'Saving…' : 'Save Syllabus'}</span>
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
+          <span>{saving ? 'Saving…' : 'Save syllabus'}</span>
         </button>
       </div>
     </div>

@@ -627,6 +627,16 @@ db.exec(`
     updated_by TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS syllabus_revisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    course_id TEXT NOT NULL,
+    syllabus TEXT,
+    syllabus_content TEXT,
+    saved_by TEXT NOT NULL,
+    saved_at TEXT NOT NULL,
+    kind TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_syllabus_revisions_course ON syllabus_revisions (course_id, id);
   CREATE TABLE IF NOT EXISTS change_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     actor TEXT NOT NULL,

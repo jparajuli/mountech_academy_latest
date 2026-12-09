@@ -103,7 +103,7 @@ export default function InstructorPortal({ user, onSignOut }: InstructorPortalPr
               </div>
               <div>
                 <h1 className="text-md font-bold text-gray-900 tracking-tight">Mountech Faculty Suite</h1>
-                <p className="text-[10px] text-gray-400 font-medium font-mono uppercase tracking-wider">Instructor Portal</p>
+                <p className="text-xs text-gray-600 font-medium font-mono uppercase tracking-wider">Instructor Portal</p>
               </div>
             </div>
           </div>
@@ -138,7 +138,7 @@ export default function InstructorPortal({ user, onSignOut }: InstructorPortalPr
         )}
       </main>
 
-      <footer className="bg-white border-t border-gray-150 py-6 text-center text-xs text-gray-400">
+      <footer className="bg-white border-t border-gray-150 py-6 text-center text-xs text-gray-600">
         <p>© 2026 Mountech Academy. All Instructor session tools are active and logged for verification.</p>
         <p className="mt-2"><a href={COMPANY_URL} className="text-slate-600 hover:underline">mountech.com.np</a></p>
       </footer>
@@ -432,7 +432,7 @@ function CourseManagementView({ course, onBack }: CourseManagementProps) {
               <span className="text-[10px] font-bold font-mono tracking-wider uppercase bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-0.5 rounded-full">
                 {course.topic}
               </span>
-              <span className="text-[10px] font-bold font-mono tracking-wider uppercase bg-gray-100 border border-gray-150 text-gray-500 px-2.5 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold font-mono tracking-wider uppercase bg-gray-100 border border-gray-150 text-gray-700 px-2.5 py-0.5 rounded-full">
                 {course.difficulty}
               </span>
             </div>
@@ -463,10 +463,10 @@ function CourseManagementView({ course, onBack }: CourseManagementProps) {
           </button>
           <button
             onClick={() => setActiveTab('syllabus')}
-            className={`pb-3 border-b-2 hover:text-[#0070f3] cursor-pointer transition-colors flex items-center gap-2 ${activeTab === 'syllabus' ? 'text-[#0070f3] border-[#0070f3]' : 'text-gray-500 border-transparent'}`}
+            className={`pb-3 border-b-2 hover:text-[#0070f3] cursor-pointer transition-colors flex items-center gap-2 ${activeTab === 'syllabus' ? 'text-blue-700 border-blue-700' : 'text-gray-500 border-transparent'}`}
           >
             <FileEdit className="w-4 h-4" />
-            <span>Syllabus Layout</span>
+            <span>Syllabus</span>
           </button>
           <button
             onClick={() => setActiveTab('exams')}
