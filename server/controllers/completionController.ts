@@ -6,6 +6,7 @@ import { certificateUrl } from "../utils/certificateCode.js";
 import {
   APPROVED,
   accessExpired,
+  ATTENDANCE_REQUIRED,
   attendanceOf,
   cohortById,
   completedModules,
@@ -58,6 +59,10 @@ export function getClassroom(req: Request, res: Response) {
         present: mark ? mark.present === 1 : null,
       };
     });
+  const mine = attendanceOf(email, cohortId);
+  const attendance = status && cohortId
+    ? { ...mine, required: ATTENDANCE_REQUIRED, needed: Math.ceil((ATTENDANCE_REQUIRED * mine.classes) / 100) }
+    : null;
 
   const lessons = db.prepare("SELECT id, order_index, document_key, video_playback_id FROM lessons WHERE course_id = ?").all(course.id) as any[];
   const done = completedModules(email, course.id);
@@ -98,6 +103,7 @@ export function getClassroom(req: Request, res: Response) {
       ? { name: status.cohort.name, startDate: status.cohort.start_date, endDate: status.cohort.end_date, instructorName: status.cohort.instructor_name || "" }
       : null,
     classes,
+    attendance,
     modules,
     checks: status?.checks ?? [],
     submissions,

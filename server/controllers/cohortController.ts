@@ -4,6 +4,9 @@ import db from "../db/database.js";
 import { addCourseInstructor } from "../utils/instructors.js";
 import { emailAssignedInstructors } from "../utils/notifications.js";
 import { providerName, providerOf } from "../utils/meetings.js";
+import { userName } from "../utils/drafts.js";
+import { csvCell } from "./completionController.js";
+import { parseAttendanceReport, ReportError } from "../utils/attendanceReport.js";
 import { APPROVED, attendanceOf, cohortById, issueIfEarned, moduleList } from "../utils/completion.js";
 
 const courseRow = (id: string) => db.prepare("SELECT id, title, delivery, syllabus FROM courses WHERE id = ?").get(id) as any;
@@ -200,14 +203,115 @@ const expectedAt = (session: any) =>
 export function getAttendance(req: Request, res: Response) {
   const session = classOfCourse(req.params.courseId, req.params.sessionId);
   if (!session) return res.status(404).json({ error: "Class not found." });
-  const marks = db.prepare("SELECT email, present FROM attendance WHERE session_id = ?").all(session.id) as any[];
+  const marks = db.prepare("SELECT email, present, marked_by, marked_at FROM attendance WHERE session_id = ?").all(session.id) as any[];
+  const joins = db.prepare("SELECT email, first_joined_at FROM class_joins WHERE session_id = ?").all(session.id) as any[];
   res.json({
     success: true,
     learners: expectedAt(session).map((l) => {
       const mark = marks.find((m) => m.email === l.email);
-      return { email: l.email, name: l.name, present: mark ? mark.present === 1 : null };
+      return {
+        email: l.email,
+        name: l.name,
+        present: mark ? mark.present === 1 : null,
+        joinedAt: (joins.find((j) => j.email === l.email)?.first_joined_at as string) ?? null,
+        markedBy: mark ? userName(mark.marked_by) : null,
+        markedAt: mark ? (mark.marked_at as string) : null,
+      };
     }),
   });
+}
+
+// POST /courses/:courseId/sessions/:sessionId/attendance/import - read a Google Meet or Zoom report and
+// say how long each expected learner was in it. Nothing is saved: staff look at it and save the marks.
+export function previewAttendanceImport(req: Request, res: Response) {
+  const session = classOfCourse(req.params.courseId, req.params.sessionId);
+  if (!session) return res.status(404).json({ error: "Class not found." });
+  if (new Date(session.start_time).getTime() > Date.now()) {
+    return res.status(409).json({ error: "A report can be read once the class has started." });
+  }
+  if (typeof req.body !== "string" || !req.body.trim()) return res.status(400).json({ error: "Choose the CSV file of the report." });
+
+  let rows;
+  try {
+    rows = parseAttendanceReport(req.body);
+  } catch (err) {
+    if (err instanceof ReportError) return res.status(400).json({ error: err.message });
+    throw err;
+  }
+
+  // Someone who left and came back appears on several lines
+  const byEmail = new Map<string, { name: string; minutes: number }>();
+  const noEmail: { name: string; minutes: number }[] = [];
+  for (const r of rows) {
+    if (!r.email) { noEmail.push({ name: r.name, minutes: r.minutes }); continue; }
+    const seen = byEmail.get(r.email);
+    byEmail.set(r.email, { name: seen?.name || r.name, minutes: (seen?.minutes ?? 0) + r.minutes });
+  }
+
+  const expected = expectedAt(session);
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  const nameCount = (name: string) => expected.filter((l) => norm(l.name) === norm(name)).length;
+  const found = new Map<string, { minutes: number; matchedBy: "email" | "name" }>();
+  for (const l of expected) {
+    const hit = byEmail.get(l.email);
+    if (hit) found.set(l.email, { minutes: hit.minutes, matchedBy: "email" });
+  }
+  // Lines without an email are matched by name only when exactly one expected learner has that name
+  const unmatched: { name: string; email: string; minutes: number }[] = [];
+  for (const r of noEmail) {
+    const same = expected.filter((l) => norm(l.name) === norm(r.name));
+    if (r.name && same.length === 1 && nameCount(r.name) === 1) {
+      const prior = found.get(same[0].email);
+      found.set(same[0].email, { minutes: (prior?.minutes ?? 0) + r.minutes, matchedBy: prior?.matchedBy ?? "name" });
+    } else unmatched.push({ name: r.name, email: "", minutes: r.minutes });
+  }
+  const expectedEmails = new Set(expected.map((l) => l.email));
+  for (const [email, v] of byEmail) if (!expectedEmails.has(email)) unmatched.push({ name: v.name, email, minutes: v.minutes });
+
+  const classMinutes = Math.max(1, Math.round((new Date(session.end_time).getTime() - new Date(session.start_time).getTime()) / 60000));
+  res.json({
+    success: true,
+    classMinutes,
+    lines: rows.length,
+    learners: expected.map((l) => ({ email: l.email, name: l.name, minutes: found.get(l.email)?.minutes ?? null, matchedBy: found.get(l.email)?.matchedBy ?? null })),
+    unmatchedCount: unmatched.length,
+    unmatched: unmatched.slice(0, 50),
+  });
+}
+
+// One row per learner and class, for the course or for one cohort
+export function exportAttendance(req: Request, res: Response) {
+  const course = courseRow(req.params.courseId);
+  if (!course) return res.status(404).json({ error: "Course not found." });
+  const cohortId = req.query.cohort ? Number(req.query.cohort) : null;
+  if (req.query.cohort && !(cohortId && db.prepare("SELECT 1 FROM cohorts WHERE id = ? AND course_id = ?").get(cohortId, course.id))) {
+    return res.status(400).json({ error: "That cohort is not part of this course." });
+  }
+
+  const cohortNames = new Map((db.prepare("SELECT id, name FROM cohorts WHERE course_id = ?").all(course.id) as any[]).map((c) => [c.id, c.name]));
+  const sessions = (db.prepare("SELECT * FROM live_sessions WHERE course_id = ? ORDER BY datetime(start_time)").all(course.id) as any[])
+    .filter((s) => !cohortId || s.cohort_id === cohortId);
+
+  const rows: unknown[][] = [];
+  for (const s of sessions) {
+    const marks = db.prepare("SELECT email, present, marked_by, marked_at FROM attendance WHERE session_id = ?").all(s.id) as any[];
+    const joins = db.prepare("SELECT email, first_joined_at FROM class_joins WHERE session_id = ?").all(s.id) as any[];
+    for (const l of expectedAt(s)) {
+      const mark = marks.find((m) => m.email === l.email);
+      rows.push([
+        l.name, l.email, cohortNames.get(l.cohortId) ?? "", s.title, s.start_time,
+        joins.find((j) => j.email === l.email)?.first_joined_at ?? "",
+        mark ? (mark.present === 1 ? "present" : "absent") : "not marked",
+        mark ? mark.marked_by : "", mark ? mark.marked_at : "",
+      ]);
+    }
+  }
+
+  const header = ["Name", "Email", "Cohort", "Class", "Class starts (UTC)", "Opened the class link (UTC)", "Attendance", "Marked by", "Marked at (UTC)"];
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="attendance-${course.id.replace(/[^\w-]/g, "")}${cohortId ? `-cohort-${cohortId}` : ""}.csv"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send("\uFEFF" + [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n");
 }
 
 export function saveAttendance(req: Request, res: Response) {
@@ -229,7 +333,11 @@ export function saveAttendance(req: Request, res: Response) {
     ON CONFLICT(session_id, email) DO UPDATE SET present = excluded.present, marked_by = excluded.marked_by, marked_at = excluded.marked_at
   `);
   const at = new Date().toISOString();
+  const earlier = db.prepare("SELECT present FROM attendance WHERE session_id = ? AND email = ?");
+  const log = db.prepare("INSERT INTO attendance_log (session_id, email, present, marked_by, marked_at) VALUES (?, ?, ?, ?, ?)");
   for (const m of marks) {
+    const before = earlier.get(session.id, m.email) as { present: number } | undefined;
+    if (!before || before.present !== (m.present ? 1 : 0)) log.run(session.id, m.email, m.present ? 1 : 0, req.user!.email, at);
     upsert.run(session.id, m.email, m.present ? 1 : 0, req.user!.email, at);
     issueIfEarned(m.email, courseId);
   }

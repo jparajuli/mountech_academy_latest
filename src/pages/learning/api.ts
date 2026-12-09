@@ -14,6 +14,7 @@ export interface ClassroomData {
   expired: boolean;
   cohort: { name: string; startDate: string; endDate: string; instructorName: string } | null;
   classes: { id: number; title: string; start: string; end: string; counts: boolean; present: boolean | null; recordingUrl: string }[];
+  attendance: { classes: number; present: number; percent: number; required: number; needed: number } | null;
   modules: {
     chapter: string; title: string; description: string; done: boolean; uploads: boolean;
     notes: string; resources: Resource[]; quizzes: { id: number; title: string; passed: boolean }[];
@@ -55,9 +56,18 @@ export const markModules = (id: string, completed: number[]) => send('PUT', `${c
 
 export const getManage = (id: string): Promise<ManageData> => send('GET', `${course(id)}/manage`);
 export const getGradebook = (id: string): Promise<{ rows: GradeRow[] }> => send('GET', `${course(id)}/gradebook`);
-export const getAttendance = (id: string, session: number): Promise<{ learners: { email: string; name: string; present: boolean | null }[] }> =>
+export interface AttendanceLearner { email: string; name: string; present: boolean | null; joinedAt: string | null; markedBy: string | null; markedAt: string | null }
+export const getAttendance = (id: string, session: number): Promise<{ learners: AttendanceLearner[] }> =>
   send('GET', `${course(id)}/sessions/${session}/attendance`);
 export const saveAttendance = (id: string, session: number, marks: object[]) => send('PUT', `${course(id)}/sessions/${session}/attendance`, { marks });
+export interface ReportPreview {
+  classMinutes: number; lines: number; unmatchedCount: number;
+  learners: { email: string; name: string; minutes: number | null; matchedBy: 'email' | 'name' | null }[];
+  unmatched: { name: string; email: string; minutes: number }[];
+}
+// The file is sent as plain text, which the server accepts at a larger size than JSON
+export const readAttendanceReport = (id: string, session: number, csv: string): Promise<ReportPreview> =>
+  apiFetch(`${course(id)}/sessions/${session}/attendance/import`, { method: 'POST', body: csv, headers: { 'Content-Type': 'text/plain' } });
 export const gradeWork = (id: string, submission: number, body: object) => send('PUT', `${course(id)}/submissions/${submission}/grade`, body);
 export const saveNotes = (id: string, lesson: number, body: { body: string; published: boolean }) => send('PUT', `${course(id)}/lessons/${lesson}/notes`, body);
 export const addResource = (id: string, lesson: number, body: object) => send('POST', `${course(id)}/lessons/${lesson}/resources`, body);
