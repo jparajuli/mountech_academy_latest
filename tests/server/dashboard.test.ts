@@ -85,11 +85,11 @@ describe('start page data', () => {
     expect((await get('/api/dashboard', STUDENT)).body.teaching).toBeUndefined();
   });
 
-  it('gives an admin the counts and the change record', async () => {
+  it('gives an admin the counts, without a copy of the change record', async () => {
     const { overview } = (await get('/api/dashboard', ADMIN)).body;
     expect(overview.users).toBeGreaterThanOrEqual(6);
     expect(overview.pendingPayments).toBe(1);
-    expect(Array.isArray(overview.changes)).toBe(true);
+    expect(overview.changes).toBeUndefined();
   });
 });
 
@@ -166,7 +166,7 @@ describe('syllabus drafts', () => {
     expect((await send('post', `${draftUrl()}/publish`, ADMIN)).status).toBe(200);
     expect(liveSyllabus()).toBe('draft text');
     expect((await get(draftUrl(), TEACHER)).body.draft).toBeNull();
-    const log = (await get('/api/dashboard', ADMIN)).body.overview.changes.map((c: any) => `${c.actor}:${c.action}`);
+    const log = (await get('/api/admin/activity?limit=200', ADMIN)).body.rows.map((c: any) => `${c.actor}:${c.action}`);
     expect(log).toContain(`${TEACHER}:Saved a syllabus draft`);
     expect(log).toContain(`${ADMIN}:Published a syllabus draft`);
   });

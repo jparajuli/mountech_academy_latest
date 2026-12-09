@@ -185,7 +185,6 @@ export interface DashboardData {
     pendingPayments: number;
     courses: number;
     drafts: (DraftInfo & { courseId: string; title: string })[];
-    changes: { actor: string; action: string; subject: string | null; at: string }[];
     courseList: { id: string; title: string; learners: number; cohorts: number }[];
   };
 }
