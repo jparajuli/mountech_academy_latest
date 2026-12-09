@@ -36,6 +36,21 @@ interface CoursesProps {
   teachingCourseIds?: string[];
 }
 
+// A part of the course form that can be folded away so the form starts short
+function FormSection({ title, hint, children, defaultOpen = false, forceOpen = false }: { title: string; hint: string; children: React.ReactNode; defaultOpen?: boolean; forceOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => { if (forceOpen) setOpen(true); }, [forceOpen]);
+  return (
+    <details open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)} className="rounded-xl border border-slate-300">
+      <summary className="cursor-pointer select-none p-4 text-base font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700">
+        {title}
+        <span className="block text-sm font-normal text-slate-700">{hint}</span>
+      </summary>
+      <div className="space-y-6 p-4 pt-2">{children}</div>
+    </details>
+  );
+}
+
 export default function Courses({ user, onSignOut, onSelectCourse, enrolledCourseIds, teachingCourseIds = [] }: CoursesProps) {
   // Start pages link here with ?tab=...&section=...
   const [currentMenuTab, setCurrentMenuTab] = useState<'admin' | 'instructor-profile' | 'grades'>(() => {
@@ -324,19 +339,19 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     setCreateCourseSuccess('');
 
     if (!newCourseTitle.trim()) {
-      setCreateCourseError("A distinct Course Title is required.");
+      setCreateCourseError("A course title is required.");
       return;
     }
     if (!newCourseDescription.trim() || !newCourseFullDesc.trim()) {
-      setCreateCourseError("Full informational and brief module desc is required.");
+      setCreateCourseError("Both descriptions are required.");
       return;
     }
     if (newCourseIsPaid && !newCoursePriceLabel.trim() && (!newCoursePrice || Number(newCoursePrice) <= 0)) {
-      setCreateCourseError("Tuition pricing fee is required for premium classes.");
+      setCreateCourseError("A fee is required for a paid course.");
       return;
     }
     if (syllabusList.length === 0) {
-      setCreateCourseError("Course content syllabus is required! Please add at least one lesson topic module below.");
+      setCreateCourseError("Add at least one lesson to the course (see Lessons below).");
       return;
     }
 
@@ -760,34 +775,34 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       </div>
                     )}
 
-                    <form onSubmit={handleCreateCourseSubmit} className="space-y-6 text-xs">
+                    <form onSubmit={handleCreateCourseSubmit} className="space-y-6 text-sm">
                       {/* Course Title and Topic */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Course Title *
+                          <label htmlFor="cf-1" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Course title *
                           </label>
-                          <input
+                          <input id="cf-1"
                             type="text"
                             required
                             value={newCourseTitle}
                             onChange={(e) => setNewCourseTitle(e.target.value)}
                             placeholder="e.g. Prompt Engineering with Gemini 2.0"
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
+                          <label htmlFor="cf-2" className="block text-sm font-semibold text-slate-800 mb-1.5">
                             Topic *
                           </label>
-                          <input
+                          <input id="cf-2"
                             type="text"
                             required
                             value={newCourseTopic}
                             onChange={(e) => setNewCourseTopic(e.target.value)}
                             placeholder="e.g. Generative AI, Large Language Models"
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
                       </div>
@@ -795,13 +810,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       {/* Course Type and Difficulty */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
+                          <label htmlFor="cf-3" className="block text-sm font-semibold text-slate-800 mb-1.5">
                             Course type *
                           </label>
-                          <select
+                          <select id="cf-3"
                             value={newCourseType}
                             onChange={(e: any) => setNewCourseType(e.target.value)}
-                            className="w-full px-3.5 py-2 text-xs bg-white border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           >
                             <option value="Short Course">Short Course</option>
                             <option value="Course">Regular Course</option>
@@ -812,13 +827,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
+                          <label htmlFor="cf-4" className="block text-sm font-semibold text-slate-800 mb-1.5">
                             Level *
                           </label>
-                          <select
+                          <select id="cf-4"
                             value={newCourseDifficulty}
                             onChange={(e: any) => setNewCourseDifficulty(e.target.value)}
-                            className="w-full px-3.5 py-2 text-xs bg-white border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           >
                             <option value="">Not stated</option>
                             <option value="Beginner">Beginner Level</option>
@@ -830,38 +845,39 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
                       {/* Short Description */}
                       <div>
-                        <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                          Short description * (Card display)
+                        <label htmlFor="cf-5" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                          Short description * (shown on the course card)
                         </label>
-                        <input
+                        <input id="cf-5"
                           type="text"
                           required
                           value={newCourseDescription}
                           onChange={(e) => setNewCourseDescription(e.target.value)}
-                          placeholder="Brief summary of what this course unlocks for the audience..."
-                          className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                          placeholder="One sentence about the course"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                         />
                       </div>
 
                       {/* Detailed Full Description */}
                       <div>
-                        <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                          Full description * (Course details viewer)
+                        <label htmlFor="cf-6" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                          Full description * (shown on the course page)
                         </label>
-                        <textarea
+                        <textarea id="cf-6"
                           required
                           rows={3}
                           value={newCourseFullDesc}
                           onChange={(e) => setNewCourseFullDesc(e.target.value)}
-                          placeholder="Provide an extensive, beautifully paragraph-separated description. Outline what students will write, achieve, and build..."
-                          className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                          placeholder="What the course covers and what learners will do"
+                          className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                         />
                       </div>
 
+                      <FormSection title="Instructors" hint="Who teaches the course and how they are named on the course page.">
                       {/* Assign Instructors from Profiles (Up to 3 Many-To-Many) */}
                       <div className="space-y-3.5">
-                        <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase">
-                          Assign Instructors (Max 3, Primary & Co-instructors)
+                        <label className="block text-sm font-semibold text-slate-800">
+                          Instructors (up to 3)
                         </label>
                         {newCourseInstProfileIds.map((profileId, index) => {
                           const isPrimary = index === 0;
@@ -872,6 +888,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                   {isPrimary ? "Primary Instructor" : `Co-Instructor #${index}`}
                                 </span>
                                 <select
+                                  aria-label={isPrimary ? 'Primary instructor' : `Co-instructor ${index}`}
                                   value={profileId}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -894,7 +911,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                       }
                                     }
                                   }}
-                                  className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] bg-white rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] cursor-pointer"
+                                  className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 bg-white rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3] cursor-pointer"
                                 >
                                   <option value="">To be assigned later</option>
                                   {instructorsList.map((inst) => (
@@ -937,70 +954,119 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       {/* Instructor Information */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Instructor Full Name
+                          <label htmlFor="cf-7" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Instructor name on the course page
                           </label>
-                          <input
+                          <input id="cf-7"
                             type="text"
                             value={newCourseInstName}
                             onChange={(e) => setNewCourseInstName(e.target.value)}
                             placeholder={user.name}
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Instructor Academic Title
+                          <label htmlFor="cf-8" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Instructor title on the course page
                           </label>
-                          <input
+                          <input id="cf-8"
                             type="text"
                             value={newCourseInstTitle}
                             onChange={(e) => setNewCourseInstTitle(e.target.value)}
                             placeholder="Mountech Fellow / Certified Expert"
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
                       </div>
 
+                      </FormSection>
+
+                      <FormSection title="Fee" hint="Leave this closed for a free course." forceOpen={newCourseIsPaid || /pric|fee/i.test(createCourseError)}>
+                      {/* Paid Checkbox and Pricing */}
+                      <div className="p-4 bg-gray-50 border border-gray-150 rounded-xl space-y-3">
+                        <div className="flex items-center gap-2">
+                          <input
+                            id="isPaidCheckbox"
+                            type="checkbox"
+                            checked={newCourseIsPaid}
+                            onChange={(e) => setNewCourseIsPaid(e.target.checked)}
+                            className="w-4 h-4 text-[#0058c6] border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                          />
+                          <label htmlFor="isPaidCheckbox" className="text-xs font-bold text-gray-800 select-none cursor-pointer">
+                            Learners pay for this course
+                          </label>
+                        </div>
+
+                        {newCourseIsPaid && (
+                          <div className="flex items-center gap-2 max-w-[200px] animate-fade-in">
+                            <span className="text-xs font-bold text-gray-600">$ USD</span>
+                            <input
+                              type="number"
+                              min="0"
+                              value={newCoursePrice}
+                              onChange={(e) => setNewCoursePrice(e.target.value)}
+                              placeholder="49"
+                              className="w-full px-3 py-2 text-sm border border-slate-400 text-slate-900 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                            />
+                          </div>
+                        )}
+                        {newCourseIsPaid && (
+                          <label className="block text-xs font-semibold text-gray-700">
+                            Fee as shown to learners (leave empty to show the dollar price)
+                            <input
+                              type="text"
+                              maxLength={60}
+                              value={newCoursePriceLabel}
+                              onChange={(e) => setNewCoursePriceLabel(e.target.value)}
+                              placeholder="NPR 10,000 / USD 100"
+                              className="mt-1 w-full px-3 py-2.5 text-sm font-normal border border-slate-400 text-slate-900 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                            />
+                          </label>
+                        )}
+                      </div>
+
+                      </FormSection>
+
+                      <FormSection title="More course details" hint="Duration, card look, what learners will be able to do, and requirements. All optional.">
                       {/* Metadata: Duration, LessonCount, Partner */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
+                          <label htmlFor="cf-9" className="block text-sm font-semibold text-slate-800 mb-1.5">
                             Duration
                           </label>
-                          <input
+                          <input id="cf-9"
                             type="text"
                             value={newCourseDuration}
                             onChange={(e) => setNewCourseDuration(e.target.value)}
                             placeholder="e.g. 4 hours"
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Lesson Count Label
+                          <label htmlFor="cf-10" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Number of lessons
                           </label>
-                          <input
+                          <input id="cf-10"
                             type="text"
                             value={newCourseLessonCount}
                             onChange={(e) => setNewCourseLessonCount(e.target.value)}
                             placeholder="e.g. 6 lessons"
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Certifying Partner
+                          <label htmlFor="cf-11" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Certifying partner (only if there is one)
                           </label>
-                          <input
+                          <input id="cf-11"
                             type="text"
                             value={newCoursePartner}
                             onChange={(e) => setNewCoursePartner(e.target.value)}
                             placeholder="e.g. Mountech Academy"
-                            className="w-full px-3.5 py-2 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           />
                         </div>
                       </div>
@@ -1008,13 +1074,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       {/* Theme & Icons */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Aesthetic Design Theme *
+                          <label htmlFor="cf-12" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Card colour
                           </label>
-                          <select
+                          <select id="cf-12"
                             value={newCourseThumbnailBg}
                             onChange={(e) => setNewCourseThumbnailBg(e.target.value)}
-                            className="w-full px-3.5 py-2 text-xs bg-white border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           >
                             <option value="bg-indigo-950 text-indigo-400">Indigo Cyber (Standard)</option>
                             <option value="bg-emerald-950 text-emerald-400">Emerald Minimal</option>
@@ -1027,13 +1093,13 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Visual Icon Signifier *
+                          <label htmlFor="cf-13" className="block text-sm font-semibold text-slate-800 mb-1.5">
+                            Card icon
                           </label>
-                          <select
+                          <select id="cf-13"
                             value={newCourseThumbnailIcon}
                             onChange={(e) => setNewCourseThumbnailIcon(e.target.value)}
-                            className="w-full px-3.5 py-2 text-xs bg-white border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
+                            className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3] focus:border-[#0070f3]"
                           >
                             <option value="agents">Multi-Agent Systems</option>
                             <option value="prompt">Prompting / LLMs</option>
@@ -1048,53 +1114,10 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         </div>
                       </div>
 
-                      {/* Paid Checkbox and Pricing */}
-                      <div className="p-4 bg-gray-50 border border-gray-150 rounded-xl space-y-3">
-                        <div className="flex items-center gap-2">
-                          <input
-                            id="isPaidCheckbox"
-                            type="checkbox"
-                            checked={newCourseIsPaid}
-                            onChange={(e) => setNewCourseIsPaid(e.target.checked)}
-                            className="w-4 h-4 text-[#0058c6] border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
-                          />
-                          <label htmlFor="isPaidCheckbox" className="text-xs font-bold text-gray-800 select-none cursor-pointer">
-                            This is a premium tuition-based course *
-                          </label>
-                        </div>
-
-                        {newCourseIsPaid && (
-                          <div className="flex items-center gap-2 max-w-[200px] animate-fade-in">
-                            <span className="text-xs font-bold text-gray-600">$ USD</span>
-                            <input
-                              type="number"
-                              min="0"
-                              value={newCoursePrice}
-                              onChange={(e) => setNewCoursePrice(e.target.value)}
-                              placeholder="49"
-                              className="w-full px-3 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
-                            />
-                          </div>
-                        )}
-                        {newCourseIsPaid && (
-                          <label className="block text-xs font-semibold text-gray-700">
-                            Fee as shown to learners (leave empty to show the dollar price)
-                            <input
-                              type="text"
-                              maxLength={60}
-                              value={newCoursePriceLabel}
-                              onChange={(e) => setNewCoursePriceLabel(e.target.value)}
-                              placeholder="NPR 10,000 / USD 100"
-                              className="mt-1 w-full px-3 py-1.5 text-xs font-normal border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
-                            />
-                          </label>
-                        )}
-                      </div>
-
                       {/* Skills Sublist Builder */}
                       <div className="space-y-2 border-t border-gray-100 pt-4">
-                        <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase">
-                          Dynamic Skills Acquired Checklist
+                        <label className="block text-sm font-semibold text-slate-800">
+                          What learners will be able to do
                         </label>
                         <div className="flex items-center gap-2">
                           <input
@@ -1102,14 +1125,14 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             value={currSkill}
                             onChange={(e) => setCurrSkill(e.target.value)}
                             placeholder="e.g. System Fine-Tuning"
-                            className="flex-grow px-3 py-1.5 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                            className="flex-grow px-3 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                           />
                           <button
                             type="button"
                             onClick={handleAddSkill}
                             className="bg-gray-100 border border-gray-200 text-gray-700 hover:bg-gray-200 px-3 py-1.5 text-xs font-bold rounded-lg transition-all"
                           >
-                            + Add Skill
+                            Add skill
                           </button>
                         </div>
                         
@@ -1127,8 +1150,8 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
                       {/* Requirements Sublist Builder */}
                       <div className="space-y-2 border-t border-gray-100 pt-4">
-                        <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase">
-                          Prerequisites & Requirements
+                        <label className="block text-sm font-semibold text-slate-800">
+                          Requirements
                         </label>
                         <div className="flex items-center gap-2">
                           <input
@@ -1136,14 +1159,14 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                             value={currReq}
                             onChange={(e) => setCurrReq(e.target.value)}
                             placeholder="e.g. Basic familiarization with JSON payloads"
-                            className="flex-grow px-3 py-1.5 text-xs border border-[#e5e7eb] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                            className="flex-grow px-3 py-2.5 text-sm border border-slate-400 text-slate-900 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                           />
                           <button
                             type="button"
                             onClick={handleAddReq}
                             className="bg-gray-100 border border-gray-200 text-gray-700 hover:bg-gray-200 px-3 py-1.5 text-xs font-bold rounded-lg transition-all"
                           >
-                            + Add Req
+                            Add requirement
                           </button>
                         </div>
 
@@ -1159,46 +1182,49 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         )}
                       </div>
 
+                      </FormSection>
+
+                      <FormSection title="Lessons (at least one is needed)" hint="You can reorder lessons and see earlier versions after the course is saved." defaultOpen forceOpen={/lesson|syllabus/i.test(createCourseError)}>
                       {/* Syllabus Lesson Content Builder */}
                       <div className="space-y-4 border-t border-gray-100 pt-4 bg-gray-50/50 p-4 rounded-xl border border-dashed border-gray-200">
                         <div className="flex items-center gap-1.5">
                           <BookOpen className="w-4 h-4 text-indigo-500" />
-                          <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase">
-                            Syllabus / Course Lesson Content *
+                          <label className="block text-sm font-semibold text-slate-800">
+                            Lessons *
                           </label>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[10px] text-gray-500 font-mono">Chapter label</label>
-                            <input
+                            <label htmlFor="cf-14" className="block text-sm font-semibold text-slate-800">Label</label>
+                            <input id="cf-14"
                               type="text"
                               value={currChapter}
                               onChange={(e) => setCurrChapter(e.target.value)}
                               placeholder="e.g. Lesson 1 or Module 1"
-                              className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                              className="w-full px-3 py-2.5 text-sm border border-slate-400 text-slate-900 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-gray-500 font-mono">Lecture / Topic title</label>
-                            <input
+                            <label htmlFor="cf-15" className="block text-sm font-semibold text-slate-800">Title</label>
+                            <input id="cf-15"
                               type="text"
                               value={currChapTitle}
                               onChange={(e) => setCurrChapTitle(e.target.value)}
                               placeholder="e.g. Core mechanisms of embeddings"
-                              className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                              className="w-full px-3 py-2.5 text-sm border border-slate-400 text-slate-900 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-[10px] text-gray-500 font-mono">Topic narrative / Lecture briefing</label>
-                          <textarea
+                          <label htmlFor="cf-16" className="block text-sm font-semibold text-slate-800">What learners will learn</label>
+                          <textarea id="cf-16"
                             rows={2}
                             value={currChapDesc}
                             onChange={(e) => setCurrChapDesc(e.target.value)}
-                            placeholder="Outline exactly what hands-on modules or labs the student completes in this lesson chapter..."
-                            className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
+                            placeholder="What learners do in this lesson"
+                            className="w-full px-3 py-2.5 text-sm border border-slate-400 text-slate-900 rounded focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                           />
                         </div>
 
@@ -1208,7 +1234,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                           disabled={!currChapter.trim() || !currChapTitle.trim() || !currChapDesc.trim()}
                           className="w-full py-1.5 bg-indigo-55 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          + Add Lecture Chapter to Syllabus
+                          Add this lesson
                         </button>
 
                         {/* Render Syllabus list */}
@@ -1236,10 +1262,12 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                           </div>
                         ) : (
                           <div className="p-3 bg-white border border-dashed text-center text-[11px] text-gray-600 rounded-lg">
-                            No Lesson Syllabus created yet. Please formulate at least one academic session topic.
+                            No lessons yet. Add at least one.
                           </div>
                         )}
                       </div>
+
+                      </FormSection>
 
                       {/* Submit Section */}
                       <div className="border-t border-gray-100 pt-5 flex items-center justify-end gap-3 font-sans">
@@ -1261,12 +1289,12 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                           {creatingCourse ? (
                             <>
                               <Activity className="w-3.5 h-3.5 animate-spin" />
-                              {editingCourseId ? 'Updating...' : 'Provisioning...'}
+                              {editingCourseId ? 'Updating...' : 'Creating...'}
                             </>
                           ) : (
                             <>
                               <Sparkles className="w-3.5 h-3.5" />
-                              {editingCourseId ? 'Save Changes' : 'Initialize Dynamic Course'}
+                              {editingCourseId ? 'Save Changes' : 'Create course'}
                             </>
                           )}
                         </button>
