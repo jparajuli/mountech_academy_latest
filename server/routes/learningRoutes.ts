@@ -19,6 +19,7 @@ import {
   createCohort,
   deleteClass,
   deleteCohort,
+  exportAttendance,
   getAttendance,
   updateClass,
   getManage,
@@ -50,6 +51,7 @@ router.post("/courses/:courseId/submissions", requireAuth, requireCourseAccess, 
 // Course instructors and admins
 router.get("/courses/:courseId/manage", ...staff, getManage);
 router.get("/courses/:courseId/gradebook", ...staff, getGradebook);
+router.get("/courses/:courseId/attendance.csv", ...staff, exportAttendance);
 router.get("/courses/:courseId/sessions/:sessionId/attendance", ...staff, getAttendance);
 router.put("/courses/:courseId/sessions/:sessionId", ...staff, validateRequest(ClassDetailsSchema), logChange("Edited a class"), updateClass);
 router.put("/courses/:courseId/sessions/:sessionId/attendance", ...staff, validateRequest(AttendanceSchema), logChange("Marked attendance"), saveAttendance);

@@ -141,7 +141,7 @@ export default function Classroom({ courseId }: { courseId: string }) {
 
           {data.course.delivery === 'cohort' && (
             <Section title="Live classes">
-              <LiveClasses classes={data.classes} />
+              <LiveClasses classes={data.classes} attendance={data.attendance} />
             </Section>
           )}
 

@@ -39,6 +39,22 @@ export function setupLearningSchema(db: any) {
       marked_at TEXT NOT NULL,
       PRIMARY KEY (session_id, email)
     );
+    -- When a learner first opened a class link. A hint for staff, never the final mark.
+    CREATE TABLE IF NOT EXISTS class_joins (
+      session_id INTEGER NOT NULL,
+      email TEXT NOT NULL,
+      first_joined_at TEXT NOT NULL,
+      PRIMARY KEY (session_id, email)
+    );
+    -- Every change to a mark, kept for good: the attendance table holds only the latest.
+    CREATE TABLE IF NOT EXISTS attendance_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER NOT NULL,
+      email TEXT NOT NULL,
+      present INTEGER NOT NULL,
+      marked_by TEXT NOT NULL,
+      marked_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS submissions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       course_id TEXT NOT NULL,

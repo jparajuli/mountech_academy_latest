@@ -116,6 +116,12 @@ export function joinLiveSession(req: Request, res: Response) {
       return res.status(403).json({ error: "Forbidden: This scheduled live classroom session has already ended." });
     }
 
+    // A learner who opens the link leaves a trace for the instructor. Staff are not counted.
+    if (!canManageCourse(user, session.course_id) && enrolmentOf(user.email, session.course_id)) {
+      db.prepare("INSERT OR IGNORE INTO class_joins (session_id, email, first_joined_at) VALUES (?, ?, ?)")
+        .run(session.id, user.email.trim().toLowerCase(), new Date().toISOString());
+    }
+
     const meeting = meetingFor(session);
 
     if (req.headers.accept?.includes("text/html") || req.query.redirect === "true") {

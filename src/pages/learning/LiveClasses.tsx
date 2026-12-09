@@ -60,7 +60,7 @@ function CalendarButton({ session }: { session: ClassItem }) {
   );
 }
 
-export default function LiveClasses({ classes }: { classes: ClassroomData['classes'] }) {
+export default function LiveClasses({ classes, attendance }: { classes: ClassroomData['classes']; attendance: ClassroomData['attendance'] }) {
   const now = Date.now();
   const upcoming = classes.filter((s) => new Date(s.end).getTime() >= now);
   const earlier = classes.filter((s) => new Date(s.end).getTime() < now).reverse();
@@ -70,6 +70,12 @@ export default function LiveClasses({ classes }: { classes: ClassroomData['class
 
   return (
     <div className="space-y-4">
+      {attendance && attendance.classes > 0 && (
+        <p className={`${card} text-sm`}>
+          <span className="font-semibold">Your attendance:</span> marked present at {attendance.present} of {attendance.classes} classes ({attendance.percent}%).
+          The certificate needs {attendance.required}% of all classes, which is {attendance.needed} of {attendance.classes}. Your instructor marks attendance after each class.
+        </p>
+      )}
       {next ? (
         <div className={`${card} space-y-3`} aria-labelledby="next-class">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Next class</p>

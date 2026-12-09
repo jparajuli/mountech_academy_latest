@@ -128,33 +128,53 @@ function Attendance({ courseId, session, onSaved }: { courseId: string; session:
   const { data, error, busy, run } = useData(() => api.getAttendance(courseId, session), `${courseId}/${session}`);
   const [changes, setChanges] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
+  const [query, setQuery] = useState('');
 
   if (!data) return <p className="text-sm text-slate-600">{error || 'Loading…'}</p>;
   if (!data.learners.length) return <p className="text-sm text-slate-600">No learner is expected at this class yet.</p>;
-  const present = (l: (typeof data.learners)[number]) => changes[l.email] ?? l.present ?? false;
+  const present = (l: api.AttendanceLearner) => changes[l.email] ?? l.present ?? false;
+  const shown = data.learners.filter((l) => `${l.name} ${l.email}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const count = data.learners.filter(present).length;
+  const setAll = (value: boolean) => { setSaved(false); setChanges({ ...changes, ...Object.fromEntries(shown.map((l) => [l.email, value])) }); };
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
   return (
     <form
-      className="mt-3 space-y-2 border-t border-slate-100 pt-3"
+      className="mt-3 space-y-3 border-t border-slate-100 pt-3"
       onSubmit={async (e) => {
         e.preventDefault();
         const ok = await run(() => api.saveAttendance(courseId, session, data.learners.map((l) => ({ email: l.email, present: present(l) }))));
-        if (ok) { setSaved(true); await onSaved(); }
+        if (ok) { setSaved(true); setChanges({}); await onSaved(); }
       }}
     >
+      <p className="text-sm text-slate-600">
+        "Opened the class link" shows that a learner clicked Join. It does not prove they stayed, so you decide who was present.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className={`${label} min-w-[12rem] flex-1`}>
+          Find a learner
+          <input className={input} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or email" />
+        </label>
+        <button type="button" className={small} onClick={() => setAll(true)}>Mark {query ? 'these' : 'all'} present</button>
+        <button type="button" className={small} onClick={() => setAll(false)}>Mark {query ? 'these' : 'all'} absent</button>
+      </div>
       <fieldset className="space-y-1">
-        <legend className="text-sm font-semibold text-slate-700">Tick everyone who attended</legend>
-        {data.learners.map((l) => (
-          <label key={l.email} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
+        <legend className="text-sm font-semibold text-slate-700">Tick everyone who attended ({count} of {data.learners.length} ticked)</legend>
+        {shown.length === 0 && <p className="text-sm text-slate-600">No learner matches.</p>}
+        {shown.map((l) => (
+          <label key={l.email} className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg px-2 py-2 text-sm hover:bg-slate-50">
             <input type="checkbox" className="h-5 w-5 accent-[#163d63]" checked={present(l)} onChange={(e) => { setSaved(false); setChanges({ ...changes, [l.email]: e.target.checked }); }} />
             <span className="font-semibold">{l.name}</span>
-            {l.present === null && <span className="text-slate-500">not marked</span>}
+            <span className={l.joinedAt ? 'text-emerald-800' : 'text-slate-600'}>{l.joinedAt ? `Opened the class link at ${time(l.joinedAt)}` : 'Did not open the class link'}</span>
+            {l.present === null
+              ? <span className="text-slate-600">· not marked</span>
+              : l.markedBy && l.markedAt && <span className="text-slate-600">· marked by {l.markedBy}, {when(l.markedAt)}</span>}
           </label>
         ))}
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button type="submit" disabled={busy} className={`${button.primary} cursor-pointer disabled:opacity-50`}>Save attendance</button>
-      {saved && <span role="status" className="ml-3 text-sm font-semibold text-emerald-700">Saved</span>}
+      {saved && <span role="status" className="ml-3 text-sm font-semibold text-emerald-700">Saved. Every change is kept in the record.</span>}
     </form>
   );
 }
@@ -196,6 +216,7 @@ function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => P
   const [form, setForm] = useState({ title: '', start: '', minutes: '120', cohort: '', link: '' });
   const [open, setOpen] = useState<number | null>(null);
   const [details, setDetails] = useState<number | null>(null);
+  const [csvCohort, setCsvCohort] = useState('');
   const cohortId = Number(form.cohort || data.cohorts[0]?.id || 0);
 
   return (
@@ -226,6 +247,18 @@ function Classes({ data, isAdmin, busy, run, reload }: Props & { reload: () => P
         <p className="text-sm text-slate-600">Create a cohort first, then schedule its classes here.</p>
       ))}
 
+      {data.classes.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2">
+          <label className={label}>
+            Attendance list
+            <select className={input} value={csvCohort} onChange={(e) => setCsvCohort(e.target.value)}>
+              <option value="">All cohorts</option>
+              {data.cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <button type="button" className={small} onClick={() => run(() => api.download(`/api/courses/${id}/attendance.csv${csvCohort ? `?cohort=${csvCohort}` : ''}`, `attendance-${id}.csv`))}>Download CSV</button>
+        </div>
+      )}
       {data.classes.length === 0 && <p className="text-sm text-slate-600">No class is scheduled.</p>}
       <ul className="space-y-3">
         {data.classes.map((s) => {
