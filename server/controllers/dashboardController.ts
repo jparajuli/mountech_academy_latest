@@ -102,8 +102,17 @@ function teaching(courseIds: string[]) {
     });
 
     const draft = getDraft(course.id);
+    const upcoming = (db.prepare("SELECT title, start_time, end_time FROM live_sessions WHERE course_id = ? ORDER BY start_time").all(course.id) as any[])
+      .find((s) => new Date(s.end_time).getTime() > Date.now());
+    // Items staff have added that learners cannot see yet
+    const hiddenMaterials = (db.prepare(`
+      SELECT COUNT(*) AS n FROM materials m JOIN lessons l ON l.id = m.lesson_id
+      WHERE l.course_id = ? AND m.published = 0
+    `).get(course.id) as { n: number }).n;
     return {
       id: course.id,
+      nextSession: upcoming ? { title: upcoming.title, start: upcoming.start_time, end: upcoming.end_time } : null,
+      hiddenMaterials,
       title: course.title,
       published: !course.is_locked,
       lessonCount,

@@ -157,6 +157,8 @@ export interface TeachingCourse {
   title: string;
   published: boolean;
   lessonCount: number;
+  nextSession: { title: string; start: string; end: string } | null;
+  hiddenMaterials: number;
   students: { name: string; email: string; completed: boolean; lessonsDone: number; bestScore: number | null; passed: boolean }[];
   draft: DraftInfo | null;
 }

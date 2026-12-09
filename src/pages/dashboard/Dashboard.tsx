@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { DashboardData, User } from '../../types';
 import { fetchDashboard } from '../../api';
 import { Link } from '../../utils/router';
@@ -9,6 +9,7 @@ import Learning from './Learning';
 import Teaching from './Teaching';
 import Overview from './Overview';
 
+const ROLE_LABEL = { admin: 'Administrator', instructor: 'Instructor', student: 'Student' };
 const TITLES = { admin: 'Overview', instructor: 'My teaching', student: 'My learning' };
 
 const LINKS = {
@@ -21,6 +22,7 @@ const LINKS = {
 export default function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
+  const [menu, setMenu] = useState(false);
   const role = data?.role || user.role || 'student';
 
   const load = () => fetchDashboard().then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message));
@@ -35,22 +37,38 @@ export default function Dashboard({ user, onSignOut }: { user: User; onSignOut: 
             <img src={solutionLogo} alt="MounTech Solution" className="h-10 w-auto" />
             <span className="border-l border-slate-200 pl-3 text-lg font-extrabold tracking-tight">Academy</span>
           </Link>
-          <div className="order-3 flex w-full flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-slate-700 md:order-2 md:w-auto">
-            <nav aria-label="Main" className="contents">
-              {LINKS[role].map((l) => <Link key={l.href} href={l.href} className="hover:text-[#163d63] hover:underline">{l.label}</Link>)}
-              <a href={COMPANY_URL} className="hover:text-[#163d63] hover:underline">mountech.com.np</a>
-            </nav>
+          <nav aria-label="Main" className="hidden items-center gap-x-5 text-sm font-semibold text-slate-700 md:flex">
+            {LINKS[role].map((l) => <Link key={l.href} href={l.href} className="hover:text-[#163d63] hover:underline">{l.label}</Link>)}
+            <a href={COMPANY_URL} className="hover:text-[#163d63] hover:underline">mountech.com.np</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="mobile-menu" className={`${button.secondary} cursor-pointer !px-3 md:hidden`}>
+              {menu ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />} Menu
+            </button>
+            <button type="button" onClick={onSignOut} className={`${button.secondary} cursor-pointer`}>
+              <LogOut className="h-4 w-4" aria-hidden="true" /> <span className="max-md:sr-only">Sign out</span>
+            </button>
           </div>
-          <button type="button" onClick={onSignOut} className={`${button.secondary} order-2 cursor-pointer md:order-3`}>
-            <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
-          </button>
         </div>
+        {menu && (
+          <nav id="mobile-menu" aria-label="Main" className="flex flex-col border-t border-slate-200 px-4 py-2 text-sm font-semibold text-slate-800 md:hidden">
+            {LINKS[role].map((l) => <Link key={l.href} href={l.href} className="py-3">{l.label}</Link>)}
+            <a href={COMPANY_URL} className="py-3">mountech.com.np</a>
+          </nav>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{TITLES[role]}</h1>
-          <p className="break-all text-sm text-slate-600">{user.name} · {user.email}</p>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f2c49] to-[#163d63] px-6 py-7 text-white sm:px-8">
+          <svg aria-hidden="true" viewBox="0 0 400 120" preserveAspectRatio="xMaxYMax slice" className="pointer-events-none absolute bottom-0 right-0 h-full w-2/3 text-white/10">
+            <path fill="currentColor" d="M0 120 L90 40 L140 80 L220 10 L300 90 L340 60 L400 120 Z" />
+          </svg>
+          <div className="relative">
+            <p className="text-sm font-semibold uppercase tracking-wider text-sky-200">{ROLE_LABEL[role]}</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">{TITLES[role]}</h1>
+            <p className="mt-1 text-sm text-sky-100">Signed in as {user.name}<span className="block break-all">{user.email}</span></p>
+            <p className="mt-3 text-sm font-semibold text-white">Learn by building. Climb without limits.</p>
+          </div>
         </div>
 
         {error && (

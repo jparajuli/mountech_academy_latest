@@ -1,19 +1,20 @@
 import React, { useState } from 'react';
+import { BookOpen, CreditCard, FileClock, GraduationCap, LayoutTemplate, Library, Table2, UserCog, Users } from 'lucide-react';
 import { DashboardData } from '../../types';
 import { discardDraft, publishDraft } from '../../api';
 import { Link, navigate } from '../../utils/router';
 import { button } from '../../components/public/PublicLayout';
-import { card, Section, textLink, when } from './ui';
+import { Chip, Empty, Stat, card, Section, textLink, when } from './ui';
 
 const admin = (section: string) => `/workspace?tab=admin&section=${section}`;
 
 const TOOLS = [
-  { href: admin('access'), title: 'Users & Access', text: 'Add people, set roles, give or remove course access.' },
-  { href: admin('users'), title: 'Courses', text: 'Create, edit and lock courses.' },
-  { href: admin('payments'), title: 'Payment approvals', text: 'Confirm paid registrations.' },
-  { href: admin('home'), title: 'Banner and featured courses', text: 'Choose what the home page shows.' },
-  { href: admin('instructors'), title: 'Instructors', text: 'Instructor profiles.' },
-  { href: admin('matrix'), title: 'Student progress', text: 'Enrolments by student and course.' },
+  { href: admin('access'), title: 'Users & Access', icon: UserCog, text: 'Add people, set roles, give or remove course access.' },
+  { href: admin('users'), title: 'Courses', icon: BookOpen, text: 'Create, edit and lock courses.' },
+  { href: admin('payments'), title: 'Payment approvals', icon: CreditCard, text: 'Confirm paid registrations.' },
+  { href: admin('home'), title: 'Banner and featured courses', icon: LayoutTemplate, text: 'Choose what the home page shows.' },
+  { href: admin('instructors'), title: 'Instructors', icon: GraduationCap, text: 'Add instructors and edit their profiles.' },
+  { href: admin('matrix'), title: 'Student progress', icon: Table2, text: 'Enrolments by student and course.' },
 ];
 
 export default function Overview({ data, onChanged }: { data: NonNullable<DashboardData['overview']>; onChanged: () => Promise<void> }) {
@@ -32,27 +33,26 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
     setBusy(false);
   };
 
-  const counts = [
-    { label: 'Users', value: data.users, href: admin('access') },
-    { label: 'Enrolments', value: data.enrolments, href: admin('matrix') },
-    { label: 'Pending payments', value: data.pendingPayments, href: admin('payments') },
-    { label: 'Courses', value: data.courses, href: admin('users') },
-  ];
+  const pending = data.pendingPayments;
+  const needs = pending + data.drafts.length;
 
   return (
     <div className="space-y-8">
-      <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {counts.map((c) => (
-          <li key={c.label}>
-            <Link href={c.href} className={`${card} block hover:border-[#163d63]`}>
-              <span className="block text-3xl font-extrabold text-[#163d63]">{c.value}</span>
-              <span className="text-sm text-slate-700">{c.label}</span>
-            </Link>
-          </li>
-        ))}
+      <Section title="Needs your attention">
+        <ul className="grid gap-4 sm:grid-cols-2">
+          <li><Stat icon={CreditCard} value={pending} label={pending === 1 ? 'payment waiting for approval' : 'payments waiting for approval'} href={admin('payments')} tone={pending ? 'warn' : 'ok'} /></li>
+          <li><Stat icon={FileClock} value={data.drafts.length} label={data.drafts.length === 1 ? 'syllabus draft to publish' : 'syllabus drafts to publish'} tone={data.drafts.length ? 'warn' : 'ok'} /></li>
+        </ul>
+        {needs === 0 && <p className="text-sm text-slate-700">Nothing is waiting for you.</p>}
+      </Section>
+
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <li><Stat icon={Users} value={data.users} label="Users" href={admin('access')} /></li>
+        <li><Stat icon={GraduationCap} value={data.enrolments} label="Enrolments" href={admin('matrix')} /></li>
+        <li><Stat icon={Library} value={data.courses} label="Courses" href={admin('users')} /></li>
       </ul>
 
-      <Section title="Drafts waiting to be published">
+      {data.drafts.length > 0 && <Section title="Drafts waiting to be published">
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {data.drafts.length ? (
           <ul className="space-y-3">
@@ -71,10 +71,8 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-sm text-slate-600">No drafts are waiting.</p>
-        )}
-      </Section>
+        ) : null}
+      </Section>}
 
       <Section title="Cohorts, attendance and grading">
         <label className="block max-w-xl space-y-1 text-sm font-semibold text-slate-700">
@@ -97,8 +95,9 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
           {TOOLS.map((t) => (
             <li key={t.title}>
               <Link href={t.href} className={`${card} block h-full hover:border-[#163d63]`}>
+                <t.icon className="mb-2 h-5 w-5 text-[#163d63]" aria-hidden="true" />
                 <span className="block font-bold text-[#163d63]">{t.title}</span>
-                <span className="text-sm text-slate-600">{t.text}</span>
+                <span className="text-sm text-slate-700">{t.text}</span>
               </Link>
             </li>
           ))}
@@ -116,7 +115,7 @@ export default function Overview({ data, onChanged }: { data: NonNullable<Dashbo
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-600">No changes recorded yet.</p>
+          <Empty icon={FileClock}>No changes recorded yet. Every change an administrator makes will be listed here.</Empty>
         )}
       </Section>
     </div>
