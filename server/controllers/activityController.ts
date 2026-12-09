@@ -3,6 +3,7 @@
 import { Request, Response } from "express";
 import db from "../db/database.js";
 import { catchAsync } from "../utils/catchAsync.js";
+import { sendCsv } from "../utils/csv.js";
 
 const MAX_PAGE = 200;
 const MAX_EXPORT = 5000;
@@ -60,19 +61,10 @@ export const getActivity = catchAsync(async (req: Request, res: Response) => {
   res.json({ success: true, kind: f.kind, rows: named(rows, f.kind), total, limit, offset, actions, actors });
 });
 
-/** A spreadsheet can run text that starts with these characters as a formula, so they are made plain text */
-const cell = (value: unknown) => {
-  let text = String(value ?? "");
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-};
-
 export const exportActivity = catchAsync(async (req: Request, res: Response) => {
   const f = filters(req);
   const rows = named(db.prepare(`${f.select}${f.clause} ORDER BY id DESC LIMIT ?`).all(...f.args, MAX_EXPORT) as Row[], f.kind);
-  const header = f.kind === "signins" ? ["When", "Email", "Result", "Details"] : ["When", "Who", "What", "Subject"];
-  const csv = [header.map(cell).join(","), ...rows.map((r) => [r.at, r.actor, r.action, r.subject].map(cell).join(","))].join("\r\n");
-  res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", `attachment; filename="${f.kind === "signins" ? "sign-ins" : "changes"}.csv"`);
-  res.send(`﻿${csv}\r\n`);
+  sendCsv(res, f.kind === "signins" ? "sign-ins.csv" : "changes.csv",
+    f.kind === "signins" ? ["When", "Email", "Result", "Details"] : ["When", "Who", "What", "Subject"],
+    rows.map((r) => [r.at, r.actor, r.action, r.subject]));
 });
