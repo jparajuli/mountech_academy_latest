@@ -30,6 +30,7 @@ export default function AdminPaymentApproval() {
   }, []);
 
   const handleApprove = async (id: number, email: string) => {
+    if (!window.confirm(`Approve the payment from ${email}? They get access to the course straight away.`)) return;
     setActionLoading(id);
     setError('');
     setSuccessMessage('');
@@ -53,10 +54,10 @@ export default function AdminPaymentApproval() {
         <div>
           <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-rose-500 animate-pulse" />
-            <span>Validate Student Bank Deposits</span>
+            <span>Payments waiting for approval</span>
           </h2>
-          <p className="text-[11px] text-[#6b7280] mt-0.5 leading-relaxed">
-            Registrations waiting for payment. Approve only after you have confirmed the money was received.
+          <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
+            Registrations that are waiting for an administrator. Approve only after you have confirmed the payment was received. A learner has no access until you approve.
           </p>
         </div>
 
@@ -67,7 +68,7 @@ export default function AdminPaymentApproval() {
           className="px-3 py-1.5 text-[11px] font-semibold text-gray-700 bg-white border border-[#e5e7eb] hover:bg-gray-50 rounded-lg shadow-2xs cursor-pointer select-none flex items-center gap-1"
         >
           <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-          Refresh Queue
+          Refresh
         </button>
       </div>
 
@@ -90,29 +91,29 @@ export default function AdminPaymentApproval() {
       {loading && pendingPayments.length === 0 ? (
         <div className="py-12 flex flex-col items-center justify-center text-center space-y-2">
           <div className="w-6 h-6 border-2 border-[#0070f3] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-mono text-gray-400">Locking transaction query filters...</span>
+          <span className="text-xs text-slate-700">Loading…</span>
         </div>
       ) : pendingPayments.length === 0 ? (
         <div className="py-12 bg-[#f9fafb] rounded-xl border border-dashed border-gray-200 text-center flex flex-col items-center justify-center space-y-2.5 p-6 shadow-2xs">
           <ShieldCheck className="w-9 h-9 text-gray-300" />
           <div>
-            <h4 className="text-xs font-bold text-gray-800">No Pending Bank Transfers</h4>
-            <p className="text-[11px] text-gray-400 mt-0.5 max-w-xs mx-auto leading-relaxed">
-              All registered manual bank transfer enrollments are currently verified and unlocked.
+            <h3 className="text-sm font-bold text-gray-800">No payments are waiting</h3>
+            <p className="text-xs text-slate-700 mt-0.5 max-w-xs mx-auto leading-relaxed">
+              Every paid registration has been approved.
             </p>
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-150">
+        <div role="region" aria-label="Payments waiting for approval" tabIndex={0} className="overflow-x-auto rounded-xl border border-gray-150">
           <table className="min-w-full divide-y divide-gray-150 text-xs text-left">
             <thead>
-              <tr className="bg-gray-50 text-[10px] font-bold text-gray-500 font-mono text-left uppercase tracking-wider border-b border-gray-200">
-                <th className="px-4 py-3">Student Info</th>
-                <th className="px-4 py-3">Course Name</th>
-                <th className="px-4 py-3 text-center">Reference Code</th>
-                <th className="px-4 py-3 text-right">Amount (NPR/USD)</th>
+              <tr className="bg-gray-50 text-xs font-bold text-slate-700 text-left border-b border-gray-200">
+                <th className="px-4 py-3">Student</th>
+                <th className="px-4 py-3">Course</th>
+                <th className="px-4 py-3 text-center">Reference</th>
+                <th className="px-4 py-3 text-right">Fee</th>
                 <th className="px-4 py-3 text-center">Date</th>
-                <th className="px-4 py-3 text-center">Actions</th>
+                <th className="px-4 py-3 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 font-sans text-xs bg-white">
@@ -121,7 +122,7 @@ export default function AdminPaymentApproval() {
                   {/* Student info */}
                   <td className="px-4 py-3.5">
                     <div className="font-bold text-gray-900 leading-tight">{pay.name}</div>
-                    <div className="text-[10px] text-gray-500 font-mono mt-0.5 select-all">{pay.email}</div>
+                    <div className="text-xs text-slate-700 mt-0.5 select-all">{pay.email}</div>
                   </td>
 
                   {/* Course info */}
@@ -138,11 +139,11 @@ export default function AdminPaymentApproval() {
 
                   {/* Price info */}
                   <td className="px-4 py-3.5 text-right font-semibold">
-                    <div className="text-gray-900 font-mono text-[11px]">{feeLabel({ ...pay, isPaid: true })}</div>
+                    <div className="text-gray-900 text-xs">{feeLabel({ ...pay, isPaid: true })}</div>
                   </td>
 
                   {/* Date */}
-                  <td className="px-4 py-3.5 text-center text-gray-500 font-mono text-[10px]">
+                  <td className="px-4 py-3.5 text-center text-slate-700 text-xs">
                     {new Date(pay.timestamp).toLocaleDateString(undefined, {
                       month: 'short',
                       day: 'numeric',
@@ -157,14 +158,14 @@ export default function AdminPaymentApproval() {
                       type="button"
                       disabled={actionLoading !== null}
                       onClick={() => handleApprove(pay.id, pay.email)}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-[10px] font-bold uppercase tracking-wider cursor-pointer shadow-3xs hover:shadow-2xs inline-flex items-center gap-1 transition-all select-none"
+                      className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-lg text-xs font-bold cursor-pointer shadow-3xs hover:shadow-2xs inline-flex items-center gap-1 transition-all select-none"
                     >
                       {actionLoading === pay.id ? (
                         <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       ) : (
                         <Check className="w-3 h-3" />
                       )}
-                      Approve & Unlock Course
+                      Approve
                     </button>
                   </td>
                 </tr>
@@ -177,9 +178,9 @@ export default function AdminPaymentApproval() {
       {/* Verification protocol panel */}
       <div className="mt-5 p-4 bg-gray-50 border border-gray-200 rounded-xl flex items-start gap-3">
         <Info className="w-5 h-5 text-[#0070f3] mt-0.5 shrink-0" />
-        <div className="space-y-1 text-[11px] leading-relaxed text-gray-600">
-          <strong className="block text-gray-900 font-semibold uppercase font-sans text-[10px] tracking-wider">🔒 Standard Operating Protocol</strong>
-          <span>Ensure that the customer's submitted <strong>Reference Code</strong> matches exactly with your clearing bank statement notes. Double check value currency equivalence conversions before click approvals to release certification courses securely.</span>
+        <div className="space-y-1 text-xs leading-relaxed text-slate-700">
+          <strong className="block text-gray-900 font-semibold text-xs">Before you approve</strong>
+          <span>Check that the <strong>reference</strong> the learner entered matches your own records and that the amount is right. Approving cannot be undone from here, and it is recorded in the activity log.</span>
         </div>
       </div>
     </div>

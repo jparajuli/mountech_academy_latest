@@ -83,7 +83,7 @@ function UserDialog({ user, courses, isSelf, onClose, onSaved }: {
       <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="user-dialog-title" className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 id="user-dialog-title" className="text-lg font-bold text-gray-900">{user ? 'Edit access' : 'Add user'}</h3>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-700 cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close" className="text-slate-700 hover:text-gray-700 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -120,7 +120,7 @@ function UserDialog({ user, courses, isSelf, onClose, onSaved }: {
                   <label key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm text-gray-800 cursor-pointer">
                     <input type="checkbox" checked={courseIds.includes(c.id)} onChange={() => toggle(c.id)} disabled={finished} />
                     <span className="flex-1">{c.title}</span>
-                    {finished ? <span className="text-xs text-gray-400">Completed</span>
+                    {finished ? <span className="text-xs text-slate-700">Completed</span>
                       : c.isPaid && role === 'student' ? <span className="text-xs text-amber-700">Paid</span> : null}
                   </label>
                 );
@@ -228,13 +228,13 @@ export default function AdminUserAccess({ currentEmail }: { currentEmail: string
             {shown.map((u) => (
               <tr key={u.email}>
                 <td className="px-4 py-3">
-                  <div className="font-semibold text-gray-900">{u.name}{isSelf(u) && <span className="ml-1 text-xs font-normal text-gray-400">(you)</span>}</div>
+                  <div className="font-semibold text-gray-900">{u.name}{isSelf(u) && <span className="ml-1 text-xs font-normal text-slate-700">(you)</span>}</div>
                   <div className="text-xs text-gray-500">{u.email}</div>
                 </td>
                 <td className="px-4 py-3"><span className={`${badge} ${ROLE_BADGE[u.role]}`}>{u.role}</span></td>
                 <td className="px-4 py-3"><span className={`${badge} ${STATUS_BADGE[u.status]}`}>{u.status}</span></td>
                 <td className="px-4 py-3 text-gray-700" title={u.courseIds.map(title).join('\n')}>
-                  {u.role === 'admin' ? 'All' : u.courseIds.length === 0 ? <span className="text-gray-400">None</span>
+                  {u.role === 'admin' ? 'All' : u.courseIds.length === 0 ? <span className="text-slate-700">None</span>
                     : u.courseIds.length === 1 ? title(u.courseIds[0]) : `${u.courseIds.length} courses`}
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">

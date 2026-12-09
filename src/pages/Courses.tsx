@@ -664,6 +664,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 </p>
               </div>
 
+              {adminSubTab === 'users' && (
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -687,6 +688,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   {showCreateCourseSection ? 'Back to Courses' : 'Add a course'}
                 </button>
               </div>
+              )}
             </div>
 
             {/* Admin Sub-navigation Header Tabs */}
@@ -734,7 +736,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 }`}
                 id="btn-admin-tab-payments"
               >
-                Payment Approvals
+                Payment approvals
               </button>
               <button
                 type="button"
@@ -756,7 +758,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   adminSubTab === 'home' ? 'border-[#163d63] text-[#163d63]' : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Home Page
+                Home page
               </button>
               <button
                 type="button"
@@ -1469,7 +1471,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         ) : (
                           <div className="text-center py-12 p-6 bg-gray-50 border border-dashed border-gray-200 rounded-xl">
                             <Lock className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                            <h4 className="text-xs font-bold text-gray-800">No School Registrations Active</h4>
+                            <h3 className="text-sm font-bold text-gray-800">No registrations yet</h3>
                             <p className="text-[10px] text-gray-500 max-w-sm mx-auto mt-1 leading-normal font-sans">
                               Once active scholars register courses or authorize academic payments, they will populate here securely.
                             </p>
@@ -1582,7 +1584,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Pathways</h4>
+            <h2 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Pathways</h2>
             <ul className="text-xs space-y-2 text-[#6b7280]">
               {topics.map((t) => (
                 <li key={t}><button onClick={() => setSelectedTopic(t)} className="hover:text-[#0070f3] transition-colors cursor-pointer text-left">{t}</button></li>
@@ -1591,7 +1593,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Support Desk</h4>
+            <h2 className="text-[#111827] text-xs font-mono font-bold tracking-wider uppercase">Support Desk</h2>
             <p className="text-xs text-[#6b7280] leading-relaxed">
               Questions about your account or enrollment?
             </p>
