@@ -10,6 +10,7 @@ import AdminPaymentApproval from '../components/AdminPaymentApproval';
 import AdminStudentMatrix from '../components/AdminStudentMatrix';
 import AdminHomePage from '../components/AdminHomePage';
 import AdminActivity from '../components/AdminActivity';
+import AdminCourses from '../components/AdminCourses';
 import MyProfileSettings from '../components/MyProfileSettings';
 import { StudentGradingDashboard } from '../components/StudentGradingDashboard';
 import { SyllabusEditor } from '../components/Shared/SyllabusEditor';
@@ -491,11 +492,11 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               {user.role === 'admin' && (
                 <button
                   onClick={() => setCurrentMenuTab('admin')}
-                  className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'admin' ? 'text-rose-600 border-rose-600' : 'text-[#4b5563] border-transparent hover:text-rose-600'}`}
+                  className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'admin' ? 'text-rose-700 border-rose-700' : 'text-[#4b5563] border-transparent hover:text-rose-700'}`}
                 >
                   <span className="flex items-center gap-1">
                     <Shield className="w-3.5 h-3.5 text-rose-500" />
-                    Board Control panel
+                    Control panel
                   </span>
                 </button>
               )}
@@ -533,7 +534,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
               <div className="flex items-center gap-1.5 h-5">
                 <span className="text-xs font-semibold text-[#111827]">{user.name}</span>
                 {user.role === 'admin' && (
-                  <span className="text-[9px] font-bold font-mono tracking-wider uppercase px-1.5 py-0.5 bg-rose-50 text-rose-600 border border-rose-250 rounded-full">
+                  <span className="text-xs font-bold tracking-wide uppercase px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-250 rounded-full">
                     Admin
                   </span>
                 )}
@@ -587,9 +588,9 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
         {user.role === 'admin' && (
           <button 
             onClick={() => setCurrentMenuTab('admin')} 
-            className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'admin' ? 'text-rose-600 border-b-2 border-rose-600' : 'text-[#4b5563] border-transparent'}`}
+            className={`pb-1 transition-all cursor-pointer ${currentMenuTab === 'admin' ? 'text-rose-700 border-b-2 border-rose-700' : 'text-[#4b5563] border-transparent'}`}
           >
-            Control Panel
+            Control panel
           </button>
         )}
         {user.role === 'instructor' && (
@@ -651,15 +652,15 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
             {/* Header section with clean metadata */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#e5e7eb] pb-6">
               <div>
-                <span className="text-[11px] font-mono font-bold text-rose-600 tracking-wider uppercase bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
-                  Access Management Hub
+                <span className="text-xs font-bold text-rose-700 tracking-wide uppercase bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
+                  Administrator
                 </span>
                 <h1 className="text-2xl font-extrabold text-[#111827] tracking-tight mt-2 flex items-center gap-2">
                   <Shield className="w-6 h-6 text-rose-500" />
-                  Institutional Security & RBAC Console
+                  Control panel
                 </h1>
                 <p className="text-xs text-[#6b7280] mt-1 leading-relaxed">
-                  List registered users, configure granular security role mappings, and monitor server environments.
+                  Manage people and their roles, courses, payments and what the home page shows.
                 </p>
               </div>
 
@@ -671,7 +672,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-[#e5e7eb] hover:bg-gray-50 rounded-lg transition-all shadow-xs cursor-pointer select-none flex items-center gap-1.5"
                 >
                   <Activity className={`w-3.5 h-3.5 ${loadingEnrollments ? 'animate-spin' : ''}`} />
-                  Sync Database
+                  Refresh
                 </button>
                 <button
                   type="button"
@@ -683,7 +684,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  {showCreateCourseSection ? 'Back to Courses' : 'Provision New Course'}
+                  {showCreateCourseSection ? 'Back to Courses' : 'Add a course'}
                 </button>
               </div>
             </div>
@@ -706,11 +707,11 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 onClick={() => setAdminSubTab('users')}
                 className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
                   adminSubTab === 'users'
-                    ? 'border-rose-600 text-rose-600'
+                    ? 'border-rose-700 text-rose-700'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Courses & Registrations
+                Courses
               </button>
               <button
                 type="button"
@@ -721,7 +722,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Manage Instructor Profiles
+                Instructors
               </button>
               <button
                 type="button"
@@ -745,7 +746,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 }`}
                 id="btn-admin-tab-matrix"
               >
-                Academic Matrix
+                Student progress
               </button>
               <button
                 type="button"
@@ -803,10 +804,10 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                     <div className="border-b border-gray-100 pb-4">
                       <h2 className="text-sm font-bold text-[#111827] uppercase tracking-wider flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-[#0058c6] animate-pulse" />
-                        Academic Course & Syllabus Provisioner
+                        Add or edit a course
                       </h2>
                       <p className="text-[11px] text-[#6b7280] mt-1">
-                        Configure structural curriculum modules, choose beautiful aesthetic pairings, and sync to high-availability SQLite cache immediately.
+                        Fill in the course details. Learners see them as soon as the course is shown to them.
                       </p>
                     </div>
 
@@ -843,7 +844,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
                         <div>
                           <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Topic/Discipline Category *
+                            Topic *
                           </label>
                           <input
                             type="text"
@@ -860,7 +861,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Course Format Type *
+                            Course type *
                           </label>
                           <select
                             value={newCourseType}
@@ -877,7 +878,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
 
                         <div>
                           <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                            Target Difficulty *
+                            Level *
                           </label>
                           <select
                             value={newCourseDifficulty}
@@ -895,7 +896,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       {/* Short Description */}
                       <div>
                         <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                          Short Narrative Description * (Card display)
+                          Short description * (Card display)
                         </label>
                         <input
                           type="text"
@@ -910,7 +911,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                       {/* Detailed Full Description */}
                       <div>
                         <label className="block text-[11px] font-bold text-gray-700 tracking-wider uppercase mb-1.5">
-                          Deep Curriculum Full Description * (Course details viewer)
+                          Full description * (Course details viewer)
                         </label>
                         <textarea
                           required
@@ -1291,7 +1292,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveSyllabus(idx)}
-                                  className="text-rose-600 hover:text-rose-800 text-[10px] font-bold p-1 hover:bg-rose-50 rounded"
+                                  className="text-rose-700 hover:text-rose-900 text-xs font-bold p-1 hover:bg-rose-50 rounded"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1363,91 +1364,12 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                   </>
                 ) : (
                   <>
-                    {/* ACADEMY COURSE CURRICULUM MANAGEMENT CARD - FOR ADMINS & DEVELOPERS */}
-                    <div className="bg-white border border-[#e5e7eb] rounded-2xl shadow-sm p-6 overflow-hidden md:col-span-2" id="admin-courses-curriculum-management">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-gray-100 pb-3 gap-2">
-                        <div>
-                          <h2 className="text-sm font-bold text-[#111827] uppercase tracking-wider flex items-center gap-1.5">
-                            <span>Academy Course Curriculum Management</span>
-                          </h2>
-                          <p className="text-[11px] text-[#6b7280] mt-0.5 leading-relaxed">
-                            Edit course contents and toggle curriculum visibility/hidden states for the active student catalog.
-                          </p>
-                        </div>
-                        <span className="text-[10px] font-mono text-indigo-600 bg-indigo-50 border border-indigo-150 px-2 py-0.5 rounded font-bold uppercase shrink-0 w-fit">
-                          {coursesList.length} COURSES ACTIVE
-                        </span>
-                      </div>
-
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-105 text-xs">
-                          <thead>
-                            <tr className="text-[10px] font-bold text-gray-600 font-mono text-left uppercase tracking-wider">
-                              <th className="pb-3 text-[#6b7280]">Course Details</th>
-                              <th className="pb-3 text-[#6b7280]">Status & Visibility</th>
-                              <th className="pb-3 text-right text-[#6b7280]">Management Options</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-100 font-sans text-xs">
-                            {coursesList.map((course) => {
-                              const isLocked = !!course.isLocked;
-                              return (
-                                <tr key={course.id} className="hover:bg-gray-50/50 transition-all text-xs" id={`course-row-${course.id}`}>
-                                  <td className="py-4 pr-3">
-                                    <div className="font-semibold text-gray-900 leading-snug">{course.title}</div>
-                                    <div className="flex items-center gap-1.5 text-[10px] text-gray-600 font-mono mt-0.5">
-                                      <span>ID: {course.id}</span>
-                                      <span>•</span>
-                                      <span>{course.type}</span>
-                                      <span>•</span>
-                                      <span>{course.difficulty}</span>
-                                    </div>
-                                  </td>
-                                  <td className="py-4 whitespace-nowrap">
-                                    <div className="flex items-center gap-1.5">
-                                      {isLocked ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold font-mono tracking-wider uppercase border bg-red-50 text-red-700 border-red-200">
-                                          <Lock className="w-3 h-3 text-red-600 shrink-0" />
-                                          Locked & Hidden
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold font-mono tracking-wider uppercase border bg-emerald-50 text-emerald-700 border-emerald-200">
-                                          <Check className="w-3 h-3 text-emerald-700 shrink-0" />
-                                          Student Live
-                                        </span>
-                                      )}
-                                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.2 uppercase font-mono tracking-wider">
-                                        {feeLabel(course)}
-                                      </span>
-                                    </div>
-                                  </td>
-                                  <td className="py-4 text-right space-x-2 whitespace-nowrap">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleStartEditCourse(course)}
-                                      className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg hover:border-slate-300 transition-all cursor-pointer inline-flex items-center gap-1 select-none shadow-3xs"
-                                    >
-                                      Edit Course
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleCourseLock(course.id, isLocked)}
-                                      className={`px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition-all border cursor-pointer inline-flex items-center gap-1 select-none shadow-3xs ${
-                                        isLocked
-                                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
-                                          : 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                                      }`}
-                                    >
-                                      {isLocked ? 'Publish' : 'Lock'}
-                                    </button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                    <div className="md:col-span-2" id="admin-courses-curriculum-management">
+                      <AdminCourses
+                        reloadKey={coursesList}
+                        onEdit={(id) => { const c = coursesList.find((x) => x.id === id); if (c) handleStartEditCourse(c); }}
+                        onToggleLock={(id, locked) => handleToggleCourseLock(id, locked)}
+                      />
                     </div>
 
                     {/* INSTITUTIONAL COURSE REGISTRATIONS AND ACADEMIC FEES STATUS BOARD - FOR ADMIN ONLY */}
@@ -1456,14 +1378,14 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-gray-100 pb-3 gap-2">
                           <div>
                             <h2 className="text-sm font-bold text-[#111827] uppercase tracking-wider flex items-center gap-1.5">
-                              <span>Institutional Course Registrations & Fee Status</span>
+                              <span>Registrations and fees</span>
                             </h2>
                             <p className="text-[11px] text-[#6b7280] mt-0.5">
-                              Track active courses, academic fees paid, and enrollment status of all registered scholarship accounts.
+                              Who registered for which course, and whether their payment is confirmed.
                             </p>
                           </div>
                           <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-150 px-2 py-0.5 rounded font-bold uppercase shrink-0 w-fit">
-                            ADMIN ACCESS UNLOCKED
+                            Administrators only
                           </span>
                         </div>
 
@@ -1564,24 +1486,15 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 
                 {/* Role Permission Documentation Card */}
                 <div className="bg-white border border-[#e5e7eb] rounded-2xl p-5 space-y-3 shadow-xs">
-                  <h3 className="text-xs font-semibold text-[#111827] uppercase tracking-wider flex items-center gap-1">
-                    <Shield className="w-3.5 h-3.5 text-gray-600" />
-                    Granular Access Guidelines
+                  <h3 className="text-sm font-bold text-[#111827] flex items-center gap-1.5">
+                    <Shield className="w-4 h-4 text-gray-600" aria-hidden="true" />
+                    What each role can do
                   </h3>
-                  <div className="space-y-2.5 text-[11px] leading-relaxed text-[#6b7280]">
-                    <div className="flex items-start gap-1.5">
-                      <span className="font-bold font-mono text-rose-600 bg-rose-50 px-1 rounded text-[10px]">Admin</span>
-                      <p className="flex-1">Directly change user role registrations, view all databases, and monitor academic boards.</p>
-                    </div>
-                    <div className="flex items-start gap-1.5">
-                      <span className="font-bold font-mono text-indigo-600 bg-indigo-50 px-1 rounded text-[10px]">Instructor</span>
-                      <p className="flex-1">Create course modules, upload lecture resources, manage curriculum boards.</p>
-                    </div>
-                    <div className="flex items-start gap-1.5">
-                      <span className="font-bold font-mono text-emerald-700 bg-emerald-50 px-1 rounded text-[10px]">Student</span>
-                      <p className="flex-1">Register dynamic lectures, request training certificates, and synchronize progress.</p>
-                    </div>
-                  </div>
+                  <dl className="space-y-3 text-xs leading-relaxed text-slate-700">
+                    <div><dt className="font-bold text-rose-700">Administrator</dt><dd>Manages people and roles, courses, payment approvals, instructors and the home page, and sees the activity record.</dd></div>
+                    <div><dt className="font-bold text-indigo-700">Instructor</dt><dd>For the courses assigned to them: classes, attendance, grading, materials, exams and syllabus drafts. An administrator publishes a syllabus draft.</dd></div>
+                    <div><dt className="font-bold text-emerald-800">Student</dt><dd>Learns in the courses they are enrolled in, takes exams and earns certificates.</dd></div>
+                  </dl>
                 </div>
 
               </div>

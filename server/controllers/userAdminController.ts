@@ -41,7 +41,7 @@ function enrolledCourseIds(email: string): string[] {
   return rows.map((r) => r.courseId);
 }
 
-function describe(row: any) {
+export function describe(row: any) {
   const role = effectiveRole(row);
   const status = row.is_active === 0 ? "deactivated"
     : row.isVerified === 1 ? "active"
