@@ -234,6 +234,10 @@ export default function App() {
     if (courseId) {
       if (missingCourseId === courseId) return <Redirect to="/courses" />;
       if (selectedCourse?.id !== courseId) return <Loader />;
+      // An enrolled learner's home for this course is the classroom; the course page is for deciding to join
+      if (user.role !== 'admin' && enrolledCourseIds.includes(courseId) && !teachingCourseIds.includes(courseId)) {
+        return <Redirect to={`/courses/${courseId}/learn`} />;
+      }
       return (
         <CourseDetail
           course={selectedCourse}

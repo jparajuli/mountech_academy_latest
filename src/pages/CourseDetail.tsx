@@ -1,18 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Course, User, InstructorProfile } from '../types';
 import { 
-  ArrowLeft, Clock, BookOpen, Star, CheckCircle, HelpCircle, 
-  Award, ChevronRight, Sparkles, AlertCircle, AlertTriangle, 
+  ArrowLeft, Clock, Star, CheckCircle, HelpCircle, 
+  Award, AlertCircle, AlertTriangle, 
   Globe, Shield, ShieldCheck, MessageSquare, Tv2,
-  Lock, Unlock, Trophy, RefreshCw
+  Lock, RefreshCw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { getToken, getCourseRatings, submitCourseRating, ReviewRating, fetchInstructors, fetchStudentExams, checkoutManual, fetchProgress, saveProgress } from '../api';
+import { getToken, getCourseRatings, submitCourseRating, ReviewRating, fetchInstructors, checkoutManual } from '../api';
 import { Link } from '../utils/router';
 import { SyllabusList } from '../components/public/SyllabusList';
 import Announcements from './dashboard/Announcements';
 import InstructorCard from '../components/InstructorCard';
-import { StudentExamTaker } from '../components/StudentExamTaker';
 import { feeLabel } from '../utils/fee';
 import { cohortLine } from '../utils/cohort';
 import brandLogo from '../assets/images/mountech_logo_1781293059155.jpg';
@@ -174,31 +173,10 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     }
   };
 
-  // SQLite Student Exams custom state loaders
-  const [dbStudentExams, setDbStudentExams] = useState<any[]>([]);
-  const [loadingDbStudentExams, setLoadingDbStudentExams] = useState<boolean>(false);
-  const [activeDbExam, setActiveDbExam] = useState<any | null>(null);
-
-  const loadDbStudentExams = async () => {
-    if (!hasEnrolledAccess) return;
-    setLoadingDbStudentExams(true);
-    try {
-      const res = await fetchStudentExams(course.id);
-      if (res.success) {
-        setDbStudentExams(res.exams || []);
-      }
-    } catch (err) {
-      console.error("Failed to load student exams list:", err);
-    } finally {
-      setLoadingDbStudentExams(false);
-    }
-  };
-
   useEffect(() => {
     loadRatings();
     loadInstructors();
     if (hasEnrolledAccess) {
-      loadDbStudentExams();
     }
     // Reset submission feedback states on course switch
     setSubmitSuccess('');
@@ -224,33 +202,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
     }
   };
 
-  // Lesson progress tracking state (persisted per course & scholar)
-  const [completedLessons, setCompletedLessons] = useState<number[]>(() => {
-    try {
-      const saved = localStorage.getItem(`mountech_completed_lessons_${user?.email || 'guest'}_${course.id}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const progressKey = `mountech_completed_lessons_${user?.email || 'guest'}_${course.id}`;
-
-  // The server's progress wins; progress kept only in this browser is uploaded once.
-  // Saving also records that this course was the last one opened.
-  useEffect(() => {
-    if (!hasEnrolledAccess) return;
-    fetchProgress(course.id)
-      .then((res) => {
-        if (!res.saved) return saveProgress(course.id, completedLessons);
-        setCompletedLessons(res.completed);
-        localStorage.setItem(progressKey, JSON.stringify(res.completed));
-        return saveProgress(course.id);
-      })
-      .catch((err) => console.warn('Could not load progress:', err.message));
-  }, [course.id, hasEnrolledAccess]);
-
-  const hasAssessment = dbStudentExams.length > 0;
   // No lesson material yet: students have no classroom to enter
   const learnerWaiting = !course.hasContent && user?.role === 'student';
   
@@ -489,213 +440,6 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 <h2 className="text-xl md:text-2xl font-bold text-[#111827] tracking-tight mb-4">Syllabus</h2>
                 <SyllabusList items={course.syllabus} />
               </section>
-            )}
-
-            {/* GRADUATION EXAM SECTION */}
-            {hasEnrolledAccess && hasAssessment && (
-              <div id="graduation-exam-panel" className="bg-white rounded-xl border border-gray-200 p-6 md:p-8 shadow-sm space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100">
-                      <Trophy className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-[#111827] tracking-tight flex items-center gap-2">
-                        Course Assessment Portal
-                      </h3>
-                      <p className="text-xs text-gray-500">
-                        Assessments set for this course.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {dbStudentExams.length > 0 ? (
-                  <div className="space-y-6">
-                    {/* If there is an active exam being taken */}
-                    {activeDbExam ? (
-                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-1">
-                        <StudentExamTaker
-                          courseId={course.id}
-                          exam={activeDbExam}
-                          completedLessons={completedLessons}
-                          onClose={async (completedAttempt) => {
-                            setActiveDbExam(null);
-                            await loadDbStudentExams();
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      /* List of available exams designed by instructors */
-                      <div className="space-y-6">
-                        <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-950 flex gap-2.5">
-                          <Sparkles className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                          <div>
-                            <span className="font-bold block">How the assessments work</span>
-                            Press "Launch Assessment" to start an attempt. Your answers are marked when you submit them. Where a final exam is set, you must pass it to receive your certificate.
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4">
-                          {dbStudentExams.map((exam) => {
-                            const hasPassedThis = exam.passed || (exam.bestAttempt && exam.bestAttempt.passed === 1);
-                            
-                            // Client-side & Server-side dual lock calculation
-                            const isExamFinal = !exam.exam_type || exam.exam_type === 'final';
-                            let isExamLocked = exam.isLocked === 1 || exam.isLocked === true;
-                            let examRequiredChapters: string[] = [];
-
-                            if (!isExamLocked) {
-                              if (exam.exam_type === 'lesson') {
-                                isExamLocked = false;
-                              } else if (course.syllabus) {
-                                let targetIndex = course.syllabus.length;
-                                if (exam.chapter_id) {
-                                  const matchIndex = course.syllabus.findIndex(
-                                    (item: any) => item.chapter && item.chapter.trim().toLowerCase() === exam.chapter_id.trim().toLowerCase()
-                                  );
-                                  if (matchIndex !== -1) {
-                                    targetIndex = matchIndex + 1; // Require current chapter completed
-                                  } else {
-                                    targetIndex = 0; // Unknown chapter is unlocked
-                                  }
-                                }
-
-                                // Find missing chapters
-                                for (let i = 0; i < targetIndex; i++) {
-                                  if (!completedLessons.includes(i)) {
-                                    isExamLocked = true;
-                                    examRequiredChapters.push(course.syllabus[i].chapter || `Lesson ${i + 1}`);
-                                  }
-                                }
-                              }
-                            } else {
-                              if (exam.exam_type === 'final') {
-                                examRequiredChapters = ['all lesson-level quizzes inside the syllabus'];
-                              } else {
-                                examRequiredChapters = [`the previous quiz (${exam.lesson_reference || 'prior lesson chapter'})`];
-                              }
-                            }
-
-                            return (
-                              <div key={exam.id} className={`bg-white border rounded-xl p-5 transition-all space-y-4 ${
-                                isExamLocked ? 'border-gray-250 bg-gray-50/40 opacity-85' : 'border-gray-150 hover:border-indigo-200'
-                              }`}>
-                                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                                  <div>
-                                    <h4 className="font-bold text-gray-900 text-sm flex flex-wrap items-center gap-2">
-                                      <span>{exam.title}</span>
-                                      {hasPassedThis && (
-                                        <span className="bg-emerald-50 text-emerald-700 border border-emerald-250 text-[9px] font-bold font-mono px-2 py-0.5 rounded-full uppercase">
-                                          Passed & Approved
-                                        </span>
-                                      )}
-                                      {isExamLocked && (
-                                        <span className="inline-flex items-center gap-1 bg-red-50 text-red-700 border border-red-200 text-[9px] font-bold font-mono px-2 py-0.5 rounded-full uppercase">
-                                          <Lock className="w-2.5 h-2.5 shrink-0" />
-                                          Locked Check
-                                        </span>
-                                      )}
-                                      {!isExamLocked && !hasPassedThis && (
-                                        <span className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold font-mono px-2 py-0.5 rounded-full uppercase">
-                                          <Unlock className="w-2.5 h-2.5 shrink-0" />
-                                          Ready
-                                        </span>
-                                      )}
-                                    </h4>
-
-                                    <div className="flex flex-wrap gap-1.5 mt-1.5 mb-2">
-                                      {exam.exam_type === 'lesson' ? (
-                                        <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                                          <BookOpen className="w-2.5 h-2.5" />
-                                          Lesson Quiz • {exam.lesson_reference || "Lesson Level"}
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-150 px-2 py-0.5 rounded">
-                                          <Award className="w-2.5 h-2.5" />
-                                          Final Exam
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="text-xs text-gray-550 mt-1">{exam.description || <span className="italic text-gray-400">No descriptive requirements set.</span>}</p>
-
-                                    {isExamLocked && (
-                                      <div className="mt-2.5 p-2.5 bg-red-50/60 border border-red-100 rounded-lg text-[11px] text-red-800 flex items-center gap-1.5 font-sans">
-                                        <AlertTriangle className="w-3.5 h-3.5 text-red-650 shrink-0" />
-                                        <span>
-                                          <strong>Prerequisite Required:</strong> Complete {
-                                            isExamFinal 
-                                              ? 'all syllabus lessons to unlock the Final Exam.' 
-                                              : `lessons: ${examRequiredChapters.join(', ')}`
-                                          }
-                                        </span>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div className="text-right shrink-0">
-                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-50 border border-indigo-150 text-indigo-700 px-2 py-1 rounded">
-                                      Passing standard: {exam.passing_score_percentage || 70}%
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="border-t border-gray-100 pt-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-gray-500">
-                                  <span>Pool draw: {exam.questions_to_display || 5} random questions</span>
-                                  
-                                  {isExamLocked ? (
-                                    <button
-                                      type="button"
-                                      disabled
-                                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-100 border border-gray-200 text-gray-400 font-semibold text-xs rounded-lg cursor-not-allowed font-sans select-none"
-                                    >
-                                      <Lock className="w-3.5 h-3.5" />
-                                      <span>Locked</span>
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => setActiveDbExam(exam)}
-                                      className="inline-flex items-center gap-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer select-none font-sans"
-                                    >
-                                      <span>Launch Assessment</span>
-                                      <ChevronRight className="w-3 h-3" />
-                                    </button>
-                                  )}
-                                </div>
-
-                                {/* Previous attempts listing */}
-                                {exam.attempts && exam.attempts.length > 0 && (
-                                  <div className="bg-slate-50 rounded-lg p-3 space-y-2 mt-2">
-                                    <h5 className="text-[10px] font-bold font-mono text-gray-400 uppercase tracking-wider">Attempt history</h5>
-                                    <div className="space-y-1.5 divide-y divide-gray-150">
-                                      {exam.attempts.map((att: any) => (
-                                        <div key={att.id} className="pt-1.5 first:pt-0 flex items-center justify-between text-xs text-gray-650 font-sans">
-                                          <div className="flex items-center gap-2 animate-fade-in">
-                                            <span className="font-mono text-[10px] text-gray-400">ID #{att.id}</span>
-                                            <span>
-                                              Date: {att.completed_at ? new Date(att.completed_at).toLocaleDateString() : 'Incomplete'}
-                                            </span>
-                                          </div>
-                                          <div className="flex items-center gap-3 font-mono">
-                                            <span className={`font-bold ${att.passed === 1 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                                              {att.score}% {att.passed === 1 ? 'Passed' : 'Failed'}
-                                            </span>
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-              </div>
             )}
 
             {/* Student Requirements Box */}
