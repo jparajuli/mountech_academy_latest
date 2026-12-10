@@ -24,7 +24,7 @@ export function getCourseExamsForStudent(req: Request, res: Response) {
     // For each exam, attach the student's highest score attempt if any
     const examsWithAttempts = exams.map(exam => {
       const attempts = db.prepare(`
-        SELECT id, score, passed, started_at, completed_at 
+        SELECT id, score, passed, late, started_at, completed_at 
         FROM exam_attempts 
         WHERE exam_id = ? AND LOWER(user_id) = ? 
         ORDER BY completed_at DESC, id DESC
