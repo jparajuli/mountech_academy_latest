@@ -201,6 +201,13 @@ describe('time limit', () => {
     expect(saved.completed_at).toBeTruthy();
   });
 
+  it('tells the learner which of their attempts were late', async () => {
+    const exams = (await get(`/api/courses/${course}/student-exams`, STUDENT)).body.exams;
+    const attempts = exams.find((e: any) => e.id === examId).attempts;
+    expect(attempts.some((a: any) => a.late === 1)).toBe(true);
+    expect(attempts.some((a: any) => a.late === 0)).toBe(true);
+  });
+
   it('shows staff which attempts were late', async () => {
     const body = (await get('/api/admin/students/overview', ADMIN)).body;
     const dossiers = body.students || body.dossiers || body;

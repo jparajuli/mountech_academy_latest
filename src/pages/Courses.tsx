@@ -434,7 +434,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                 onClick={() => { setCurrentMenuTab('grades'); }}
                 className={`transition-colors cursor-pointer select-none py-1 border-b-2 ${currentMenuTab === 'grades' ? 'text-[#0058c6] border-[#0070f3]' : 'text-[#4b5563] border-transparent hover:text-[#0070f3]'}`}
               >
-                My Grades & Credentials
+                My grades and certificates
               </button>
               {user.role === 'admin' && (
                 <button
