@@ -17,8 +17,7 @@ const NAV = [
   { href: '/#learning-paths', label: 'Learning paths' },
   { href: '/ai-in-school', label: 'AI in School' },
   { href: '/ai-training', label: 'AI Training' },
-  { href: '/#community', label: 'Community' },
-  { href: '/#about', label: 'About' },
+  { href: '/about', label: 'About' },
 ];
 
 function Account({ user }: { user: User | null }) {
@@ -96,7 +95,8 @@ export default function PublicLayout({ user, title, children }: { user: User | n
             <li><Link href="/ai-in-school" className="hover:underline">AI in School</Link></li>
             <li><Link href="/ai-training" className="hover:underline">AI Training</Link></li>
             <li><Link href="/certificates" className="hover:underline">Check a certificate</Link></li>
-            <li><Link href="/#community" className="hover:underline">Community</Link></li>
+            <li><Link href="/about" className="hover:underline">About, community and careers</Link></li>
+            <li><Link href="/about#trainers" className="hover:underline">Become a trainer</Link></li>
             <li><a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline break-all">{CONTACT_EMAIL}</a></li>
           </ul>
           <ul className="space-y-2 text-sm">

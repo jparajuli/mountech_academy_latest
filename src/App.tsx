@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Course, User } from './types';
 import SignIn from './pages/SignIn';
+import About from './pages/public/About';
 import Home from './pages/public/Home';
 import Catalog from './pages/public/Catalog';
 import CoursePage from './pages/public/CoursePage';
@@ -206,6 +207,7 @@ export default function App() {
   const screen = () => {
     if (path === '/') return <Home user={user} />;
     if (/^\/courses\/?$/.test(path)) return <Catalog user={user} enrolledCourseIds={enrolledCourseIds} />;
+    if (path === '/about') return <About user={user} />;
     if (path === '/ai-in-school') return <SchoolPage user={user} />;
     if (path === '/ai-training') return <TrainingPage user={user} />;
     if (path === '/privacy') return <Legal user={user} name="Privacy" />;

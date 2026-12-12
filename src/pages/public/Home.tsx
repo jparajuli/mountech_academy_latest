@@ -3,8 +3,8 @@ import { feeLabel } from '../../utils/fee';
 import { Award, Hammer, Map } from 'lucide-react';
 import { Course, HomeSettings, LEARNING_PATHS, User } from '../../types';
 import { fetchHomeSettings } from '../../api';
-import { Link } from '../../utils/router';
-import PublicLayout, { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
+import { Link, navigate } from '../../utils/router';
+import PublicLayout, { button } from '../../components/public/PublicLayout';
 import PublicCourseCard from '../../components/public/PublicCourseCard';
 import { useCatalog } from './useCatalog';
 
@@ -20,6 +20,12 @@ const heading = 'text-2xl sm:text-3xl font-bold tracking-tight';
 export default function Home({ user }: { user: User | null }) {
   const { courses } = useCatalog();
   const [settings, setSettings] = useState<HomeSettings | null>(null);
+
+  // Old links to the Home page's About and Community sections now go to the About page
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash === '#about' || hash === '#community') navigate(`/about${hash === '#community' ? hash : ''}`, { replace: true });
+  }, []);
 
   useEffect(() => {
     fetchHomeSettings().then((res) => setSettings(res.settings)).catch(() => {});
@@ -110,16 +116,6 @@ export default function Home({ user }: { user: User | null }) {
         </section>
       )}
 
-      <div className="bg-slate-50">
-        <section id="about" className={section} aria-labelledby="about-heading">
-          <h2 id="about-heading" className={heading}>About</h2>
-          <p className="mt-4 max-w-2xl text-slate-700">
-            Mountech Academy is the training platform of MounTech Solution, based in Kathmandu, Nepal.
-          </p>
-          <p className="mt-2 font-semibold text-[#163d63]">Elevating Intelligence. Empowering People.</p>
-        </section>
-      </div>
-
       <section className={section} aria-labelledby="pricing-heading">
         <h2 id="pricing-heading" className={heading}>Free and paid courses</h2>
         <div className="mt-8 grid gap-6 sm:grid-cols-2">
@@ -136,13 +132,6 @@ export default function Home({ user }: { user: User | null }) {
         </div>
       </section>
 
-      <div className="bg-slate-50">
-        <section id="community" className={section} aria-labelledby="community-heading">
-          <h2 id="community-heading" className={heading}>Community</h2>
-          <p className="mt-4 max-w-2xl text-slate-700">Mountech Academy is home to the MLDSN Nepal community. To take part, write to us.</p>
-          <a href={`mailto:${CONTACT_EMAIL}?subject=Joining%20MLDSN%20Nepal`} className={`${button.secondary} mt-5`}>Contact the community</a>
-        </section>
-      </div>
     </PublicLayout>
   );
 }
