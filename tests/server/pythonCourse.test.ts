@@ -42,9 +42,10 @@ describe('the Python First Steps course draft', () => {
     expect(exams[0].title).toBe('Module 0 quiz: Setup and the AI Mindset');
     for (const e of exams) expect(count('SELECT COUNT(*) AS n FROM exam_questions WHERE exam_id = ?', e.id)).toBe(5);
     const links = db.prepare('SELECT m.* FROM materials m JOIN lessons l ON l.id = m.lesson_id WHERE l.course_id = ?').all(ID) as any[];
-    expect(links).toHaveLength(11);
-    expect(links.every((m) => m.kind === 'link' && m.published === 0 && m.status === 'ready' && m.provider === 'google_colab')).toBe(true);
-    expect(links.every((m) => /^https:\/\/colab\.research\.google\.com\/drive\/[\w-]+$/.test(m.url))).toBe(true);
+    const colab = links.filter((m) => m.title !== 'Lecture slides');
+    expect(colab).toHaveLength(11);
+    expect(colab.every((m) => m.kind === 'link' && m.published === 0 && m.status === 'ready' && m.provider === 'google_colab')).toBe(true);
+    expect(colab.every((m) => /^https:\/\/colab\.research\.google\.com\/drive\/[\w-]+$/.test(m.url))).toBe(true);
   });
 
   it('has a right answer in each question, and not in the same place every time', () => {

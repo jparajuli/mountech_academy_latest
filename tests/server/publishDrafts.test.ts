@@ -28,7 +28,7 @@ describe('publishing every draft of a course', () => {
   it('shows notes, ready materials and quizzes, and leaves unfinished uploads hidden', async () => {
     const res = await request(app).post(url).set(admin());
     expect(res.status).toBe(200);
-    expect(res.body.published).toEqual({ notes: 8, materials: 11, exams: 8 });
+    expect(res.body.published).toEqual({ notes: 8, materials: 19, exams: 8 });
     expect(count('SELECT COUNT(*) AS n FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ? AND n.published = 1 AND n.published_by = ?', ID, 'admin@mountech.academy')).toBe(8);
     expect(count("SELECT COUNT(*) AS n FROM materials WHERE title = 'Still processing' AND published = 0")).toBe(1);
     expect(count('SELECT COUNT(*) AS n FROM exams WHERE course_id = ? AND is_published = 0', ID)).toBe(0);
