@@ -363,6 +363,27 @@ export function saveNotes(req: Request, res: Response) {
   res.json({ success: true });
 }
 
+// Shows everything still in draft for a course: written notes, finished materials and quizzes.
+// Nothing is deleted; materials that are still uploading or failed are left alone.
+export function publishDrafts(req: Request, res: Response) {
+  const { courseId } = req.params;
+  if (!db.prepare("SELECT 1 FROM courses WHERE id = ?").get(courseId)) return res.status(404).json({ error: "Course not found." });
+  const now = new Date().toISOString();
+  const published = db.transaction(() => {
+    const notes = db.prepare(`
+      UPDATE lesson_notes SET published = 1, published_by = ?, updated_at = ?
+      WHERE published = 0 AND TRIM(body) <> '' AND lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)
+    `).run(req.user!.email, now, courseId).changes;
+    const materials = db.prepare(`
+      UPDATE materials SET published = 1
+      WHERE published = 0 AND status = 'ready' AND lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)
+    `).run(courseId).changes;
+    const exams = db.prepare("UPDATE exams SET is_published = 1 WHERE course_id = ? AND is_published = 0").run(courseId).changes;
+    return { notes, materials, exams };
+  })();
+  res.json({ success: true, published });
+}
+
 // Links to a video, document or slide deck, shown under a module
 export function addResource(req: Request, res: Response) {
   const { courseId, lessonId } = req.params;

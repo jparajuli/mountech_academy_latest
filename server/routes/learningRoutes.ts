@@ -32,6 +32,7 @@ import {
   saveAttendance,
   saveNotes,
   setDelivery,
+  publishDrafts,
   setLearnerCohort,
   updateCohort,
 } from "../controllers/cohortController.js";
@@ -87,6 +88,7 @@ router.delete("/courses/:courseId/resources/:resourceId", ...staff, logChange("R
 
 // Admins only
 router.put("/admin/courses/:courseId/delivery", requireAuth, admin, validateRequest(DeliverySchema), logChange("Changed how a course is delivered"), setDelivery);
+router.post("/admin/courses/:courseId/publish-drafts", requireAuth, admin, logChange("Published all drafts of a course"), publishDrafts);
 router.post("/admin/courses/:courseId/cohorts", requireAuth, admin, validateRequest(CohortSchema), logChange("Created a cohort"), createCohort);
 router.put("/admin/courses/:courseId/cohorts/:cohortId", requireAuth, admin, validateRequest(CohortSchema), logChange("Edited a cohort"), updateCohort);
 router.delete("/admin/courses/:courseId/cohorts/:cohortId", requireAuth, admin, logChange("Removed a cohort"), deleteCohort);
