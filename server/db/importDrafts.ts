@@ -6,11 +6,32 @@ import { mlEngineering } from "../data/drafts/mlEngineering";
 import { pythonFirstSteps } from "../data/drafts/pythonFirstSteps";
 import type { CourseDraft, Question } from "../data/drafts/types";
 import { linkProvider } from "../utils/materialRules";
+import { PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from "../data/drafts/pythonSlides";
 
 export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering, pythonFirstSteps];
 
 export function importDrafts(db: any) {
   for (const draft of DRAFTS) importOne(db, draft);
+  addPythonSlideLinks(db);
+}
+
+// Adds one "Lecture slides" link under each module of the Python course, once, also where the course was
+// imported earlier. A new link is shown or hidden like the notebook link already under that module.
+function addPythonSlideLinks(db: any) {
+  const lessons = db.prepare("SELECT id, order_index FROM lessons WHERE course_id = ? ORDER BY order_index").all(PYTHON_SLIDES_COURSE_ID) as any[];
+  if (lessons.length !== PYTHON_SLIDES.length) return;
+  const claim = db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES (?, '1', 'system', ?)")
+    .run(`slides:${PYTHON_SLIDES_COURSE_ID}`, new Date().toISOString());
+  if (!claim.changes) return;
+  lessons.forEach((lesson, i) => {
+    const url = PYTHON_SLIDES[i];
+    if (db.prepare("SELECT 1 FROM materials WHERE lesson_id = ? AND url = ?").get(lesson.id, url)) return;
+    const near = db.prepare("SELECT published, MAX(position) AS last FROM materials WHERE lesson_id = ? AND kind = 'link'").get(lesson.id) as any;
+    db.prepare(`
+      INSERT INTO materials (lesson_id, kind, title, status, published, position, url, link_type, provider, created_by, created_at)
+      VALUES (?, 'link', ?, 'ready', ?, ?, ?, 'document', ?, 'draft', ?)
+    `).run(lesson.id, SLIDES_TITLE, near?.published ?? 0, (near?.last ?? 0) + 1, url, linkProvider(url), new Date().toISOString());
+  });
 }
 
 // A course that is not in the academy yet is added hidden, so nobody sees it until an admin shows it.
