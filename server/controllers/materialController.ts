@@ -7,6 +7,8 @@ import { canManageCourse } from "../utils/access.js";
 import { checkUpload, linkProvider, providerLabel, viewable } from "../utils/materialRules.js";
 import * as storage from "../utils/storage.js";
 import { moduleLocked } from "../utils/progression.js";
+import { parseSlidesMarker } from "../utils/slidesRules.js";
+import { slidesLink } from "./slidesController.js";
 
 export interface MaterialRow {
   id: number; lesson_id: number; kind: "video" | "file" | "link"; title: string; status: "uploading" | "processing" | "ready" | "failed";
@@ -19,7 +21,7 @@ const now = () => new Date().toISOString();
 const baseName = (name: string | null) => (name || "").split("/").pop() || "";
 
 // The material, but only if it belongs to this course (so a course id can never reach another course's item)
-function materialOf(courseId: string, id: string | number): MaterialRow | undefined {
+export function materialOf(courseId: string, id: string | number): MaterialRow | undefined {
   return db.prepare(`
     SELECT m.* FROM materials m JOIN lessons l ON l.id = m.lesson_id WHERE m.id = ? AND l.course_id = ?
   `).get(Number(id), courseId) as MaterialRow | undefined;
@@ -43,7 +45,7 @@ export function staffView(m: MaterialRow) {
     fileName: baseName(m.file_name),
     sizeBytes: m.size_bytes,
     durationSeconds: m.duration_seconds,
-    url: m.kind === "link" ? m.url : null,
+    url: m.kind === "link" && !parseSlidesMarker(m.url) ? m.url : null,
     linkType: m.link_type,
     provider: providerLabel(m.provider),
   };
@@ -210,6 +212,9 @@ export async function openMaterial(req: Request, res: Response) {
   if (!staff && moduleLocked(m.lesson_id, user.email)) return res.status(403).json({ error: "Pass the quiz of the module before this one to open this." });
 
   try {
+    if (m.kind === "link" && parseSlidesMarker(m.url)) {
+      return res.json({ kind: "link", url: slidesLink(courseId, m.id, user.email), provider: providerLabel(m.provider) });
+    }
     if (m.kind === "link") return res.json({ kind: "link", url: m.url, provider: providerLabel(m.provider) });
 
     if (m.kind === "file") {

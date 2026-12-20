@@ -6,13 +6,15 @@ import { mlEngineering } from "../data/drafts/mlEngineering";
 import { pythonFirstSteps } from "../data/drafts/pythonFirstSteps";
 import type { CourseDraft, Question } from "../data/drafts/types";
 import { linkProvider } from "../utils/materialRules";
-import { PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from "../data/drafts/pythonSlides";
+import { OLD_PUBLIC_SLIDES, PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from "../data/drafts/pythonSlides";
+import { SLIDES_PROVIDER } from "../utils/slidesRules";
 
 export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering, pythonFirstSteps];
 
 export function importDrafts(db: any) {
   for (const draft of DRAFTS) importOne(db, draft);
   addPythonSlideLinks(db);
+  protectPythonSlideLinks(db);
 }
 
 // Adds one "Lecture slides" link under each module of the Python course, once, also where the course was
@@ -30,8 +32,20 @@ function addPythonSlideLinks(db: any) {
     db.prepare(`
       INSERT INTO materials (lesson_id, kind, title, status, published, position, url, link_type, provider, created_by, created_at)
       VALUES (?, 'link', ?, 'ready', ?, ?, ?, 'document', ?, 'draft', ?)
-    `).run(lesson.id, SLIDES_TITLE, near?.published ?? 0, (near?.last ?? 0) + 1, url, linkProvider(url), new Date().toISOString());
+    `).run(lesson.id, SLIDES_TITLE, near?.published ?? 0, (near?.last ?? 0) + 1, url, SLIDES_PROVIDER, new Date().toISOString());
   });
+}
+
+// Links added earlier pointed at pages anyone could open. Once, each is moved to the protected slideshow of its module.
+function protectPythonSlideLinks(db: any) {
+  const claim = db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES (?, '1', 'system', ?)")
+    .run(`slides-protected:${PYTHON_SLIDES_COURSE_ID}`, new Date().toISOString());
+  if (!claim.changes) return;
+  const move = db.prepare(`
+    UPDATE materials SET url = ?, provider = ?, updated_at = ?, updated_by = 'system'
+    WHERE url = ? AND kind = 'link' AND lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)
+  `);
+  OLD_PUBLIC_SLIDES.forEach((old, i) => move.run(PYTHON_SLIDES[i], SLIDES_PROVIDER, new Date().toISOString(), old, PYTHON_SLIDES_COURSE_ID));
 }
 
 // A course that is not in the academy yet is added hidden, so nobody sees it until an admin shows it.

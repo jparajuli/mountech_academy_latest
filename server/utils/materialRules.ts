@@ -73,4 +73,4 @@ export function linkProvider(url: string): string | null {
 }
 
 export const providerLabel = (provider: string | null) =>
-  ({ google_drive: "Google Drive", google_colab: "Google Colab", youtube: "YouTube", vimeo: "Vimeo" } as Record<string, string>)[provider || ""] || "";
+  ({ google_drive: "Google Drive", google_colab: "Google Colab", youtube: "YouTube", vimeo: "Vimeo", academy: "MounTech Academy" } as Record<string, string>)[provider || ""] || "";
