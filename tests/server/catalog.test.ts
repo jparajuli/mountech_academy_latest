@@ -155,7 +155,7 @@ describe('running the import again', () => {
 
     expect(row(AGENTIC)).toMatchObject({ title: 'Edited title', price_label: 'NPR 12,000' });
     expect(row(SAMPLE).is_locked).toBe(0);
-    expect((db.prepare('SELECT COUNT(*) AS n FROM courses').get() as any).n).toBe(24 + samples.length);
+    expect((db.prepare('SELECT COUNT(*) AS n FROM courses').get() as any).n).toBe(25 + samples.length);
     expect((db.prepare('SELECT title FROM lessons WHERE course_id = ? AND order_index = 1').get(AGENTIC) as any).title).toBe('Edited module');
   });
 

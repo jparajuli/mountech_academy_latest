@@ -3,15 +3,42 @@
 import { agenticAi } from "../data/drafts/agenticAi";
 import { genAi } from "../data/drafts/genAi";
 import { mlEngineering } from "../data/drafts/mlEngineering";
+import { pythonFirstSteps } from "../data/drafts/pythonFirstSteps";
 import type { CourseDraft, Question } from "../data/drafts/types";
+import { linkProvider } from "../utils/materialRules";
 
-export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering];
+export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering, pythonFirstSteps];
 
 export function importDrafts(db: any) {
   for (const draft of DRAFTS) importOne(db, draft);
 }
 
-function importOne(db: any, { courseId: COURSE_ID, title: courseTitle, modules, finalExam }: CourseDraft) {
+// A course that is not in the academy yet is added hidden, so nobody sees it until an admin shows it.
+// Two servers starting together cannot add it twice: the course id and each module position are unique.
+function createHiddenCourse(db: any, { courseId, title, course, modules }: CourseDraft) {
+  if (!course || db.prepare("SELECT 1 FROM courses WHERE id = ?").get(courseId)) return;
+  const syllabus = modules.map((m, i) => ({ chapter: m.chapter ?? `Module ${i + 1}`, title: m.title, description: m.summary ?? "" }));
+  db.prepare(`
+    INSERT OR IGNORE INTO courses (
+      id, title, type, difficulty, topic, description, fullDescription,
+      instructorName, instructorTitle, duration, lessonCount, rating, enrolledCount,
+      partnerName, skillsAcquired, requirements, syllabus, thumbnailBg, thumbnailIconCode,
+      isPaid, price, price_label, is_locked
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, 0, '', NULL, ?, ?, ?, 'bg-slate-900 text-slate-100', 'default', 0, 0, '', 1)
+  `).run(
+    courseId, title, course.type, course.difficulty, course.topic, course.description, course.fullDescription,
+    course.duration, course.lessonCount, JSON.stringify(course.skills), JSON.stringify(course.requirements), JSON.stringify(syllabus),
+  );
+  const addLesson = db.prepare(`
+    INSERT INTO lessons (course_id, chapter, title, description, order_index)
+    SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM lessons WHERE course_id = ? AND order_index = ?)
+  `);
+  syllabus.forEach((m, i) => addLesson.run(courseId, m.chapter, m.title, m.description, i + 1, courseId, i + 1));
+}
+
+function importOne(db: any, draft: CourseDraft) {
+  createHiddenCourse(db, draft);
+  const { courseId: COURSE_ID, title: courseTitle, modules, finalExam } = draft;
   const lessons = db.prepare("SELECT id, chapter, title, order_index FROM lessons WHERE course_id = ?").all(COURSE_ID) as any[];
   if (!lessons.length) return;
 
@@ -21,6 +48,7 @@ function importOne(db: any, { courseId: COURSE_ID, title: courseTitle, modules, 
   if (!claim.changes) return;
 
   const hasExams = !!db.prepare("SELECT 1 FROM exams WHERE course_id = ?").get(COURSE_ID);
+  let placed = 0; // counts questions across the whole course, so every place gets the right answer equally often
   const addExam = (title: string, type: "lesson" | "final", lesson: any, questions: Question[], shown: number, pass: number, minutes: number) => {
     if (hasExams) return;
     const exam = db.prepare(`
@@ -30,10 +58,10 @@ function importOne(db: any, { courseId: COURSE_ID, title: courseTitle, modules, 
       COURSE_ID, title, lesson ? "Check your understanding of this module." : "Covers all four modules of the course.",
       shown, pass, minutes, type, lesson?.id ?? null, lesson?.chapter ?? null, lesson?.title ?? null,
     );
-    questions.forEach(([question, options, answer], n) => {
+    questions.forEach(([question, options, answer]) => {
       // Move the right answer round the choices so its position gives nothing away
       const shown = [...options];
-      const at = n % shown.length;
+      const at = placed++ % shown.length;
       [shown[at], shown[answer]] = [shown[answer], shown[at]];
       db.prepare("INSERT INTO exam_questions (exam_id, question_text, question_type, options, correct_answer, points) VALUES (?, ?, 'multiple_choice', ?, ?, 1)")
         .run(Number(exam.lastInsertRowid), question, JSON.stringify(shown), options[answer]);
@@ -45,7 +73,14 @@ function importOne(db: any, { courseId: COURSE_ID, title: courseTitle, modules, 
     if (!lesson) return;
     db.prepare("INSERT OR IGNORE INTO lesson_notes (lesson_id, body, published, updated_by, updated_at) VALUES (?, ?, 0, 'draft', ?)")
       .run(lesson.id, module.notes, new Date().toISOString());
-    if (module.quiz) addExam(`Module ${i + 1} quiz: ${module.title}`, "lesson", lesson, module.quiz, module.quiz.length, 75, 10);
+    if (module.quiz) addExam(`${module.chapter ?? `Module ${i + 1}`} quiz: ${module.title}`, "lesson", lesson, module.quiz, module.quiz.length, 75, 10);
+    module.links?.forEach((link, n) => {
+      if (db.prepare("SELECT 1 FROM materials WHERE lesson_id = ? AND url = ?").get(lesson.id, link.url)) return;
+      db.prepare(`
+        INSERT INTO materials (lesson_id, kind, title, status, published, position, url, link_type, provider, created_by, created_at)
+        VALUES (?, 'link', ?, 'ready', 0, ?, ?, 'document', ?, 'draft', ?)
+      `).run(lesson.id, link.title, n + 1, link.url, linkProvider(link.url), new Date().toISOString());
+    });
   });
-  addExam(`${courseTitle} final exam`, "final", null, finalExam, 10, 70, 25);
+  if (finalExam?.length) addExam(`${courseTitle} final exam`, "final", null, finalExam, 10, 70, 25);
 }
