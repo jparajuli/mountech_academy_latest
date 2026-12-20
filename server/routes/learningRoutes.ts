@@ -46,6 +46,7 @@ import {
   saveProgress,
   updateMaterial,
 } from "../controllers/materialController.js";
+import { serveSlides, slidesLogo } from "../controllers/slidesController.js";
 import {
   exportGradebook,
   getClassroom,
@@ -63,6 +64,9 @@ const staff = [requireAuth, requireRole(["instructor", "admin"]), requireCourseM
 // Learners
 router.get("/courses/:courseId/classroom", requireAuth, requireCourseAccess, getClassroom);
 router.get("/courses/:courseId/materials/:materialId/open", requireAuth, requireCourseAccess, checkCourseSunset, openMaterial);
+// Lecture slides: no login header can travel with a plain page address, so these check their own short-lived link
+router.get("/courses/:courseId/slides/:materialId", serveSlides);
+router.get("/slides/logo.png", slidesLogo);
 router.put("/courses/:courseId/materials/:materialId/progress", requireAuth, requireCourseAccess, checkCourseSunset, validateRequest(ProgressSchema), saveProgress);
 router.post("/courses/:courseId/submissions", requireAuth, requireCourseAccess, checkCourseSunset, validateRequest(SubmissionSchema), submitWork);
 

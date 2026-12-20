@@ -3,7 +3,7 @@ import request from 'supertest';
 import app from '../../server/app';
 import db from '../../server/db/database';
 import { importDrafts } from '../../server/db/importDrafts';
-import { PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from '../../server/data/drafts/pythonSlides';
+import { OLD_PUBLIC_SLIDES, PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from '../../server/data/drafts/pythonSlides';
 
 const ID = PYTHON_SLIDES_COURSE_ID;
 const slideRows = () => db.prepare(`
@@ -18,7 +18,7 @@ describe('lecture slide links for Python First Steps', () => {
     const rows = slideRows();
     expect(rows).toHaveLength(8);
     expect(rows.map((r) => r.url)).toEqual(PYTHON_SLIDES);
-    expect(rows.every((r) => r.kind === 'link' && r.status === 'ready' && /^https:\/\//.test(r.url))).toBe(true);
+    expect(rows.every((r) => r.kind === 'link' && r.status === 'ready' && /^slides:python-first-steps-with-ai-tools:[0-7]$/.test(r.url))).toBe(true);
     for (const r of rows) {
       const others = db.prepare("SELECT MAX(position) AS n FROM materials WHERE lesson_id = ? AND id <> ?").get(r.lesson_id, r.id) as any;
       expect(r.position).toBeGreaterThan(others.n);
@@ -45,5 +45,14 @@ describe('lecture slide links for Python First Steps', () => {
     expect(rows).toHaveLength(8);
     expect(rows[0].published).toBe(1);
     expect(rows.slice(1).every((r) => r.published === 0)).toBe(true);
+  });
+
+  it('moves links that pointed at public pages over to the protected slideshows, once', () => {
+    db.prepare("UPDATE materials SET url = ?, provider = NULL WHERE id = ?").run(OLD_PUBLIC_SLIDES[3], slideRows()[3].id);
+    db.prepare("DELETE FROM site_settings WHERE key = ?").run(`slides-protected:${ID}`);
+    importDrafts(db);
+    expect(slideRows().map((r) => r.url)).toEqual(PYTHON_SLIDES);
+    expect(slideRows()[3].provider).toBe('academy');
+    expect(db.prepare("SELECT COUNT(*) AS n FROM materials WHERE url LIKE 'https://claude.ai/%'").get()).toEqual({ n: 0 });
   });
 });
