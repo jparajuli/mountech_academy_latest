@@ -6,6 +6,7 @@ import db from "../db/database.js";
 import { canManageCourse } from "../utils/access.js";
 import { checkUpload, linkProvider, providerLabel, viewable } from "../utils/materialRules.js";
 import * as storage from "../utils/storage.js";
+import { moduleLocked } from "../utils/progression.js";
 
 export interface MaterialRow {
   id: number; lesson_id: number; kind: "video" | "file" | "link"; title: string; status: "uploading" | "processing" | "ready" | "failed";
@@ -206,6 +207,7 @@ export async function openMaterial(req: Request, res: Response) {
   const staff = canManageCourse(user, courseId);
   // Learners never learn that a hidden or unfinished item exists
   if (!m || (!staff && (m.published !== 1 || m.status !== "ready"))) return res.status(404).json({ error: "Item not found." });
+  if (!staff && moduleLocked(m.lesson_id, user.email)) return res.status(403).json({ error: "Pass the quiz of the module before this one to open this." });
 
   try {
     if (m.kind === "link") return res.json({ kind: "link", url: m.url, provider: providerLabel(m.provider) });
@@ -241,6 +243,7 @@ export function saveProgress(req: Request, res: Response) {
   if (!m || m.published !== 1 || m.status !== "ready") return res.status(404).json({ error: "Item not found." });
   // Staff looking around leave no trace
   if (canManageCourse(user, courseId)) return res.json({ success: true });
+  if (moduleLocked(m.lesson_id, user.email)) return res.status(403).json({ error: "Pass the quiz of the module before this one to open this." });
   const { seconds, done } = req.body;
   db.prepare(`
     INSERT INTO material_progress (email, material_id, seconds, done, updated_at) VALUES (?, ?, ?, ?, ?)

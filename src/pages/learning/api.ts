@@ -29,7 +29,7 @@ export interface ClassroomData {
   classes: { id: number; title: string; start: string; end: string; counts: boolean; present: boolean | null; recordingUrl: string }[];
   attendance: { classes: number; present: number; percent: number; required: number; needed: number } | null;
   modules: {
-    chapter: string; title: string; description: string; done: boolean;
+    chapter: string; title: string; description: string; done: boolean; locked: boolean; lockedReason: string;
     notes: string; materials: LearnerMaterial[]; quizzes: { id: number; title: string; passed: boolean }[];
   }[];
   checks: Check[];

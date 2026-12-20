@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { Link } from '../../utils/router';
 import { button, CONTACT_EMAIL } from '../../components/public/PublicLayout';
 import { card, Bar, textLink, when, whenZone } from '../dashboard/ui';
@@ -217,7 +218,9 @@ function Modules({ data, busy, open, toggle, refresh, courseId, focus, openQuiz 
                 <div className="mt-2"><Notes text={m.notes} /></div>
               </details>
             )}
-            <LearnerMaterials courseId={courseId} items={m.materials} onChanged={refresh} />
+            {m.locked
+              ? <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{m.lockedReason}</span></p>
+              : <LearnerMaterials courseId={courseId} items={m.materials} onChanged={refresh} />}
             {m.quizzes.length > 0 && (
               <ul className="space-y-1 text-sm">
                 {m.quizzes.map((q) => (
