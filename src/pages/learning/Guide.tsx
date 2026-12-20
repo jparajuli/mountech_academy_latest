@@ -32,7 +32,7 @@ export default function Guide({ isAdmin }: { isAdmin: boolean }) {
           <Steps items={[
             isAdmin ? <>Admins: open <b>Classes and attendance</b>, fill in the class title, cohort, start time and length, paste the meeting link and press <b>Schedule class</b>.</> : <>Admins schedule classes. Ask an admin to add yours, or to change its time.</>,
             <>To add or change the link, notes or recording later, press <b>Link and recording</b> on the class. Leave the link empty to use a private Jitsi room the academy makes.</>,
-            <>Learners can press Join from 5 minutes before the start. They also get a calendar file, and an email reminder shortly before the class when the academy's reminder job is running.</>,
+            <>Learners can press Join from 5 minutes before the start. They also get a calendar file, and an email reminder about an hour before the class.</>,
             <>After the class, paste the recording link into the same form so learners can watch it from their progress page.</>,
           ]} />
         </div>

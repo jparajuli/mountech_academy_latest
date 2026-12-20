@@ -3,9 +3,9 @@ import db from "../db/database.js";
 import { sendLiveClassReminderEmail } from "./email.js";
 import { classroomUrl } from "./meetings.js";
 
-// A class is announced once, when it is at most this far away. A cron job that runs
-// every 15 minutes or more often therefore never misses one.
-export const REMINDER_WINDOW_MS = 20 * 60 * 1000;
+// A class is announced once, when it is at most this far away: one hour. A job that runs
+// every 5 to 15 minutes sends it between 45 and 60 minutes before the start and never misses one.
+export const REMINDER_WINDOW_MS = 60 * 60 * 1000;
 
 /** Emails the learners of every class starting soon. Each class is claimed first, so it is sent only once. */
 export async function processReminderEmails(now = Date.now()): Promise<{ classes: number; emails: number }> {
