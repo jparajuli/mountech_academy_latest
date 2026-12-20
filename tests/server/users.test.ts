@@ -115,3 +115,58 @@ describe('changing access', () => {
     expect((await update({ email: 'admin@mountech.academy', role: 'student' }, as('second@example.com'))).status).toBe(400);
   });
 });
+
+
+describe('deleting unverified accounts', () => {
+  const del = (emails: string[], headers = admin()) => request(app).post('/api/admin/users/delete').set(headers).send({ emails });
+  const signUp = (email: string) => request(app).post('/api/auth/register').send({ email, name: 'Spam', password: 'secret123' });
+  const exists = (email: string) => !!db.prepare('SELECT 1 FROM users WHERE email = ?').get(email);
+
+  it('keeps students out of it', async () => {
+    await signUp('nodel1@example.com');
+    expect((await del(['nodel1@example.com'], as('student@example.com'))).status).toBe(403);
+    expect(exists('nodel1@example.com')).toBe(true);
+  });
+
+  it('needs the account to be deactivated first', async () => {
+    await signUp('nodel2@example.com');
+    const res = await del(['nodel2@example.com']);
+    expect(res.body.deleted).toEqual([]);
+    expect(res.body.skipped[0].reason).toMatch(/Deactivate/);
+    expect(exists('nodel2@example.com')).toBe(true);
+  });
+
+  it('deletes deactivated, never-verified accounts in bulk and keeps a record', async () => {
+    await signUp('spam1@example.com');
+    await signUp('spam2@example.com');
+    for (const e of ['spam1@example.com', 'spam2@example.com']) await update({ email: e, active: false });
+    expect(await find('spam1@example.com')).toMatchObject({ canDelete: true });
+    const res = await del(['spam1@example.com', 'spam2@example.com']);
+    expect(res.body.deleted.sort()).toEqual(['spam1@example.com', 'spam2@example.com']);
+    expect(exists('spam1@example.com')).toBe(false);
+    const note = db.prepare("SELECT details FROM logins WHERE email = ? AND status = 'ACCESS_CHANGED' ORDER BY id DESC").get('spam1@example.com') as any;
+    expect(note.details).toMatch(/Account deleted/);
+    const change = db.prepare("SELECT action FROM change_log WHERE action = 'Deleted unverified accounts'").get();
+    expect(change).toBeTruthy();
+  });
+
+  it('never deletes a verified account or one with records', async () => {
+    await signUp('real1@example.com');
+    await signUp('real2@example.com');
+    await signUp('real3@example.com');
+    db.prepare("UPDATE users SET isVerified = 1 WHERE email = 'real1@example.com'").run();
+    db.prepare("INSERT INTO enrollments (email, name, courseId, courseTitle, status, timestamp, payment_method, payment_status) VALUES ('real2@example.com','Real','x','X','Enrolled','2026-01-01','admin','completed')").run();
+    db.prepare("INSERT INTO logins (email, name, status, timestamp, details) VALUES ('real3@example.com','Real','SUCCESS','2026-01-01','')").run();
+    for (const e of ['real1@example.com', 'real2@example.com', 'real3@example.com']) await update({ email: e, active: false });
+    const res = await del(['real1@example.com', 'real2@example.com', 'real3@example.com']);
+    expect(res.body.deleted).toEqual([]);
+    expect(res.body.skipped.map((s: any) => s.reason)).toEqual(['This account is verified.', 'This account has course records.', 'This person has signed in.']);
+    expect((await find('real2@example.com')).canDelete).toBe(false);
+  });
+
+  it('will not delete admins or yourself', async () => {
+    const res = await del(['admin@mountech.academy']);
+    expect(res.body.deleted).toEqual([]);
+    expect(exists('admin@mountech.academy')).toBe(true);
+  });
+});

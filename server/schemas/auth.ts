@@ -85,3 +85,7 @@ export const UpdateUserSchema = UpdateRoleSchema.extend({
   active: z.boolean().optional(),
   courseIds: z.array(z.string()).optional(),
 });
+
+export const DeleteUsersSchema = z.object({
+  emails: z.array(z.string().trim().min(1)).min(1).max(200),
+});

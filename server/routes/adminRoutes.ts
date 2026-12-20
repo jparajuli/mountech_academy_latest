@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { UpdateRoleSchema, AddUserSchema, UpdateUserSchema } from "../schemas/auth.js";
+import { UpdateRoleSchema, AddUserSchema, UpdateUserSchema, DeleteUsersSchema } from "../schemas/auth.js";
 import { validateRequest } from "../middlewares/validate.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
-import { listUsers, addUser, updateUser, resendInvite } from "../controllers/userAdminController.js";
+import { listUsers, addUser, updateUser, resendInvite, deleteUsers } from "../controllers/userAdminController.js";
 import { getEnrollments, getAuditLogs, getStudentsOverview } from "../controllers/adminController.js";
 import { getCourseOverview, exportCourses, exportUsers, exportEnrolments } from "../controllers/courseAdminController.js";
 import { getActivity, exportActivity } from "../controllers/activityController.js";
@@ -14,6 +14,7 @@ const router = Router();
 router.get("/users", requireAuth, requireRole(["admin"]), listUsers);
 router.post("/users", requireAuth, requireRole(["admin"]), validateRequest(AddUserSchema), logChange("Added a user"), addUser);
 router.put("/users", requireAuth, requireRole(["admin"]), validateRequest(UpdateUserSchema), logChange("Changed a user"), updateUser);
+router.post("/users/delete", requireAuth, requireRole(["admin"]), validateRequest(DeleteUsersSchema), logChange("Deleted unverified accounts"), deleteUsers);
 router.post("/users/invite", requireAuth, requireRole(["admin"]), resendInvite);
 router.get("/enrollments", requireAuth, requireRole(["admin"]), getEnrollments);
 router.get("/students/overview", requireAuth, requireRole(["admin"]), getStudentsOverview);

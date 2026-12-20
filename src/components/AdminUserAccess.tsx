@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
-import { adminAddUser, adminListUsers, adminResendInvite, adminUpdateUser, fetchAdminCoursesList, InviteResult, ManagedUser } from '../api';
+import { adminAddUser, adminDeleteUsers, adminListUsers, adminResendInvite, adminUpdateUser, fetchAdminCoursesList, InviteResult, ManagedUser } from '../api';
 import { Course } from '../types';
 
 type Role = ManagedUser['role'];
@@ -182,10 +182,27 @@ export default function AdminUserAccess({ currentEmail }: { currentEmail: string
     }
   };
 
+  // Only accounts the server will delete: deactivated, never verified, no records
+  const remove = async (list: ManagedUser[]) => {
+    const what = list.length === 1 ? `Delete ${list[0].email}?` : `Delete ${list.length} deactivated accounts that never verified their email?`;
+    if (!window.confirm(`${what} This cannot be undone. A note stays in the activity log.`)) return;
+    setError('');
+    setNotice(null);
+    try {
+      const res = await adminDeleteUsers(list.map((u) => u.email));
+      const left = res.skipped.length ? ` ${res.skipped.length} could not be deleted: ${res.skipped.map((s) => `${s.email} (${s.reason})`).join('; ')}` : '';
+      setNotice({ text: `Deleted ${res.deleted.length} ${res.deleted.length === 1 ? 'account' : 'accounts'}.${left}` });
+    } catch (err: any) {
+      setError(err.message);
+    }
+    load();
+  };
+
   const needle = query.trim().toLowerCase();
   const shown = users.filter(
     (u) => (roleFilter === 'all' || u.role === roleFilter) && (!needle || `${u.name} ${u.email}`.toLowerCase().includes(needle))
   );
+  const deletable = shown.filter((u) => u.canDelete);
   const title = (id: string) => courses.find((c) => c.id === id)?.title ?? id;
   const isSelf = (u?: ManagedUser) => !!u && u.email.toLowerCase() === currentEmail.toLowerCase();
 
@@ -204,6 +221,15 @@ export default function AdminUserAccess({ currentEmail }: { currentEmail: string
           <Plus className="w-4 h-4" /> Add user
         </button>
       </div>
+
+      {deletable.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+          <span>{deletable.length} deactivated {deletable.length === 1 ? 'account' : 'accounts'} never verified {deletable.length === 1 ? 'its' : 'their'} email and {deletable.length === 1 ? 'has' : 'have'} no courses, results or sign-ins.</span>
+          <button type="button" id="btn-delete-unverified" onClick={() => remove(deletable)} className="cursor-pointer rounded-lg bg-red-700 px-3 py-1.5 font-semibold text-white hover:bg-red-800">
+            Delete {deletable.length === 1 ? 'it' : `all ${deletable.length}`}
+          </button>
+        </div>
+      )}
 
       {notice && (
         <div role="status" className="text-sm text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
@@ -242,6 +268,11 @@ export default function AdminUserAccess({ currentEmail }: { currentEmail: string
                     <button type="button" onClick={() => resend(u)} className="mr-3 text-sm font-semibold text-gray-600 hover:underline cursor-pointer">Send invite</button>
                   )}
                   <button type="button" onClick={() => { setNotice(null); setDialog({ user: u }); }} className="text-sm font-semibold text-[#163d63] hover:underline cursor-pointer">Edit</button>
+                  {u.canDelete && (
+                    <button type="button" onClick={() => remove([u])} className="ml-3 text-sm font-semibold text-red-700 hover:underline cursor-pointer">
+                      Delete<span className="sr-only"> {u.email}</span>
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -252,7 +283,7 @@ export default function AdminUserAccess({ currentEmail }: { currentEmail: string
         </table>
       </div>
 
-      <p className="text-xs text-gray-500">People who sign up on their own start as students.</p>
+      <p className="text-xs text-gray-500">People who sign up on their own start as students. To remove a spam sign-up, deactivate it first; then Delete appears if it never verified and has no records.</p>
 
       {dialog && (
         <UserDialog
