@@ -1,6 +1,7 @@
 // The learner's classroom, submissions and grading, the gradebook and certificates.
 import { Request, Response } from "express";
 import { materialsForLearner } from "./materialController.js";
+import { previousQuizPassed } from "../utils/progression.js";
 import db from "../db/database.js";
 import { userName } from "../utils/drafts.js";
 import { certificateUrl } from "../utils/certificateCode.js";
@@ -78,7 +79,12 @@ export function getClassroom(req: Request, res: Response) {
             passed: !!db.prepare("SELECT 1 FROM exam_attempts WHERE exam_id = ? AND LOWER(user_id) = ? AND passed = 1").get(q.id, email),
           }))
       : [];
+    // A learner meets the next module's notebook and slides only after passing the quiz of the one before
+    const locked = !!status && open && !previousQuizPassed(course.id, i + 1, email);
+    const before = moduleList(course.syllabus)[i - 1];
     return {
+      locked,
+      lockedReason: locked ? `Pass the quiz for “${String(before?.title || `Module ${i}`)}” to open this module's notebook and slides.` : "",
       chapter: String(m?.chapter || `Module ${i + 1}`),
       title: String(m?.title || `Module ${i + 1}`),
       description: String(m?.description || ""),
@@ -86,7 +92,7 @@ export function getClassroom(req: Request, res: Response) {
       notes: open
         ? ((db.prepare("SELECT body FROM lesson_notes WHERE lesson_id = ? AND published = 1").get(lesson.id) as any)?.body ?? "")
         : "",
-      materials: open ? materialsForLearner(lesson.id, email) : [],
+      materials: open && !locked ? materialsForLearner(lesson.id, email) : [],
       quizzes,
     };
   });
