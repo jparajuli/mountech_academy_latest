@@ -1,0 +1,18 @@
+name: Class reminders
+# Vercel's free plan cannot run a job every few minutes, so GitHub asks the app to send due reminders.
+# Needs two repository secrets: CRON_SECRET (same value as on Vercel) and APP_URL (https://academy.mountech.com.np).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send reminders that are due
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          test -n "$CRON_SECRET" && test -n "$APP_URL" || { echo "CRON_SECRET or APP_URL is not set"; exit 1; }
+          curl --fail --silent --show-error --max-time 50 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/reminders"

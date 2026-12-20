@@ -173,7 +173,7 @@ export async function sendLiveClassReminderEmail(
   console.log(`🎓  Recipient: ${userName} (${email})`);
   console.log(`📖  Course: ${courseTitle}`);
   console.log(`⚡  Live Class: ${sessionTitle}`);
-  console.log(`📅  Scheduled Start: ${startTime} (within 20 minutes)`);
+  console.log(`📅  Scheduled Start: ${startTime} (within 1 hour)`);
   console.log(`🔗  Course page: ${pageUrl}`);
   console.log(`======================================================\n`);
 
@@ -196,11 +196,11 @@ export async function sendLiveClassReminderEmail(
       const mailOptions = {
         from,
         to: email,
-        subject: `Class starting soon: ${sessionTitle}`,
+        subject: `Class in about an hour: ${sessionTitle}`,
         html: `
           <div style="font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #111827; line-height: 1.5;">
             <h2 style="color: #163d63; margin: 0 0 16px;">Mountech Academy</h2>
-            <h3 style="margin: 0 0 12px;">Your class starts soon</h3>
+            <h3 style="margin: 0 0 12px;">Your class starts in about an hour</h3>
             <p>Hello ${escapeHtml(userName)},</p>
             <p>The live class <strong>${escapeHtml(sessionTitle)}</strong> for <strong>${escapeHtml(courseTitle)}</strong> starts at
               <strong>${escapeHtml(new Date(startTime).toUTCString())}</strong>.</p>
