@@ -14,6 +14,7 @@ import { getBaseUrl } from "../utils/baseUrl.js";
 import { sendInstructorEmail, sendPaymentApprovedEmail } from "../utils/notifications.js";
 import { createInviteLink, INVITE_DAYS } from "../utils/invite.js";
 import { courseProblem, setProfileCourses } from "../utils/instructors.js";
+import { deleteProblem } from "../utils/accountRules.js";
 
 type Role = "admin" | "instructor" | "student";
 
@@ -53,6 +54,7 @@ export function describe(row: any) {
     role,
     status,
     isVerified: row.isVerified === 1,
+    canDelete: row.is_active === 0 && row.isVerified !== 1 && deleteProblem(row) === null,
     roleLocked: getBootstrapRole(row.email) !== null,
     courseIds: role === "instructor" ? teachingCourseIds({ email: row.email, role })
       : role === "student" ? enrolledCourseIds(row.email)
@@ -142,6 +144,23 @@ function handle(res: Response, err: unknown) {
 export const listUsers = catchAsync(async (_req: Request, res: Response) => {
   const rows = db.prepare("SELECT * FROM users ORDER BY LOWER(name)").all() as any[];
   return res.json({ users: rows.map(describe) });
+});
+
+// Removes accounts that were never verified and hold no records. The sign-in log keeps a note of each removal.
+export const deleteUsers = catchAsync(async (req: Request, res: Response) => {
+  const emails = [...new Set((req.body.emails as string[]).map((e) => e.trim().toLowerCase()))];
+  const deleted: string[] = [];
+  const skipped: { email: string; reason: string }[] = [];
+  for (const email of emails) {
+    const user = UserRepository.findByEmail(email) as any;
+    if (!user) { skipped.push({ email, reason: "User not found." }); continue; }
+    const reason = email === req.user!.email.trim().toLowerCase() ? "You can't delete yourself." : deleteProblem(user);
+    if (reason) { skipped.push({ email, reason }); continue; }
+    db.prepare("DELETE FROM users WHERE LOWER(email) = ?").run(email);
+    audit(req, email, user.name, "Account deleted (never verified, no records)");
+    deleted.push(email);
+  }
+  return res.json({ deleted, skipped });
 });
 
 export const addUser = catchAsync(async (req: Request, res: Response) => {

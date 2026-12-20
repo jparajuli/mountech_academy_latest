@@ -257,6 +257,7 @@ export interface ManagedUser {
   name: string;
   role: 'admin' | 'instructor' | 'student';
   isVerified: boolean;
+  canDelete: boolean;
   status: 'active' | 'invited' | 'unverified' | 'deactivated';
   roleLocked: boolean;
   courseIds: string[];
@@ -274,6 +275,10 @@ export async function adminAddUser(input: { name: string; email: string; role: s
 
 export async function adminUpdateUser(input: { email: string; role?: string; active?: boolean; courseIds?: string[] }): Promise<{ message: string; inviteLink?: string }> {
   return apiFetch('/api/admin/users', { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function adminDeleteUsers(emails: string[]): Promise<{ deleted: string[]; skipped: { email: string; reason: string }[] }> {
+  return apiFetch('/api/admin/users/delete', { method: 'POST', body: JSON.stringify({ emails }) });
 }
 
 export async function adminResendInvite(email: string): Promise<InviteResult> {
