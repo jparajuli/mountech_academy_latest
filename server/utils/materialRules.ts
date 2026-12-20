@@ -66,10 +66,11 @@ export function linkProvider(url: string): string | null {
     return null;
   }
   if (host === "drive.google.com" || host === "docs.google.com") return "google_drive";
+  if (host === "colab.research.google.com") return "google_colab";
   if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") return "youtube";
   if (host === "vimeo.com" || host.endsWith(".vimeo.com")) return "vimeo";
   return null;
 }
 
 export const providerLabel = (provider: string | null) =>
-  ({ google_drive: "Google Drive", youtube: "YouTube", vimeo: "Vimeo" } as Record<string, string>)[provider || ""] || "";
+  ({ google_drive: "Google Drive", google_colab: "Google Colab", youtube: "YouTube", vimeo: "Vimeo" } as Record<string, string>)[provider || ""] || "";

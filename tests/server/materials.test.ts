@@ -36,12 +36,12 @@ describe('pilot drafts', () => {
     importDrafts(db);
     for (const { courseId, modules, finalExam } of DRAFTS) {
       const exams = db.prepare('SELECT * FROM exams WHERE course_id = ?').all(courseId) as any[];
-      expect(exams, courseId).toHaveLength(modules.filter((m) => m.quiz).length + 1);
+      expect(exams, courseId).toHaveLength(modules.filter((m) => m.quiz).length + (finalExam?.length ? 1 : 0));
       expect(exams.every((e) => e.is_published === 0)).toBe(true);
       const notes = db.prepare('SELECT n.published FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ?').all(courseId) as any[];
       expect(notes.map((n) => n.published), courseId).toEqual(modules.map(() => 0));
       expect(modules.every((m) => m.notes.length <= 20000)).toBe(true);
-      for (const [question, options, answer] of [...modules.flatMap((m) => m.quiz ?? []), ...finalExam]) {
+      for (const [question, options, answer] of [...modules.flatMap((m) => m.quiz ?? []), ...(finalExam ?? [])]) {
         expect(new Set(options).size, question).toBe(4);
         expect(options[answer], question).toBeTruthy();
       }
