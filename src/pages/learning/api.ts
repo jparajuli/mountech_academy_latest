@@ -82,6 +82,7 @@ export interface ReportPreview {
 export const readAttendanceReport = (id: string, session: number, csv: string): Promise<ReportPreview> =>
   apiFetch(`${course(id)}/sessions/${session}/attendance/import`, { method: 'POST', body: csv, headers: { 'Content-Type': 'text/plain' } });
 export const gradeWork = (id: string, submission: number, body: object) => send('PUT', `${course(id)}/submissions/${submission}/grade`, body);
+export const publishDrafts = (id: string) => send('POST', `${admin(id)}/publish-drafts`);
 export const saveNotes = (id: string, lesson: number, body: { body: string; published: boolean }) => send('PUT', `${course(id)}/lessons/${lesson}/notes`, body);
 export const addResource = (id: string, lesson: number, body: object) => send('POST', `${course(id)}/lessons/${lesson}/resources`, body);
 export const removeResource = (id: string, resource: number) => send('DELETE', `${course(id)}/resources/${resource}`);

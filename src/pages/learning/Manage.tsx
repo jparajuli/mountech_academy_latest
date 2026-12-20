@@ -551,6 +551,20 @@ export default function Manage({ courseId, isAdmin }: { courseId: string; isAdmi
                 <p className="text-slate-600">Once a final exam is published, learners must pass it to receive a certificate.</p>
                 <p><Link href={`/instructor/courses/${courseId}?tab=exams`} className={textLink}>Open the exam builder</Link></p>
               </div>
+              {isAdmin && (() => {
+                const notes = props.data.modules.filter((m) => m.notes && !m.notes.published && m.notes.body.trim()).length;
+                const materials = props.data.modules.reduce((n, m) => n + m.materials.filter((x) => !x.published && x.status === 'ready').length, 0);
+                const exams = props.data.draftExams;
+                if (!notes && !materials && !exams) return null;
+                const what = `${notes} set${notes === 1 ? '' : 's'} of notes, ${materials} material${materials === 1 ? '' : 's'} and ${exams} quiz${exams === 1 ? '' : 'zes'}`;
+                return (
+                  <div className={`${card} space-y-2 text-sm`}>
+                    <p className="font-semibold">Drafts waiting: {what}</p>
+                    <p className="text-slate-600">Check them with Preview first. Showing them makes them visible to every learner registered on this course. Nothing is deleted, and you can hide any item again afterwards.</p>
+                    <button type="button" className={small} disabled={busy} onClick={() => window.confirm(`Show ${what} to learners?`) && run(() => api.publishDrafts(courseId))}>Show all drafts to learners</button>
+                  </div>
+                );
+              })()}
               <ol className="space-y-3">{props.data.modules.map((m, i) => <ModuleLinks key={m.lessonId} {...props} module={m} index={i} />)}</ol>
             </div>
           )}
