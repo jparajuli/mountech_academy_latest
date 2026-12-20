@@ -323,7 +323,7 @@ print("Total: " + price)</pre>
 <div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Python First Steps · Module 0</p></div>
 </section>
 </div></div><div id="prog"></div><div id="grid" role="dialog" aria-label="All slides"></div>
-<div id="bar"><a href="{{BACK}}" aria-label="All modules"><span class="l">All modules</span><span class="s">Modules</span></a><button id="prev" aria-label="Previous slide">&#8592;</button><span id="count" aria-live="polite"></span><button id="next" aria-label="Next slide">&#8594;</button>
+<div id="bar"><a href="{{BACK}}" aria-label="All modules"><span class="l">All modules</span><span class="s">Modules</span></a><button id="nav-prev" aria-label="Previous slide">&#8592;</button><span id="count" aria-live="polite"></span><button id="nav-next" aria-label="Next slide">&#8594;</button>
 <span id="title">Python First Steps · Module 0: Setup and the AI Mindset</span><button id="all" aria-label="Show all slides"><span class="l">All slides</span><span class="s">Grid</span></button><button id="full" aria-label="Full screen"><span class="l">Full screen</span><span class="s">Full</span></button><button onclick="window.print()" aria-label="Print or save as PDF">PDF</button></div>
 <script>
 (function(){
@@ -337,7 +337,7 @@ function go(d){show(i+d)}
 var grid=document.getElementById('grid');
 S.forEach(function(s,k){var b=document.createElement('button');var h=s.querySelector('h1,h2,h3');b.innerHTML='<span>'+(k+1)+'</span>'+(h?h.textContent:s.id);b.onclick=function(){grid.classList.remove('open');show(k)};grid.appendChild(b)});
 function fs(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
-document.getElementById('prev').onclick=function(){go(-1)};document.getElementById('next').onclick=function(){go(1)};
+document.getElementById("nav-prev").onclick=function(){go(-1)};document.getElementById("nav-next").onclick=function(){go(1)};
 document.getElementById('full').onclick=fs;document.getElementById('all').onclick=function(){grid.classList.toggle('open')};
 document.addEventListener('keydown',function(e){var k=e.key;
  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();go(1)}
