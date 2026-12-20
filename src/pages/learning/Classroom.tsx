@@ -183,8 +183,9 @@ function Today({ data, exams, go }: { data: ClassroomData; exams: ExamRow[] | nu
   );
 }
 
-function Modules({ data, busy, open, toggle, refresh, courseId, focus }: {
+function Modules({ data, busy, open, toggle, refresh, courseId, focus, openQuiz }: {
   data: ClassroomData; busy: boolean; open: boolean; toggle: (i: number) => void; refresh: () => void; courseId: string; focus: number | null;
+  openQuiz: (examId: number) => void;
 }) {
   useEffect(() => {
     if (focus !== null) document.getElementById(`module-${focus}`)?.scrollIntoView({ block: 'start' });
@@ -220,7 +221,12 @@ function Modules({ data, busy, open, toggle, refresh, courseId, focus }: {
             {m.quizzes.length > 0 && (
               <ul className="space-y-1 text-sm">
                 {m.quizzes.map((q) => (
-                  <li key={q.id}><span className="text-slate-600">Quiz: </span>{q.title}{q.passed && <span className="font-semibold text-emerald-700"> · Passed</span>}</li>
+                  <li key={q.id} className="flex flex-wrap items-center justify-between gap-3">
+                    <span><span className="text-slate-600">Quiz: </span>{q.title}{q.passed && <span className="font-semibold text-emerald-700"> · Passed</span>}</span>
+                    {data.learner && (
+                      <button type="button" onClick={() => openQuiz(q.id)} aria-label={`Open quiz: ${q.title}`} className={small}>Open quiz</button>
+                    )}
+                  </li>
                 ))}
               </ul>
             )}
@@ -239,6 +245,7 @@ export default function Classroom({ courseId }: { courseId: string }) {
     return (['today', 'modules', 'classes', 'assessments', 'certificate', 'help'] as const).find((k) => k === wanted) || 'today';
   });
   const [focus, setFocus] = useState<number | null>(null);
+  const [examFocus, setExamFocus] = useState<number | null>(null);
   const open = !!data && !data.expired;
 
   // Opening the classroom records it as the course the learner opened last
@@ -248,13 +255,20 @@ export default function Classroom({ courseId }: { courseId: string }) {
     fetchStudentExams(courseId).then((r) => setExams(r.success ? ((r.exams || []) as unknown as ExamRow[]) : null)).catch(() => setExams(null));
   useEffect(() => { loadExams(); }, [courseId]);
 
-  const go = (next: SectionKey, module?: number) => {
+  const go = (next: SectionKey, module?: number, keepScroll = false) => {
     setSection(next);
     setFocus(module ?? null);
+    setExamFocus(null);
     const url = new URL(window.location.href);
     url.searchParams.set('section', next);
     window.history.replaceState(null, '', url);
-    if (module === undefined) window.scrollTo({ top: 0 });
+    if (module === undefined && !keepScroll) window.scrollTo({ top: 0 });
+  };
+
+  // From a module, to that module's quiz in the assessments list; the rules for taking it are shown there
+  const openQuiz = (examId: number) => {
+    go('assessments', undefined, true);
+    setExamFocus(examId);
   };
 
   const toggle = (index: number) =>
@@ -301,7 +315,7 @@ export default function Classroom({ courseId }: { courseId: string }) {
 
           {section === 'today' && <Today data={data} exams={exams === undefined ? null : exams} go={go} />}
 
-          {section === 'modules' && <Modules data={data} busy={busy} open={open} toggle={toggle} refresh={() => run(async () => {})} courseId={courseId} focus={focus} />}
+          {section === 'modules' && <Modules data={data} busy={busy} open={open} toggle={toggle} refresh={() => run(async () => {})} courseId={courseId} focus={focus} openQuiz={openQuiz} />}
 
           {section === 'classes' && <LiveClasses classes={data.classes} attendance={data.attendance} />}
 
@@ -310,7 +324,7 @@ export default function Classroom({ courseId }: { courseId: string }) {
               <div className="space-y-3">
                 <h2 className={heading}>Quizzes and exams</h2>
                 {exams === undefined ? <p role="status" className="text-sm text-slate-600">Loading…</p> : (
-                  <ExamList courseId={courseId} exams={exams} modules={data.modules} canSit={data.learner && open} onChanged={() => { loadExams(); run(async () => {}); }} />
+                  <ExamList courseId={courseId} exams={exams} modules={data.modules} canSit={data.learner && open} focusId={examFocus} onChanged={() => { loadExams(); run(async () => {}); }} />
                 )}
               </div>
               {data.learner && (

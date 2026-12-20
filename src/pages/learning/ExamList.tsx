@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { button } from '../../components/public/PublicLayout';
 import { card, Chip, Tone, whenZone } from '../dashboard/ui';
@@ -72,8 +72,9 @@ function attemptResult(a: Attempt): string {
   return flag(a.passed) ? 'Passed' : 'Not passed';
 }
 
-function ExamCard({ exam, modules, canSit, onStart }: { exam: ExamRow; modules: Modules; canSit: boolean; onStart: () => void }) {
+function ExamCard({ exam, modules, canSit, onStart, focused }: { exam: ExamRow; modules: Modules; canSit: boolean; onStart: () => void; focused: boolean }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (focused) document.getElementById(`exam-${exam.id}`)?.scrollIntoView({ block: 'start' }); }, [focused, exam.id]);
   const reason = lockReason(exam, modules);
   const state = examState(exam, !!reason);
   const best = bestScore(exam);
@@ -81,7 +82,7 @@ function ExamCard({ exam, modules, canSit, onStart }: { exam: ExamRow; modules: 
   const startable = canSit && !exam.passed && !reason && exam.availability !== 'not_open' && exam.availability !== 'closed' && exam.attemptsLeft !== 0;
 
   return (
-    <li className={`${card} space-y-3`}>
+    <li id={`exam-${exam.id}`} className={`${card} scroll-mt-20 space-y-3 ${focused ? '!border-[#163d63]' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-bold text-slate-900">{exam.title}</h3>
@@ -139,8 +140,8 @@ function ExamCard({ exam, modules, canSit, onStart }: { exam: ExamRow; modules: 
 }
 
 /** Quizzes and the final exam, taken inside the classroom */
-export default function ExamList({ courseId, exams, modules, canSit, onChanged }: {
-  courseId: string; exams: ExamRow[] | null; modules: Modules; canSit: boolean; onChanged: () => void;
+export default function ExamList({ courseId, exams, modules, canSit, onChanged, focusId = null }: {
+  courseId: string; exams: ExamRow[] | null; modules: Modules; canSit: boolean; onChanged: () => void; focusId?: number | null;
 }) {
   const [active, setActive] = useState<ExamRow | null>(null);
 
@@ -158,7 +159,7 @@ export default function ExamList({ courseId, exams, modules, canSit, onChanged }
   if (!exams.length) return <p className="text-sm text-slate-700">This course has no published exams yet.</p>;
   return (
     <ul className="space-y-3">
-      {exams.map((e) => <ExamCard key={e.id} exam={e} modules={modules} canSit={canSit} onStart={() => setActive(e)} />)}
+      {exams.map((e) => <ExamCard key={e.id} exam={e} modules={modules} canSit={canSit} focused={focusId === e.id} onStart={() => setActive(e)} />)}
     </ul>
   );
 }
