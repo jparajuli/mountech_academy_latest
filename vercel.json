@@ -15,6 +15,11 @@
       "destination": "/api/index"
     },
     {
+      "source": "/courses/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(LinkedInBot|facebookexternalhit|Twitterbot|Slackbot|WhatsApp).*" }],
+      "destination": "/api/index"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/index"
     },

@@ -14,6 +14,8 @@ import Announcements from './dashboard/Announcements';
 import InstructorCard from '../components/InstructorCard';
 import { feeLabel } from '../utils/fee';
 import { cohortLine } from '../utils/cohort';
+import { countLabel } from '../utils/courseFacts';
+import { CourseFaq, Glance, HowRegistrationWorks } from '../components/public/CourseExtras';
 import brandLogo from '../assets/images/mountech_logo_1781293059155.jpg';
 
 interface CourseDetailProps {
@@ -362,7 +364,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               )}
               {course.lessonCount && (
                 <div id="detail-lessons">
-                  <span>Lectures: </span>
+                  {countLabel(course.lessonCount) === 'Lectures' && <span>Lectures: </span>}
                   <span className="text-[#111827] font-semibold">{course.lessonCount}</span>
                 </div>
               )}
@@ -440,6 +442,14 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 <h2 className="text-xl md:text-2xl font-bold text-[#111827] tracking-tight mb-4">Syllabus</h2>
                 <SyllabusList items={course.syllabus} />
               </section>
+            )}
+
+            {!hasEnrolledAccess && (
+              <div>
+                <Glance course={course} />
+                <HowRegistrationWorks />
+                <CourseFaq course={course} />
+              </div>
             )}
 
             {/* Student Requirements Box */}
@@ -534,7 +544,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-[#111827] tracking-tight">
-                      Scholar Reviews & Ratings
+                      Learner Reviews & Ratings
                     </h3>
                     <p className="text-xs text-gray-500">
                       Ratings and reviews of this course.
@@ -543,7 +553,8 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 </div>
               </div>
 
-              {/* Rating Stats Overview Grid */}
+              {/* Rating Stats Overview Grid: shown once there is a rating */}
+              {ratingCount > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-slate-50 border border-gray-150 rounded-xl p-6">
                 <div className="md:col-span-4 text-center border-b md:border-b-0 md:border-r border-gray-200 pb-4 md:pb-0 md:pr-4">
                   <span className="text-[10px] font-mono tracking-wider text-gray-600 font-bold uppercase block">AVERAGE SCORE</span>
@@ -588,13 +599,16 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   })}
                 </div>
               </div>
+              ) : (
+                <p className="text-sm text-gray-600">No reviews yet.</p>
+              )}
 
               {/* Star Rating Submission Form */}
               <div className="bg-gradient-to-r from-blue-50/20 to-indigo-50/10 border border-blue-100/50 rounded-xl p-5 md:p-6 space-y-4">
                 <div>
                   <h4 className="text-sm font-bold text-slate-800">Submit Your Course Rating</h4>
                   <p className="text-xs text-slate-500">
-                    Share your technical and laboratory study experience with future scholars.
+                    Share your technical and laboratory study experience with future learners.
                   </p>
                 </div>
 
@@ -673,7 +687,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                           <span>Submitting...</span>
                         </>
                       ) : (
-                        <span>Submit Scholar Review</span>
+                        <span>Submit Review</span>
                       )}
                     </button>
                   </div>
@@ -702,7 +716,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                               {ratingItem.name || 'Anonymous Student'}
                             </span>
                             <span className="text-[10px] font-mono text-[#0070f3] mt-1 block">
-                              {ratingItem.email === user?.email?.toLowerCase() ? 'You' : 'Verified Scholar'}
+                              {ratingItem.email === user?.email?.toLowerCase() ? 'You' : 'Verified learner'}
                             </span>
                           </div>
                           <div className="text-right">
@@ -810,7 +824,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                   className="w-full bg-[#0070f3] hover:bg-[#0051b3] text-white font-bold rounded-lg text-xs transition-all duration-200 py-3 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs uppercase tracking-wider font-mono text-[10px]"
                 >
                   <Award className="w-4 h-4 text-white shrink-0" />
-                  <span>{course.isPaid ? 'Purchase & Enroll' : 'Enroll in Course'}</span>
+                  <span>{course.isPaid ? 'Register' : 'Enroll in Course'}</span>
                 </button>
               )}
 
