@@ -1,0 +1,175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Agentic AI · Module 3: Memory and agentic RAG | MounTech Academy</title>
+<link rel="icon" href="/api/slides/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap"><style>:root{--dark:#12263A;--light:#F6F8FA;--ink:#12263A;--body:#34475A;--accent:#0F766E;--soft:#7DD3C0;--amber:#F2B84B;--card:#E8EEF3}
+section{box-sizing:border-box;padding:128px 128px 160px;background:var(--light);color:var(--body);font-family:'Source Sans 3',Arial,sans-serif;display:flex;flex-direction:column;counter-increment:page}
+section::after{content:counter(page);position:absolute;right:128px;bottom:72px;font-size:24px;line-height:1;color:#5B6B7B;font-family:'Source Sans 3',Arial,sans-serif}
+section{position:relative;overflow:hidden}
+section::before{content:'';position:absolute;left:0;top:0;width:100%;height:14px;background:linear-gradient(90deg,#0F766E,#7DD3C0 60%,#F2B84B)}
+section.dark{background:linear-gradient(135deg,#0E1F31 0%,#16344F 100%);color:#C9D8E4}
+section.dark::after{color:#9FB3C6}
+h1{font-family:'Montserrat',Arial,sans-serif;font-size:108px;line-height:1.08;font-weight:700;color:#F6F8FA;margin:24px 0 0}
+h2{font-family:'Montserrat',Arial,sans-serif;font-size:68px;line-height:1.1;font-weight:700;color:var(--ink);margin:12px 0 28px}
+section.dark h2{color:#F6F8FA}
+h3{font-family:'Montserrat',Arial,sans-serif;font-size:40px;line-height:1.2;font-weight:600;color:var(--ink);margin:0}
+p{font-size:40px;line-height:1.38;margin:0}
+.eyebrow{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+section.dark .eyebrow{color:var(--soft)}
+.sub{font-size:46px;line-height:1.35;color:#C9D8E4;margin-top:36px;width:1500px}
+.metarow{display:flex;align-items:center;gap:28px;margin-top:auto;margin-bottom:8px}
+.pill{background:var(--amber);color:#12263A;font-weight:600;font-size:34px;padding:10px 30px;border-radius:999px}
+.meta{font-size:34px;color:#9FB3C6}
+.goal{font-size:46px;line-height:1.35;color:var(--ink);margin:0 0 26px}
+.goal.g40{font-size:40px;line-height:1.4}
+.stack{display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border-radius:20px;padding:30px 40px;box-shadow:0 3px 0 rgba(18,38,58,.08)}
+.txt{font-size:44px;line-height:1.38;color:var(--body)}
+.f52 .txt{font-size:52px}.f48 .txt{font-size:48px}.f44 .txt{font-size:44px}.f40 .txt{font-size:40px}.f36 .txt{font-size:36px}.f32 .txt{font-size:32px}
+.mrow{display:flex;gap:28px;align-items:flex-start;background:var(--card);border-radius:20px;padding:26px 36px}
+.num{font-family:'Montserrat',Arial,sans-serif;font-size:46px;line-height:1;font-weight:800;color:var(--accent);width:44px}
+.mrow .txt{flex:1}
+.prompt{background:var(--card);border-left:10px solid var(--accent);border-radius:12px;padding:26px 40px}
+.plabel{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.verify{font-size:38px;margin-top:26px;color:var(--ink)}
+.code{background:#12263A;color:#E6EEF5;border-radius:20px;padding:34px 44px;font-family:'JetBrains Mono','Courier New',monospace;line-height:1.45;margin:0}
+.cap{font-size:34px;line-height:1.4;color:var(--body);margin-top:24px}
+.k{color:var(--accent);font-weight:600}
+section.dark .k{color:var(--soft)}
+.rows{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;gap:28px;background:var(--card);border-radius:16px;padding:14px 32px}
+.idpill{background:var(--accent);color:#F6F8FA;font-weight:600;font-size:30px;padding:6px 22px;border-radius:999px;min-width:56px;text-align:center}
+.rowt{font-size:38px;line-height:1.3;color:var(--ink)}
+.rows.compact{gap:10px}
+.rows.compact .row{padding:8px 28px}
+.rows.compact .rowt{font-size:34px}
+ul.big{font-size:46px;line-height:1.38;color:var(--body);margin:0;padding-left:48px}
+section.dark ul.big{color:#E6EEF5}
+ul.big li{margin-bottom:24px}
+ul.mid{font-size:34px}
+ul.mid li{margin-bottom:14px}
+ol.steps{font-size:36px;line-height:1.4;color:var(--body);margin:0;padding-left:52px}
+ol.steps li{margin-bottom:12px}
+.step{display:flex;gap:32px;align-items:flex-start;background:var(--card);border-radius:20px;padding:30px 40px}
+.stepbody{flex:1}
+.stepT{font-size:46px;line-height:1.2;font-weight:600;color:var(--ink)}
+.stepD{font-size:38px;line-height:1.35;margin-top:8px}
+table.rub{color:var(--body);width:1664px}
+table.rub th{font-weight:600;color:var(--ink);text-align:left}
+.opt{background:var(--card);border-radius:20px;padding:32px 36px;flex:1}
+.cards3{display:flex;gap:28px}
+.loop{display:flex;gap:30px;align-items:stretch}
+.loopc{flex:1;background:var(--card);border-radius:20px;padding:30px 30px}
+.loopc .num{width:auto;margin-bottom:12px}
+.loopc .txt{font-size:34px}
+.loopt{font-family:'Montserrat',Arial,sans-serif;font-size:42px;line-height:1.15;font-weight:700;color:var(--ink);margin-bottom:12px}
+.foot{position:absolute;left:128px;bottom:64px;display:flex;align-items:center;gap:16px}
+.foot p{font-size:24px;line-height:1;color:#5B6B7B;font-weight:600}
+.ficon{height:44px;width:auto;border-radius:8px;background:#fff;padding:3px 6px;box-shadow:0 0 0 1px #D5DEE6}
+.brand{display:flex;align-items:center;gap:28px;margin-bottom:56px}
+.bicon{height:104px;width:auto;background:#fff;border-radius:20px;padding:12px 16px}
+.bname{font-family:'Montserrat',Arial,sans-serif;font-size:44px;line-height:1.1;font-weight:800;color:#F6F8FA;letter-spacing:.02em}
+.bslogan{font-size:30px;line-height:1.3;color:var(--soft);margin-top:6px;font-weight:600}
+.peaks{position:absolute;right:0;bottom:0;width:1000px;height:650px}
+section.cover>*{position:relative;z-index:1}
+section.cover>.peaks{position:absolute;z-index:0}
+section.closing{flex-direction:row;align-items:center;gap:100px}
+.clogo{height:300px;width:auto;background:#fff;border-radius:36px;padding:44px 52px}
+.closer{flex:1}
+section.closing h2{font-size:72px;line-height:1.12;margin:20px 0 40px}
+.sub2{font-size:42px;line-height:1.35;color:#C9D8E4}
+.site{font-family:'Montserrat',Arial,sans-serif;font-size:36px;font-weight:700;color:var(--amber);margin-top:36px}
+section.dark .foot p{color:#9FB3C6}
+section.cover .foot,section.closing .foot,section.cover::after,section.closing::after{display:none}
+</style><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0B1824;overflow:hidden;font-family:'Source Sans 3',Arial,sans-serif}
+#wrap{position:fixed;inset:0 0 56px 0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;box-shadow:0 10px 50px rgba(0,0,0,.5);counter-reset:page}
+#stage section{position:absolute;left:0;top:0;width:1920px;height:1080px;visibility:hidden;opacity:0;transition:opacity .25s ease}
+#stage section.on{visibility:visible;opacity:1}
+#bar{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#12263A;color:#E8EEF3;font-size:16px}
+#bar button,#bar a{background:#1D3B57;color:#fff;border:0;border-radius:8px;min-width:44px;height:40px;font:600 16px 'Source Sans 3',Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 12px}
+#bar button:hover,#bar a:hover{background:#27537A}#bar button:focus-visible,#bar a:focus-visible{outline:3px solid #F2B84B;outline-offset:2px}
+#count{min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
+#title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#prog{position:fixed;left:0;bottom:56px;height:4px;background:#F2B84B;width:0;transition:width .25s}
+#grid{position:fixed;inset:0 0 56px 0;background:rgba(11,24,36,.96);display:none;overflow:auto;padding:20px;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-content:start}
+#grid.open{display:grid}#grid button{background:#16344F;color:#fff;border:2px solid transparent;border-radius:10px;padding:10px;text-align:left;font:600 15px 'Source Sans 3',Arial,sans-serif;cursor:pointer}
+#grid button.cur{border-color:#F2B84B}#grid span{display:block;opacity:.7;font-weight:400;margin-bottom:4px}
+#bar .s,#hint{display:none}
+@media (max-width:700px){#title{display:none}#bar{gap:6px;padding:0 8px}#bar .l{display:none}#bar .s{display:inline}#bar button,#bar a{padding:0 10px;min-width:40px}#count{flex:1;min-width:0}}
+@media (max-width:700px) and (orientation:portrait){#hint{display:block;position:fixed;top:10px;left:0;right:0;text-align:center;color:#9FB3C6;font-size:15px;margin:0;z-index:2}}
+@media print{
+ @page{size:1920px 1080px;margin:0}
+ html,body{height:auto;overflow:visible;background:#fff}#wrap{position:static;display:block}#bar,#prog,#grid{display:none!important}
+ #stage{transform:none!important;box-shadow:none;height:auto;width:1920px}
+ #stage section{position:relative;visibility:visible;opacity:1;break-after:page;page-break-after:always;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style></head><body>
+<p id="hint">Turn your phone sideways for a bigger slide.</p><div id="wrap"><div id="stage"><section id="cover" class="dark cover">
+<div class="brand"><img class="bicon" src="/api/slides/logo.png" alt="MounTech logo"><div><p class="bname">MounTech Academy</p><p class="bslogan">Learn by building. Climb without limits.</p></div></div>
+<p class="eyebrow">Agentic AI &amp; Multi-Agent Systems</p>
+<h1>Memory and agentic RAG</h1>
+<p class="sub">You can decide what an agent should remember and for how long, and can build retrieval that checks and corrects itself.</p>
+<div class="metarow"><p class="pill">Module 3</p><p class="meta">about 5 hours</p></div>
+<svg class="peaks" viewBox="0 0 800 520" aria-hidden="true"><path d="M0 520 L260 120 L360 260 L470 60 L800 520 Z" fill="#FFFFFF" fill-opacity=".05"/><path d="M200 520 L520 200 L800 520 Z" fill="#7DD3C0" fill-opacity=".07"/></svg>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="glance">
+<p class="eyebrow">Module 3 at a glance</p><h2>What we will do</h2><div class="rows compact"><div class="row"><p class="idpill">3.1</p><p class="rowt">Kinds of memory · 12 min</p></div><div class="row"><p class="idpill">3.2</p><p class="rowt">Managing context · 10 min</p></div><div class="row"><p class="idpill">3.3</p><p class="rowt">Plain RAG and where it breaks · 12 min</p></div><div class="row"><p class="idpill">3.4</p><p class="rowt">Agentic RAG · 14 min</p></div><div class="row"><p class="idpill">3.5</p><p class="rowt">Self-correcting and multi-agent RAG · 12 min</p></div><div class="row"><p class="idpill">Lab</p><p class="rowt">Colab notebook, deliberate failure and quiz</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="l3_1">
+<p class="eyebrow">Lesson 3.1 · 12 min</p><h2>Kinds of memory</h2><div class="stack f44"><div class="card"><p class="txt">Short-term state (the current run), episodic memory (what happened in past runs), semantic memory (facts and documents).</p></div><div class="card"><p class="txt"><b>Objective:</b> assign each piece of information in a case study to a memory type and a retention period.</p></div><div class="card"><p class="txt"><b>Intuition:</b> memory is a database design problem; the context window is only the part of it the model can see right now.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="l3_2">
+<p class="eyebrow">Lesson 3.2 · 10 min</p><h2>Managing context</h2><div class="stack f44"><div class="card"><p class="txt">Trimming, summarizing, pinning instructions, keeping tool results out of context.</p></div><div class="card"><p class="txt"><b>Objective:</b> keep a 40-turn run inside a token budget without losing the goal.</p></div><div class="card"><p class="txt"><b>Intuition:</b> what is dropped is a decision; make it on purpose.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="l3_3">
+<p class="eyebrow">Lesson 3.3 · 12 min</p><h2>Plain RAG and where it breaks</h2><div class="stack f44"><div class="card"><p class="txt">Chunking, embedding, top-k retrieval.</p></div><div class="card"><p class="txt"><b>Objective:</b> name three failure modes (wrong chunk, missing chunk, right chunk ignored).</p></div><div class="card"><p class="txt"><b>Intuition:</b> plain RAG retrieves once, whatever the question; it cannot notice that retrieval failed.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="l3_4">
+<p class="eyebrow">Lesson 3.4 · 14 min</p><h2>Agentic RAG</h2><div class="stack f44"><div class="card"><p class="txt">Route the question, retrieve, grade relevance, rewrite the query, retry or fall back.</p></div><div class="card"><p class="txt"><b>Objective:</b> draw the control flow and say what each node costs.</p></div><div class="card"><p class="txt"><b>Intuition:</b> grading and rewriting turn retrieval from a hope into a loop with a measurable exit.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="l3_5">
+<p class="eyebrow">Lesson 3.5 · 12 min</p><h2>Self-correcting and multi-agent RAG</h2><div class="stack f44"><div class="card"><p class="txt">Checking the answer against sources, splitting retrieval across specialist retrievers.</p></div><div class="card"><p class="txt"><b>Objective:</b> decide when a second retriever is worth its extra calls.</p></div><div class="card"><p class="txt"><b>Intuition:</b> add retrievers when the corpora differ in kind (policies, tickets, code), not to look sophisticated.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="lab">
+<p class="eyebrow">Lab · (guided coding, 1.0 h)</p><h2>Hands-on plan</h2><div class="rows compact" ><div class="row"><p class="rowt" style="font-size:38px">Sketch (5 min). Draw plain RAG, then add the grader and rewriter.</p></div><div class="row"><p class="rowt" style="font-size:38px">From scratch (20 min). Chunk a document set, embed it into Chroma, retrieve top-k, and add an LLM grader that returns relevant or not_relevant with a reason.</p></div><div class="row"><p class="rowt" style="font-size:38px">Framework (20 min). Build the same flow as a LangGraph graph: retrieve, grade, rewrite or answer, with a fallback node (a second source, or an honest “I could not find this”).</p></div><div class="row"><p class="rowt" style="font-size:38px">Deliberate failure (15 min). A provided corpus contains two policy versions. The retriever returns the old one with high similarity. Add metadata filters and a grader check on document date, then measure the change on 15 questions.</p></div><div class="row"><p class="rowt" style="font-size:38px">The remaining 2.0 h of lab time is Mini-project 2: Agentic RAG with Tool-Calling and Fallback. Your instructor gives you the brief.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="fails">
+<p class="eyebrow">Module 3</p><h2>How agents fail here</h2><div class="stack" style="gap:12px"><div class="mrow" style="padding:16px 36px"><p class="num">1</p><p class="txt" style="font-size:40px">A lenient grader passes irrelevant chunks, and the answer is fluent and wrong.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">2</p><p class="txt" style="font-size:40px">Query rewriting drifts away from the user’s intent after two rounds.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">3</p><p class="txt" style="font-size:40px">Memory grows without limit and old, wrong facts are retrieved as if current.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">4</p><p class="txt" style="font-size:40px">A stored summary loses the one constraint that mattered (“never ship to this region”).</p></div><div class="mrow" style="padding:16px 36px"><p class="num">5</p><p class="txt" style="font-size:40px">The agent stores something a user said inside an untrusted document as if the user had said it.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="scenarios">
+<p class="eyebrow">Discuss before the quiz</p><h2>Scenario questions</h2><div class="stack f32"><div class="mrow"><p class="num">1</p><p class="txt">A help bot answers questions from a 30-page FAQ. Do you build agentic RAG?</p></div><div class="mrow"><p class="num">2</p><p class="txt">Your agent keeps user preferences across sessions. What two controls do you add before launch?</p></div><div class="mrow"><p class="num">3</p><p class="txt">The grader and the answer model are the same model with the same prompt style. What risk does that create?</p></div><div class="mrow"><p class="num">4</p><p class="txt">Retrieval recall at 5 is 0.62. Which do you change first: the embedding model, the chunking, or the agent loop?</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 3</p></div>
+</section><section id="closing" class="dark closing">
+<img class="clogo" src="/api/slides/logo.png" alt="MounTech logo"><div class="closer"><p class="eyebrow">Module 3 done</p><h2>Open the notebook, then take the quiz</h2><p class="sub2">Reading (15 min): a short pack on chunking trade-offs and retrieval metrics (recall at k, precision at k, answer faithfulness).</p><p class="sub2" style="margin-top:28px">Next: Module 4</p></div>
+</section>
+</div></div><div id="prog"></div><div id="grid" role="dialog" aria-label="All slides"></div>
+<div id="bar"><a href="{{BACK}}" aria-label="All modules"><span class="l">All modules</span><span class="s">Modules</span></a><button id="nav-prev" aria-label="Previous slide">&#8592;</button><span id="count" aria-live="polite"></span><button id="nav-next" aria-label="Next slide">&#8594;</button>
+<span id="title">Agentic AI · Module 3: Memory and agentic RAG</span><button id="all" aria-label="Show all slides"><span class="l">All slides</span><span class="s">Grid</span></button><button id="full" aria-label="Full screen"><span class="l">Full screen</span><span class="s">Full</span></button><button onclick="window.print()" aria-label="Print or save as PDF">PDF</button></div>
+<script>
+(function(){
+var S=[].slice.call(document.querySelectorAll('#stage section')),i=0,st=document.getElementById('stage'),wrap=document.getElementById('wrap');
+function fit(){var k=Math.min(wrap.clientWidth/1920,wrap.clientHeight/1080);st.style.transform='scale('+k+')';st.style.margin=((1080*k-1080)/2)+'px '+((1920*k-1920)/2)+'px'}
+function show(n,keep){i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle('on',k===i)});
+ document.getElementById('count').textContent=(i+1)+' / '+S.length;document.getElementById('prog').style.width=((i+1)/S.length*100)+'%';
+ if(!keep)history.replaceState(null,'','#'+(i+1));
+ [].forEach.call(document.querySelectorAll('#grid button'),function(b,k){b.classList.toggle('cur',k===i)})}
+function go(d){show(i+d)}
+var grid=document.getElementById('grid');
+S.forEach(function(s,k){var b=document.createElement('button');var h=s.querySelector('h1,h2,h3');b.innerHTML='<span>'+(k+1)+'</span>'+(h?h.textContent:s.id);b.onclick=function(){grid.classList.remove('open');show(k)};grid.appendChild(b)});
+function fs(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+document.getElementById("nav-prev").onclick=function(){go(-1)};document.getElementById("nav-next").onclick=function(){go(1)};
+document.getElementById('full').onclick=fs;document.getElementById('all').onclick=function(){grid.classList.toggle('open')};
+document.addEventListener('keydown',function(e){var k=e.key;
+ if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();go(1)}
+ else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();go(-1)}
+ else if(k==='Home')show(0);else if(k==='End')show(S.length-1);
+ else if(k==='f'||k==='F')fs();else if(k==='g'||k==='G'||k==='Escape')grid.classList.toggle('open',k!=='Escape'&&!grid.classList.contains('open'))});
+var x0=null,y0=null;wrap.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+wrap.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))go(dx<0?1:-1);else if(Math.abs(dx)<10&&Math.abs(dy)<10){var r=wrap.getBoundingClientRect();go(e.changedTouches[0].clientX>r.width/2?1:-1)}x0=null},{passive:true});
+wrap.addEventListener('click',function(e){if('ontouchstart' in window)return;var r=wrap.getBoundingClientRect();go(e.clientX>r.width/2?1:-1)});
+window.addEventListener('resize',fit);fit();
+var h=parseInt((location.hash||'').slice(1),10);show(isNaN(h)?0:h-1,true);
+})();
+</script></body></html>

@@ -1,0 +1,175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Agentic AI · Module 7: Evaluation, observability and production engineering | MounTech Academy</title>
+<link rel="icon" href="/api/slides/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap"><style>:root{--dark:#12263A;--light:#F6F8FA;--ink:#12263A;--body:#34475A;--accent:#0F766E;--soft:#7DD3C0;--amber:#F2B84B;--card:#E8EEF3}
+section{box-sizing:border-box;padding:128px 128px 160px;background:var(--light);color:var(--body);font-family:'Source Sans 3',Arial,sans-serif;display:flex;flex-direction:column;counter-increment:page}
+section::after{content:counter(page);position:absolute;right:128px;bottom:72px;font-size:24px;line-height:1;color:#5B6B7B;font-family:'Source Sans 3',Arial,sans-serif}
+section{position:relative;overflow:hidden}
+section::before{content:'';position:absolute;left:0;top:0;width:100%;height:14px;background:linear-gradient(90deg,#0F766E,#7DD3C0 60%,#F2B84B)}
+section.dark{background:linear-gradient(135deg,#0E1F31 0%,#16344F 100%);color:#C9D8E4}
+section.dark::after{color:#9FB3C6}
+h1{font-family:'Montserrat',Arial,sans-serif;font-size:108px;line-height:1.08;font-weight:700;color:#F6F8FA;margin:24px 0 0}
+h2{font-family:'Montserrat',Arial,sans-serif;font-size:68px;line-height:1.1;font-weight:700;color:var(--ink);margin:12px 0 28px}
+section.dark h2{color:#F6F8FA}
+h3{font-family:'Montserrat',Arial,sans-serif;font-size:40px;line-height:1.2;font-weight:600;color:var(--ink);margin:0}
+p{font-size:40px;line-height:1.38;margin:0}
+.eyebrow{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+section.dark .eyebrow{color:var(--soft)}
+.sub{font-size:46px;line-height:1.35;color:#C9D8E4;margin-top:36px;width:1500px}
+.metarow{display:flex;align-items:center;gap:28px;margin-top:auto;margin-bottom:8px}
+.pill{background:var(--amber);color:#12263A;font-weight:600;font-size:34px;padding:10px 30px;border-radius:999px}
+.meta{font-size:34px;color:#9FB3C6}
+.goal{font-size:46px;line-height:1.35;color:var(--ink);margin:0 0 26px}
+.goal.g40{font-size:40px;line-height:1.4}
+.stack{display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border-radius:20px;padding:30px 40px;box-shadow:0 3px 0 rgba(18,38,58,.08)}
+.txt{font-size:44px;line-height:1.38;color:var(--body)}
+.f52 .txt{font-size:52px}.f48 .txt{font-size:48px}.f44 .txt{font-size:44px}.f40 .txt{font-size:40px}.f36 .txt{font-size:36px}.f32 .txt{font-size:32px}
+.mrow{display:flex;gap:28px;align-items:flex-start;background:var(--card);border-radius:20px;padding:26px 36px}
+.num{font-family:'Montserrat',Arial,sans-serif;font-size:46px;line-height:1;font-weight:800;color:var(--accent);width:44px}
+.mrow .txt{flex:1}
+.prompt{background:var(--card);border-left:10px solid var(--accent);border-radius:12px;padding:26px 40px}
+.plabel{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.verify{font-size:38px;margin-top:26px;color:var(--ink)}
+.code{background:#12263A;color:#E6EEF5;border-radius:20px;padding:34px 44px;font-family:'JetBrains Mono','Courier New',monospace;line-height:1.45;margin:0}
+.cap{font-size:34px;line-height:1.4;color:var(--body);margin-top:24px}
+.k{color:var(--accent);font-weight:600}
+section.dark .k{color:var(--soft)}
+.rows{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;gap:28px;background:var(--card);border-radius:16px;padding:14px 32px}
+.idpill{background:var(--accent);color:#F6F8FA;font-weight:600;font-size:30px;padding:6px 22px;border-radius:999px;min-width:56px;text-align:center}
+.rowt{font-size:38px;line-height:1.3;color:var(--ink)}
+.rows.compact{gap:10px}
+.rows.compact .row{padding:8px 28px}
+.rows.compact .rowt{font-size:34px}
+ul.big{font-size:46px;line-height:1.38;color:var(--body);margin:0;padding-left:48px}
+section.dark ul.big{color:#E6EEF5}
+ul.big li{margin-bottom:24px}
+ul.mid{font-size:34px}
+ul.mid li{margin-bottom:14px}
+ol.steps{font-size:36px;line-height:1.4;color:var(--body);margin:0;padding-left:52px}
+ol.steps li{margin-bottom:12px}
+.step{display:flex;gap:32px;align-items:flex-start;background:var(--card);border-radius:20px;padding:30px 40px}
+.stepbody{flex:1}
+.stepT{font-size:46px;line-height:1.2;font-weight:600;color:var(--ink)}
+.stepD{font-size:38px;line-height:1.35;margin-top:8px}
+table.rub{color:var(--body);width:1664px}
+table.rub th{font-weight:600;color:var(--ink);text-align:left}
+.opt{background:var(--card);border-radius:20px;padding:32px 36px;flex:1}
+.cards3{display:flex;gap:28px}
+.loop{display:flex;gap:30px;align-items:stretch}
+.loopc{flex:1;background:var(--card);border-radius:20px;padding:30px 30px}
+.loopc .num{width:auto;margin-bottom:12px}
+.loopc .txt{font-size:34px}
+.loopt{font-family:'Montserrat',Arial,sans-serif;font-size:42px;line-height:1.15;font-weight:700;color:var(--ink);margin-bottom:12px}
+.foot{position:absolute;left:128px;bottom:64px;display:flex;align-items:center;gap:16px}
+.foot p{font-size:24px;line-height:1;color:#5B6B7B;font-weight:600}
+.ficon{height:44px;width:auto;border-radius:8px;background:#fff;padding:3px 6px;box-shadow:0 0 0 1px #D5DEE6}
+.brand{display:flex;align-items:center;gap:28px;margin-bottom:56px}
+.bicon{height:104px;width:auto;background:#fff;border-radius:20px;padding:12px 16px}
+.bname{font-family:'Montserrat',Arial,sans-serif;font-size:44px;line-height:1.1;font-weight:800;color:#F6F8FA;letter-spacing:.02em}
+.bslogan{font-size:30px;line-height:1.3;color:var(--soft);margin-top:6px;font-weight:600}
+.peaks{position:absolute;right:0;bottom:0;width:1000px;height:650px}
+section.cover>*{position:relative;z-index:1}
+section.cover>.peaks{position:absolute;z-index:0}
+section.closing{flex-direction:row;align-items:center;gap:100px}
+.clogo{height:300px;width:auto;background:#fff;border-radius:36px;padding:44px 52px}
+.closer{flex:1}
+section.closing h2{font-size:72px;line-height:1.12;margin:20px 0 40px}
+.sub2{font-size:42px;line-height:1.35;color:#C9D8E4}
+.site{font-family:'Montserrat',Arial,sans-serif;font-size:36px;font-weight:700;color:var(--amber);margin-top:36px}
+section.dark .foot p{color:#9FB3C6}
+section.cover .foot,section.closing .foot,section.cover::after,section.closing::after{display:none}
+</style><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0B1824;overflow:hidden;font-family:'Source Sans 3',Arial,sans-serif}
+#wrap{position:fixed;inset:0 0 56px 0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;box-shadow:0 10px 50px rgba(0,0,0,.5);counter-reset:page}
+#stage section{position:absolute;left:0;top:0;width:1920px;height:1080px;visibility:hidden;opacity:0;transition:opacity .25s ease}
+#stage section.on{visibility:visible;opacity:1}
+#bar{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#12263A;color:#E8EEF3;font-size:16px}
+#bar button,#bar a{background:#1D3B57;color:#fff;border:0;border-radius:8px;min-width:44px;height:40px;font:600 16px 'Source Sans 3',Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 12px}
+#bar button:hover,#bar a:hover{background:#27537A}#bar button:focus-visible,#bar a:focus-visible{outline:3px solid #F2B84B;outline-offset:2px}
+#count{min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
+#title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+#prog{position:fixed;left:0;bottom:56px;height:4px;background:#F2B84B;width:0;transition:width .25s}
+#grid{position:fixed;inset:0 0 56px 0;background:rgba(11,24,36,.96);display:none;overflow:auto;padding:20px;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-content:start}
+#grid.open{display:grid}#grid button{background:#16344F;color:#fff;border:2px solid transparent;border-radius:10px;padding:10px;text-align:left;font:600 15px 'Source Sans 3',Arial,sans-serif;cursor:pointer}
+#grid button.cur{border-color:#F2B84B}#grid span{display:block;opacity:.7;font-weight:400;margin-bottom:4px}
+#bar .s,#hint{display:none}
+@media (max-width:700px){#title{display:none}#bar{gap:6px;padding:0 8px}#bar .l{display:none}#bar .s{display:inline}#bar button,#bar a{padding:0 10px;min-width:40px}#count{flex:1;min-width:0}}
+@media (max-width:700px) and (orientation:portrait){#hint{display:block;position:fixed;top:10px;left:0;right:0;text-align:center;color:#9FB3C6;font-size:15px;margin:0;z-index:2}}
+@media print{
+ @page{size:1920px 1080px;margin:0}
+ html,body{height:auto;overflow:visible;background:#fff}#wrap{position:static;display:block}#bar,#prog,#grid{display:none!important}
+ #stage{transform:none!important;box-shadow:none;height:auto;width:1920px}
+ #stage section{position:relative;visibility:visible;opacity:1;break-after:page;page-break-after:always;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style></head><body>
+<p id="hint">Turn your phone sideways for a bigger slide.</p><div id="wrap"><div id="stage"><section id="cover" class="dark cover">
+<div class="brand"><img class="bicon" src="/api/slides/logo.png" alt="MounTech logo"><div><p class="bname">MounTech Academy</p><p class="bslogan">Learn by building. Climb without limits.</p></div></div>
+<p class="eyebrow">Agentic AI &amp; Multi-Agent Systems</p>
+<h1>Evaluation, observability and production engineering</h1>
+<p class="sub">You can see what an agent did, score whether it did the right thing, and reduce its cost and latency without losing quality.</p>
+<div class="metarow"><p class="pill">Module 7</p><p class="meta">about 5 hours</p></div>
+<svg class="peaks" viewBox="0 0 800 520" aria-hidden="true"><path d="M0 520 L260 120 L360 260 L470 60 L800 520 Z" fill="#FFFFFF" fill-opacity=".05"/><path d="M200 520 L520 200 L800 520 Z" fill="#7DD3C0" fill-opacity=".07"/></svg>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="glance">
+<p class="eyebrow">Module 7 at a glance</p><h2>What we will do</h2><div class="rows compact"><div class="row"><p class="idpill">7.1</p><p class="rowt">Why agents need different evals · 10 min</p></div><div class="row"><p class="idpill">7.2</p><p class="rowt">Tracing and observability · 12 min</p></div><div class="row"><p class="idpill">7.3</p><p class="rowt">Datasets, trajectory evals and judges · 14 min</p></div><div class="row"><p class="idpill">7.4</p><p class="rowt">Latency and cost · 12 min</p></div><div class="row"><p class="idpill">7.5</p><p class="rowt">Systematic error analysis · 12 min</p></div><div class="row"><p class="idpill">Lab</p><p class="rowt">Colab notebook, deliberate failure and quiz</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="l7_1">
+<p class="eyebrow">Lesson 7.1 · 10 min</p><h2>Why agents need different evals</h2><div class="stack f44"><div class="card"><p class="txt">Checking only the final answer misses runs that got the right answer by a wrong or dangerous route.</p></div><div class="card"><p class="txt"><b>Objective:</b> write an outcome check and a trajectory check for one task.</p></div><div class="card"><p class="txt"><b>Intuition:</b> an agent is a process; test the process as well as the product.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="l7_2">
+<p class="eyebrow">Lesson 7.2 · 12 min</p><h2>Tracing and observability</h2><div class="stack f44"><div class="card"><p class="txt">One trace per run, one span per model call and tool call, with inputs, outputs, tokens, latency and cost.</p></div><div class="card"><p class="txt"><b>Objective:</b> instrument an agent so any run can be replayed from its trace.</p></div><div class="card"><p class="txt"><b>Intuition:</b> without traces, debugging an agent is guessing.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="l7_3">
+<p class="eyebrow">Lesson 7.3 · 14 min</p><h2>Datasets, trajectory evals and judges</h2><div class="stack f44"><div class="card"><p class="txt">Building a small, representative test set from real traces; scoring tool choice, argument correctness and step count; LLM judges and their limits.</p></div><div class="card"><p class="txt"><b>Objective:</b> build a 30-case set and calibrate a judge against human labels.</p></div><div class="card"><p class="txt"><b>Intuition:</b> a judge that agrees with humans on 60% of cases is a noisy signal, so measure that before relying on it.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="l7_4">
+<p class="eyebrow">Lesson 7.4 · 12 min</p><h2>Latency and cost</h2><div class="stack f44"><div class="card"><p class="txt">Prompt caching, parallel tool calls, smaller models for easy steps, model routing, stopping early.</p></div><div class="card"><p class="txt"><b>Objective:</b> cut cost per task by a stated percentage while holding quality on the eval set.</p></div><div class="card"><p class="txt"><b>Intuition:</b> most of an agent’s cost sits in a few steps; find them in the traces before optimizing.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="l7_5">
+<p class="eyebrow">Lesson 7.5 · 12 min</p><h2>Systematic error analysis</h2><div class="stack f44"><div class="card"><p class="txt">Read many failed traces, label the failure type, count the types, fix the biggest first, add a regression test.</p></div><div class="card"><p class="txt"><b>Objective:</b> produce a ranked failure taxonomy from 60 traces.</p></div><div class="card"><p class="txt"><b>Intuition:</b> the most common failure is rarely the one you remember; count them.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="lab">
+<p class="eyebrow">Lab · (guided coding, 2.5 h)</p><h2>Hands-on plan</h2><div class="rows compact" ><div class="row"><p class="rowt" style="font-size:30px">Sketch (10 min). Draw where spans are created in the module 5 system.</p></div><div class="row"><p class="rowt" style="font-size:30px">From scratch (30 min). Write a @traced decorator that appends JSON-lines spans (name, inputs, outputs, tokens, latency, cost) and a checker that compares a run’s tool sequence and arguments to an expected trajectory.</p></div><div class="row"><p class="rowt" style="font-size:30px">Framework (40 min). Send the same traces to an open tracing tool (OpenTelemetry with Langfuse, or LangSmith, the learner’s choice). Write a pytest eval suite in evals/ that runs 30 cases and fails the build if quality drops by more than a set margin.</p></div><div class="row"><p class="rowt" style="font-size:30px">Model routing (30 min). Route classification to a small model and planning to a larger one. Measure cost and quality against the single-model baseline.</p></div><div class="row"><p class="rowt" style="font-size:30px">Error analysis (40 min). Given 60 recorded traces from a flaky agent, label each failure, build the taxonomy, choose the top two fixes, implement them and add regression cases.</p></div><div class="row"><p class="rowt" style="font-size:30px">The last 0.5 h is the capstone kickoff: the architecture review with the instructor and the repository scaffold your instructor provides.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="fails">
+<p class="eyebrow">Module 7</p><h2>How agents fail here</h2><div class="stack" style="gap:12px"><div class="mrow" style="padding:16px 36px"><p class="num">1</p><p class="txt" style="font-size:44px">The eval set was written by the same person who tuned the prompt, so the agent passes it and fails in production.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">2</p><p class="txt" style="font-size:44px">The judge model prefers longer answers and rewards padding.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">3</p><p class="txt" style="font-size:44px">Traces log full prompts that contain personal data, creating a new privacy problem.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">4</p><p class="txt" style="font-size:44px">A cost drop from a cheaper model hides a quality drop on the hard 10% of cases.</p></div><div class="mrow" style="padding:16px 36px"><p class="num">5</p><p class="txt" style="font-size:44px">The team tracks average latency; the users feel the slowest 5%.</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="scenarios">
+<p class="eyebrow">Discuss before the quiz</p><h2>Scenario questions</h2><div class="stack f32"><div class="mrow"><p class="num">1</p><p class="txt">An agent gives correct answers but sometimes calls a payment tool twice. Which eval catches this?</p></div><div class="mrow"><p class="num">2</p><p class="txt">You want to switch to a model that is 5 times cheaper. How do you decide?</p></div><div class="mrow"><p class="num">3</p><p class="txt">An LLM judge and your reviewers disagree on 35% of cases. What next?</p></div><div class="mrow"><p class="num">4</p><p class="txt">When is heavy observability tooling not worth setting up?</p></div></div>
+<div class="foot"><img class="ficon" src="/api/slides/logo.png" alt="MounTech logo"><p>MounTech Academy · Agentic AI · Module 7</p></div>
+</section><section id="closing" class="dark closing">
+<img class="clogo" src="/api/slides/logo.png" alt="MounTech logo"><div class="closer"><p class="eyebrow">Module 7 done</p><h2>Open the notebook, then take the quiz</h2><p class="sub2">Reading (15 min): a short pack on trace schemas, eval design and how to avoid overfitting prompts to a small test set.</p><p class="sub2" style="margin-top:28px">Next: Module 8</p></div>
+</section>
+</div></div><div id="prog"></div><div id="grid" role="dialog" aria-label="All slides"></div>
+<div id="bar"><a href="{{BACK}}" aria-label="All modules"><span class="l">All modules</span><span class="s">Modules</span></a><button id="nav-prev" aria-label="Previous slide">&#8592;</button><span id="count" aria-live="polite"></span><button id="nav-next" aria-label="Next slide">&#8594;</button>
+<span id="title">Agentic AI · Module 7: Evaluation, observability and production engineering</span><button id="all" aria-label="Show all slides"><span class="l">All slides</span><span class="s">Grid</span></button><button id="full" aria-label="Full screen"><span class="l">Full screen</span><span class="s">Full</span></button><button onclick="window.print()" aria-label="Print or save as PDF">PDF</button></div>
+<script>
+(function(){
+var S=[].slice.call(document.querySelectorAll('#stage section')),i=0,st=document.getElementById('stage'),wrap=document.getElementById('wrap');
+function fit(){var k=Math.min(wrap.clientWidth/1920,wrap.clientHeight/1080);st.style.transform='scale('+k+')';st.style.margin=((1080*k-1080)/2)+'px '+((1920*k-1920)/2)+'px'}
+function show(n,keep){i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle('on',k===i)});
+ document.getElementById('count').textContent=(i+1)+' / '+S.length;document.getElementById('prog').style.width=((i+1)/S.length*100)+'%';
+ if(!keep)history.replaceState(null,'','#'+(i+1));
+ [].forEach.call(document.querySelectorAll('#grid button'),function(b,k){b.classList.toggle('cur',k===i)})}
+function go(d){show(i+d)}
+var grid=document.getElementById('grid');
+S.forEach(function(s,k){var b=document.createElement('button');var h=s.querySelector('h1,h2,h3');b.innerHTML='<span>'+(k+1)+'</span>'+(h?h.textContent:s.id);b.onclick=function(){grid.classList.remove('open');show(k)};grid.appendChild(b)});
+function fs(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+document.getElementById("nav-prev").onclick=function(){go(-1)};document.getElementById("nav-next").onclick=function(){go(1)};
+document.getElementById('full').onclick=fs;document.getElementById('all').onclick=function(){grid.classList.toggle('open')};
+document.addEventListener('keydown',function(e){var k=e.key;
+ if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();go(1)}
+ else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();go(-1)}
+ else if(k==='Home')show(0);else if(k==='End')show(S.length-1);
+ else if(k==='f'||k==='F')fs();else if(k==='g'||k==='G'||k==='Escape')grid.classList.toggle('open',k!=='Escape'&&!grid.classList.contains('open'))});
+var x0=null,y0=null;wrap.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+wrap.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))go(dx<0?1:-1);else if(Math.abs(dx)<10&&Math.abs(dy)<10){var r=wrap.getBoundingClientRect();go(e.changedTouches[0].clientX>r.width/2?1:-1)}x0=null},{passive:true});
+wrap.addEventListener('click',function(e){if('ontouchstart' in window)return;var r=wrap.getBoundingClientRect();go(e.clientX>r.width/2?1:-1)});
+window.addEventListener('resize',fit);fit();
+var h=parseInt((location.hash||'').slice(1),10);show(isNaN(h)?0:h-1,true);
+})();
+</script></body></html>

@@ -56,6 +56,12 @@ function sunsetClosed(user: { email: string; role: string }, courseId: string): 
   return closed;
 }
 
+// A course may keep its decks in server/slides/<courseId>/module-N.html. The Python course keeps its older place, server/slides/module-N.html.
+function slidesFile(courseId: string, module: number): string {
+  const own = path.join(process.cwd(), "server", "slides", courseId, `module-${module}.html`);
+  return fs.existsSync(own) ? own : path.join(process.cwd(), "server", "slides", `module-${module}.html`);
+}
+
 export function serveSlides(req: Request, res: Response) {
   const { courseId } = req.params;
   const materialId = Number(req.params.materialId);
@@ -68,8 +74,7 @@ export function serveSlides(req: Request, res: Response) {
 
   const m = Number.isInteger(materialId) ? materialOf(courseId, materialId) : undefined;
   const target = m && m.kind === "link" ? parseSlidesMarker(m.url) : null;
-  const file = target && target.courseId === courseId && target.module >= 0 && target.module <= 99
-    ? path.join(process.cwd(), "server", "slides", `module-${target.module}.html`) : "";
+  const file = target && target.courseId === courseId && target.module >= 0 && target.module <= 99 ? slidesFile(target.courseId, target.module) : "";
   if (!m || !target || !file || !fs.existsSync(file)) return page(res, 404, "These slides were not found.");
 
   if (!canManageCourse(user, courseId)) {
