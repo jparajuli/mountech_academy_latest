@@ -19,7 +19,7 @@ describe('the course list for mountech.com.np', () => {
     expect(res.status).toBe(200);
     expect(res.headers['access-control-allow-origin']).toBe('*');
     expect(res.headers['access-control-allow-credentials']).toBeUndefined();
-    expect(res.body.courses).toHaveLength(24);
+    expect(res.body.courses).toHaveLength(25);
   });
 
   it('gives each course a stable address and only course details', async () => {

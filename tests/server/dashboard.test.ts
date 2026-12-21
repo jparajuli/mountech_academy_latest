@@ -25,7 +25,8 @@ const renamedFirst = () => {
 const liveSyllabus = () => (db.prepare('SELECT syllabus_content FROM courses WHERE id = ?').get(course) as any).syllabus_content;
 
 beforeAll(async () => {
-  [course, otherCourse] = (db.prepare('SELECT id FROM courses LIMIT 2').all() as any[]).map((c) => c.id);
+  course = 'agentic-ai-multi-agent-systems';
+  otherCourse = (db.prepare("SELECT id FROM courses WHERE id NOT LIKE 'agentic-%' LIMIT 1").get() as any).id;
   const add = (email: string, role: string) =>
     db.prepare("INSERT INTO users (email, name, passwordHash, passwordAlgorithm, role, isVerified) VALUES (?, ?, 'x', 'bcrypt', ?, 1)").run(email, email.split('@')[0], role);
   [[ADMIN, 'admin'], [TEACHER, 'instructor'], [OTHER, 'instructor'], [STUDENT, 'student'], [OUTSIDER, 'student'], [PENDING, 'student']].forEach(([e, r]) => {
