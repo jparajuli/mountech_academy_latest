@@ -131,9 +131,14 @@ describe('what the public sees', () => {
     expect((await request(app).get('/api/instructors/email/new@teach.test').set(as('access@teach.test'))).status).toBe(403);
   });
 
-  it('shows the assigned instructor on the course and on the website list', async () => {
+  it('shows the assigned instructor on the course, after the academy\'s own instructor', async () => {
     const list = await request(app).get('/api/public/courses');
-    expect(list.body.courses.find((c: any) => c.id === FIRST).instructor).toBe('<b>Dr New</b>');
+    expect(list.body.courses.find((c: any) => c.id === FIRST).instructor).toBe('Dr. Sarbagya R. Shakya');
+    const all = await request(app).get('/api/courses');
+    const course = all.body.courses.find((c: any) => c.id === FIRST);
+    const names = course.instructors.map((p: any) => p.name);
+    expect(names[0]).toBe('Dr. Sarbagya R. Shakya');
+    expect(names).toContain('<b>Dr New</b>');
   });
 });
 

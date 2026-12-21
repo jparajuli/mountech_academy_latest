@@ -6,6 +6,7 @@ import { removeInventedContent } from "./contentCleanup";
 import { importCatalog, removeDuplicateLessons } from "./importCatalog";
 import { setupLearningSchema } from "./learningSchema.js";
 import { importDrafts } from "./importDrafts";
+import { importInstructors } from "./importInstructors";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "mountech.db");
 const tursoUrl = process.env.TURSO_DATABASE_URL;
@@ -652,6 +653,7 @@ try {
   removeInventedContent(db);
   removeDuplicateLessons(db);
   importDrafts(db);
+  importInstructors(db);
 } catch (err: any) {
   console.error("[DB SETUP] Content clean-up failed:", err.message);
 }

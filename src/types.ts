@@ -49,6 +49,7 @@ export interface Course {
     name: string;
     title: string;
     avatar?: string;
+    bio?: string | null;
   }[];
   instructor_ids?: (string | number)[];
 }

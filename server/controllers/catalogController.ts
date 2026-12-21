@@ -48,6 +48,7 @@ export function listCourses(req: Request, res: Response) {
                  'name', ip.full_name,
                  'title', ip.academic_title,
                  'avatar', ip.avatar_url,
+                 'bio', ip.short_bio,
                  'display_order', ci.display_order
                )
              ) AS instructors_json
@@ -101,7 +102,7 @@ export function listCourses(req: Request, res: Response) {
         delivery: r.delivery,
         nextCohort: upcomingCohort(r.id),
         isLocked: r.is_locked === 1,
-        instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar })),
+        instructors: instructors.map(i => ({ id: i.id, name: i.name, title: i.title, avatar: i.avatar, bio: i.bio })),
         instructor: primaryInst ? {
           name: primaryInst.name,
           title: primaryInst.title,

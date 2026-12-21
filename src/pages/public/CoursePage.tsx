@@ -78,15 +78,16 @@ export default function CoursePage({ courseId }: { courseId: string }) {
             {instructors.length > 0 && (
               <section className="mt-10">
                 <h2 className="text-xl font-bold">{instructors.length === 1 ? 'Instructor' : 'Instructors'}</h2>
-                <ul className="mt-4 flex flex-wrap gap-6">
+                <ul className="mt-4 space-y-5">
                   {instructors.map((p) => (
-                    <li key={p.id ?? p.name} className="flex items-center gap-3">
+                    <li key={p.id ?? p.name} className="flex items-start gap-3">
                       {p.avatar
-                        ? <img src={p.avatar} alt="" className="h-12 w-12 rounded-full object-cover" />
-                        : <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 font-bold">{p.name.charAt(0)}</span>}
-                      <span>
+                        ? <img src={p.avatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+                        : <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 font-bold">{p.name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, '').charAt(0)}</span>}
+                      <span className="min-w-0">
                         <span className="block font-semibold">{p.name}</span>
                         <span className="block text-sm text-slate-600">{p.title}</span>
+                        {p.bio && <span className="mt-2 block text-slate-700">{p.bio}</span>}
                       </span>
                     </li>
                   ))}
