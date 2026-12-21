@@ -19,6 +19,6 @@ export const INSTRUCTOR_SEEDS: InstructorSeed[] = [
       "Dr. Sarbagya Ratna Shakya is an Assistant Professor of Electronics Engineering Technology at Eastern New Mexico University in the United States and a Senior Member of IEEE. " +
       "He holds a Ph.D. in Computational Science (Computer Science) from the University of Southern Mississippi. " +
       "His research covers machine learning, deep learning, edge AI and the Internet of Things.",
-    courseIds: ["agentic-ai-multi-agent-systems", "deep-learning-computer-vision", "blockchain-distributed-systems"],
+    courseIds: ["agentic-ai-multi-agent-systems", "agentic-systems-multi-agent-systems", "deep-learning-computer-vision", "blockchain-distributed-systems"],
   },
 ];

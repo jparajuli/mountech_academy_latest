@@ -1,14 +1,17 @@
-// DRAFT teaching material for "Agentic AI & Multi-Agent Systems", written from the course design
+// DRAFT teaching material for the course "Agentic Systems & Multi-Agent Systems" (8 modules), written from the course design
 // in the curriculum document. Everything arrives unpublished: the course owner reads, corrects and
 // publishes it before any learner sees it. Do not add facts here that the course does not teach.
 // The Colab links point to notebooks in the owner's Google Drive folder "Agentic AI course - Colab notebooks";
 // they must be shared ("Anyone with the link") before learners can open them.
-// The lecture-slide links are protected slideshows kept in server/slides/agentic-ai-multi-agent-systems.
+// The lecture-slide links are protected slideshows kept in server/slides/agentic-systems-multi-agent-systems.
 import type { CourseDraft } from "./types";
 
-export const AGENTIC_COURSE_ID = "agentic-ai-multi-agent-systems";
+export const AGENTIC_COURSE_ID = "agentic-systems-multi-agent-systems";
+export const AGENTIC_COURSE_TITLE = "Agentic Systems & Multi-Agent Systems";
+/** The first, 4-module course. It stays as it is until its owner deletes it; the instructor is copied from it. */
+export const AGENTIC_FIRST_COURSE_ID = "agentic-ai-multi-agent-systems";
 
-/** What the course page says. A one-time update copies it onto the live course, only while nobody has started it. */
+/** What the course page says. */
 export const agenticCourseFields = {
   "description": "Decide when an agent is the right tool, then build, evaluate and ship single-agent and multi-agent systems that behave predictably, from the agent loop and tool contracts to memory, safety and deployment.",
   "fullDescription": "A 40-hour course in 8 modules for Python and ML engineers. Each module teaches the durable pattern first, then the framework code that implements it. LangGraph is the main framework, because it makes the control flow of an agent visible, testable and resumable. The OpenAI Agents SDK, CrewAI and Google ADK appear as reference snippets for comparison, and the Model Context Protocol and Agent2Agent ideas are taught as protocols.\n\nEvery module has lectures, a short reading pack, a Colab notebook with a from-scratch version, a framework version and a deliberate failure to fix, and a scenario quiz. Modules 2, 3 and 6 each include a mini-project, and modules 7 and 8 build a capstone. The notebooks run without an API key: the model is a scripted stand-in, so results are the same every time.",
@@ -75,7 +78,7 @@ export const agenticCourseFields = {
 
 export const agenticAi: CourseDraft = {
   courseId: AGENTIC_COURSE_ID,
-  title: "Agentic AI & Multi-Agent Systems",
+  title: AGENTIC_COURSE_TITLE,
   modules: [
   {
     "chapter": "Module 1",
@@ -85,7 +88,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:1"
+        "url": "slides:agentic-systems-multi-agent-systems:1"
       },
       {
         "title": "Colab notebook: agent loop from scratch",
@@ -143,7 +146,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:2"
+        "url": "slides:agentic-systems-multi-agent-systems:2"
       },
       {
         "title": "Colab notebook: tools, validation and MCP",
@@ -201,7 +204,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:3"
+        "url": "slides:agentic-systems-multi-agent-systems:3"
       },
       {
         "title": "Colab notebook: memory and agentic RAG",
@@ -259,7 +262,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:4"
+        "url": "slides:agentic-systems-multi-agent-systems:4"
       },
       {
         "title": "Colab notebook: state machines, retries and resume",
@@ -317,7 +320,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:5"
+        "url": "slides:agentic-systems-multi-agent-systems:5"
       },
       {
         "title": "Colab notebook: multi-agent patterns",
@@ -375,7 +378,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:6"
+        "url": "slides:agentic-systems-multi-agent-systems:6"
       },
       {
         "title": "Colab notebook: approvals, injection and red-teaming",
@@ -433,7 +436,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:7"
+        "url": "slides:agentic-systems-multi-agent-systems:7"
       },
       {
         "title": "Colab notebook: traces, evals and cost",
@@ -491,7 +494,7 @@ export const agenticAi: CourseDraft = {
     "links": [
       {
         "title": "Lecture slides",
-        "url": "slides:agentic-ai-multi-agent-systems:8"
+        "url": "slides:agentic-systems-multi-agent-systems:8"
       },
       {
         "title": "Colab notebook: service, streaming and budgets",

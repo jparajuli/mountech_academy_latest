@@ -3,8 +3,8 @@ import request from 'supertest';
 import app from '../../server/app';
 import db from '../../server/db/database';
 import { createToken } from '../../server/middlewares/auth';
-import { agenticAi, agenticCourseFields, AGENTIC_COURSE_ID as ID } from '../../server/data/drafts/agenticAi';
-import { AGENTIC_SETTING, agenticBlockedReason, importAgentic, original } from '../../server/db/importAgentic';
+import { agenticAi, agenticCourseFields, AGENTIC_COURSE_ID as ID, AGENTIC_COURSE_TITLE, AGENTIC_FIRST_COURSE_ID as FIRST } from '../../server/data/drafts/agenticAi';
+import { AGENTIC_SETTING } from '../../server/db/importAgentic';
 import { importDrafts } from '../../server/db/importDrafts';
 
 const as = (email: string) => ({ Authorization: `Bearer ${createToken({ email, name: 'x' })}` });
@@ -18,18 +18,25 @@ beforeAll(async () => {
   await request(app).post('/api/auth/register').send({ email: 'agentic-reader@example.com', name: 'reader', password: 'secret123' });
 });
 
-describe('Agentic AI & Multi-Agent Systems, 8-module design', () => {
-  it('replaces the four-module outline with eight modules and the new course text', () => {
-    expect(lessons().map((l) => l.title)).toEqual(agenticAi.modules.map((m) => m.title));
-    expect(lessons()).toHaveLength(8);
-    const c = course();
+describe('Agentic Systems & Multi-Agent Systems, the 8-module course', () => {
+  it('is added as a course of its own, with the fee and instructor of the first one', () => {
+    const c = course(); const first = db.prepare('SELECT * FROM courses WHERE id = ?').get(FIRST) as any;
+    expect(c.title).toBe(AGENTIC_COURSE_TITLE);
     expect(c.description).toBe(agenticCourseFields.description);
     expect(JSON.parse(c.skillsAcquired)).toHaveLength(6);
     expect(JSON.parse(c.syllabus)).toHaveLength(8);
-    expect(c.lessonCount).toBe('8 modules');
-    expect(c.duration).toBe('40 hours');
-    expect(c.price_label).toBe('NPR 10,000 / USD 100');
-    expect(db.prepare("SELECT value FROM site_settings WHERE key = ?").get(AGENTIC_SETTING)).toMatchObject({ value: expect.stringMatching(/^done/) });
+    expect(c).toMatchObject({ lessonCount: '8 modules', duration: '40 hours', price_label: first.price_label, price: first.price, isPaid: first.isPaid, instructorName: first.instructorName, is_locked: 0 });
+    expect(lessons().map((l) => l.title)).toEqual(agenticAi.modules.map((m) => m.title));
+    const who = (id: string) => db.prepare('SELECT instructor_profile_id FROM course_instructors WHERE course_id = ?').all(id);
+    expect(who(ID)).toEqual(who(FIRST));
+    expect(who(ID).length).toBeGreaterThan(0);
+  });
+
+  it('leaves the first, 4-module course exactly as it was', () => {
+    const first = db.prepare('SELECT title, lessonCount FROM courses WHERE id = ?').get(FIRST) as any;
+    expect(first.title).toBe('Agentic AI & Multi-Agent Systems');
+    expect(db.prepare('SELECT COUNT(*) AS n FROM lessons WHERE course_id = ?').get(FIRST)).toEqual({ n: 4 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ?').get(FIRST)).toEqual({ n: 0 });
   });
 
   it('adds notes, a slides link and a Colab link under each module, all unpublished', () => {
@@ -50,62 +57,11 @@ describe('Agentic AI & Multi-Agent Systems, 8-module design', () => {
     expect(exams.every((e) => e.is_published === 0)).toBe(true);
   });
 
-  it('is applied once; a restart changes nothing', () => {
-    const before = JSON.stringify([lessons(), db.prepare('SELECT COUNT(*) AS n FROM exam_questions').get()]);
+  it('is added once; a restart changes nothing', () => {
+    const before = JSON.stringify([lessons(), db.prepare('SELECT COUNT(*) AS n FROM courses').get(), db.prepare('SELECT COUNT(*) AS n FROM exam_questions').get()]);
     importDrafts(db); importDrafts(db);
-    expect(JSON.stringify([lessons(), db.prepare('SELECT COUNT(*) AS n FROM exam_questions').get()])).toBe(before);
-  });
-
-  it('does not touch a course that learners have started, and says why', () => {
-    const newOutline = course().syllabus;
-    db.prepare('UPDATE courses SET syllabus = ? WHERE id = ?').run(original().syllabus, ID); // as if the course still had the website's first outline
-    db.prepare("INSERT OR REPLACE INTO course_progress (email, course_id, completed_json, last_opened_at) VALUES ('agentic-reader@example.com', ?, '[1]', datetime('now'))").run(ID);
-    expect(agenticBlockedReason(db)).toBe('learners have completed lessons');
-    const lessonsBefore = JSON.stringify(lessons());
-    db.prepare('DELETE FROM site_settings WHERE key = ?').run(AGENTIC_SETTING);
-    importAgentic(db);
-    expect(JSON.stringify(lessons())).toBe(lessonsBefore);
-    expect(db.prepare('SELECT value FROM site_settings WHERE key = ?').get(AGENTIC_SETTING)).toEqual({ value: 'skipped: learners have completed lessons' });
-    db.prepare('DELETE FROM course_progress WHERE email = ? AND course_id = ?').run('agentic-reader@example.com', ID);
-    db.prepare('UPDATE courses SET syllabus = ? WHERE id = ?').run(newOutline, ID);
-    db.prepare('UPDATE site_settings SET value = ? WHERE key = ?').run('done: restored by test', AGENTIC_SETTING);
-  });
-
-  it('replaces draft text that was only published, retries a skipped run, and keeps what a person wrote', () => {
-    const newOutline = course().syllabus;
-    db.prepare('UPDATE courses SET syllabus = ? WHERE id = ?').run(original().syllabus, ID);
-    db.prepare('UPDATE lesson_notes SET published = 1 WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)').run(ID);
-    db.prepare('UPDATE exams SET is_published = 1 WHERE course_id = ?').run(ID);
-    db.prepare("UPDATE materials SET published = 1 WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)").run(ID);
-    expect(agenticBlockedReason(db)).toBeNull();
-
-    // a person rewrote a note: kept
-    const note = db.prepare('SELECT lesson_id FROM lesson_notes WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?) LIMIT 1').get(ID) as any;
-    db.prepare("UPDATE lesson_notes SET updated_by = 'someone@example.com' WHERE lesson_id = ?").run(note.lesson_id);
-    expect(agenticBlockedReason(db)).toBe('notes were edited by a person');
-    db.prepare("UPDATE lesson_notes SET updated_by = 'draft' WHERE lesson_id = ?").run(note.lesson_id);
-
-    // a skipped run is tried again on the next start, and now goes through
-    db.prepare('UPDATE site_settings SET value = ? WHERE key = ?').run('skipped: notes were edited or published', AGENTIC_SETTING);
-    importDrafts(db); // the startup step: the rebuild, then the new drafts
-    expect(db.prepare('SELECT value FROM site_settings WHERE key = ?').get(AGENTIC_SETTING)).toMatchObject({ value: expect.stringMatching(/^done/) });
-    expect(lessons()).toHaveLength(8);
-    expect(db.prepare('SELECT COUNT(*) AS n FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ? AND n.published = 0').get(ID)).toEqual({ n: 8 });
-    expect(db.prepare('SELECT COUNT(*) AS n FROM exams WHERE course_id = ? AND is_published = 1').get(ID)).toEqual({ n: 0 });
-    expect(course().syllabus).toBe(newOutline);
-  });
-
-  it('keeps an outline that a person edited, and notes that were published or edited', () => {
-    const note = db.prepare('SELECT lesson_id FROM lesson_notes WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?) LIMIT 1').get(ID) as any;
-    db.prepare('UPDATE lesson_notes SET updated_by = ? WHERE lesson_id = ?').run('someone@example.com', note.lesson_id);
-    expect(agenticBlockedReason(db)).toBe('the outline was changed by a person'); // the outline check comes first
-    db.prepare("UPDATE lesson_notes SET updated_by = 'draft' WHERE lesson_id = ?").run(note.lesson_id);
-    const old = course().syllabus;
-    db.prepare('UPDATE courses SET syllabus = ? WHERE id = ?').run(JSON.stringify([{ chapter: 'Module 1', title: 'Mine', description: '' }]), ID);
-    expect(agenticBlockedReason(db)).toBe('the outline was changed by a person');
-    db.prepare('UPDATE courses SET syllabus = ? WHERE id = ?').run(old, ID);
-    // the live course now holds the new outline, so it is no longer the website's first one: nothing may run twice
-    expect(agenticBlockedReason(db)).toBe('the outline was changed by a person');
+    expect(JSON.stringify([lessons(), db.prepare('SELECT COUNT(*) AS n FROM courses').get(), db.prepare('SELECT COUNT(*) AS n FROM exam_questions').get()])).toBe(before);
+    expect(db.prepare('SELECT value FROM site_settings WHERE key = ?').get(AGENTIC_SETTING)).toEqual({ value: '1' });
   });
 });
 
