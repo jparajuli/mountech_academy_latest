@@ -343,7 +343,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
               {course.title}
             </h1>
 
-            <p id="detail-course-desc" className="text-[#4b5563] text-sm md:text-base leading-relaxed max-w-3xl">
+            <p id="detail-course-desc" className="whitespace-pre-line text-[#4b5563] text-sm md:text-base leading-relaxed max-w-3xl">
               {course.fullDescription}
             </p>
 

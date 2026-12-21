@@ -4,6 +4,7 @@
 import catalog from "../data/mountechCatalog.json";
 import { REWRITES } from "../data/shortCourses";
 import { courses as formerSamples } from "../../src/courses";
+import { DEEP_LEARNING_ID, DEEP_LEARNING_NEW, DEEP_LEARNING_OLD } from "../data/deepLearningCourse";
 import type { HomeSettings } from "../../src/types";
 
 export const courseSlug = (title: string) =>
@@ -27,6 +28,7 @@ export const HOME_DEFAULTS: HomeSettings = {
 const ICONS: Record<string, string> = {
   "Agentic AI & Systems": "agents",
   "Data & Engineering": "dl",
+  "Deep Learning": "dl",
   "Security & Cloud": "systems",
   "Emerging Tech": "default",
 };
@@ -93,6 +95,23 @@ export function importCatalog(db: any) {
   }
 
   openFormerSamplesOnce(db);
+  updateDeepLearningOnce(db);
+}
+
+// Sets the new fee, category and wording of Deep Learning & Computer Vision on a course imported earlier.
+// Runs a single time, and a field an admin has already changed is kept.
+export function updateDeepLearningOnce(db: any) {
+  const claim = db.prepare("INSERT OR IGNORE INTO site_settings (key, value, updated_by, updated_at) VALUES ('deep-learning-2026-12', '1', 'system', ?)")
+    .run(new Date().toISOString());
+  if (!claim.changes) return;
+  const swap = (column: string, from: string | number, to: string | number) =>
+    db.prepare(`UPDATE courses SET ${column} = ? WHERE id = ? AND ${column} = ?`).run(to, DEEP_LEARNING_ID, from);
+  swap("topic", DEEP_LEARNING_OLD.topic, DEEP_LEARNING_NEW.topic);
+  swap("price_label", DEEP_LEARNING_OLD.priceLabel, DEEP_LEARNING_NEW.priceLabel);
+  swap("price", DEEP_LEARNING_OLD.price, DEEP_LEARNING_NEW.price);
+  swap("thumbnailIconCode", DEEP_LEARNING_OLD.icon, DEEP_LEARNING_NEW.icon);
+  swap("description", DEEP_LEARNING_OLD.description, DEEP_LEARNING_NEW.description);
+  swap("fullDescription", DEEP_LEARNING_OLD.fullDescription, DEEP_LEARNING_NEW.fullDescription);
 }
 
 // The eight courses that shipped with the app as samples are real courses now.

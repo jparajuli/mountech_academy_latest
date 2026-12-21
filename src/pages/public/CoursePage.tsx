@@ -54,7 +54,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
             <h1 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight">{course.title}</h1>
             <p className="mt-4 text-lg text-slate-800">{course.description}</p>
             {course.fullDescription && course.fullDescription !== course.description && (
-              <p className="mt-3 text-slate-700 leading-relaxed">{course.fullDescription}</p>
+              <p className="mt-3 whitespace-pre-line text-slate-700 leading-relaxed">{course.fullDescription}</p>
             )}
             <div className="mt-6 lg:hidden">{action}</div>
             <Glance course={course} />
