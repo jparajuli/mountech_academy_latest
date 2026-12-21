@@ -17,7 +17,7 @@ describe('course link preview', () => {
     const res = await request(app).get(`/courses/${ID}`).set('User-Agent', WHATSAPP);
     expect(res.status).toBe(200);
     expect(res.text).toContain('Deep Learning &#38; Computer Vision | Mountech Academy</title>');
-    expect(res.text).toContain('Neural networks from scratch. 40 hours · NPR 10,000 / USD 100');
+    expect(res.text).toContain('finishing with a flood detection model on Nepal satellite imagery. 40 hours · NPR 8,000 / USD 80');
     expect(res.text).toContain(`/courses/${ID}`);
   });
 

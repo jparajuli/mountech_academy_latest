@@ -297,11 +297,11 @@
   },
   {
    "key": "c07",
-   "category": "Agentic AI & Systems",
+   "category": "Deep Learning",
    "title": "Deep Learning & Computer Vision",
    "subtitle": "Neural networks from scratch",
    "hours": 40,
-   "price": "NPR 10,000 / USD 100",
+   "price": "NPR 8,000 / USD 80",
    "instructor": "Dr. Sarbagya R. Shakya",
    "method": "Mathematical foundations followed by PyTorch implementation. Final project is a production computer vision model on Nepal-domain imagery.",
    "modules": [
