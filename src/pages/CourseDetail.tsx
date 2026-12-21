@@ -480,7 +480,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
                 Meet Your Instructors
               </h2>
               
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <div className={`grid grid-cols-1 gap-6 ${(course.instructors?.length ?? 0) > 1 ? "xl:grid-cols-2" : ""}`}>
                 {(() => {
                   const instructorsToRender = (course.instructors && course.instructors.length > 0)
                     ? course.instructors
@@ -496,7 +496,7 @@ export default function CourseDetail({ course, user: signedInUser, teachingCours
 
                     if (matchInst) {
                       return (
-                        <div key={index} className="border border-slate-100 rounded-xl p-4 bg-slate-50/50">
+                        <div key={index}>
                           <InstructorCard profile={matchInst} />
                         </div>
                       );
