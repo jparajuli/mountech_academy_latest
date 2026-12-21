@@ -7,11 +7,13 @@ import { pythonFirstSteps } from "../data/drafts/pythonFirstSteps";
 import type { CourseDraft, Question } from "../data/drafts/types";
 import { linkProvider } from "../utils/materialRules";
 import { OLD_PUBLIC_SLIDES, PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from "../data/drafts/pythonSlides";
-import { SLIDES_PROVIDER } from "../utils/slidesRules";
+import { SLIDES_PROVIDER, parseSlidesMarker } from "../utils/slidesRules";
+import { importAgentic } from "./importAgentic";
 
 export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering, pythonFirstSteps];
 
 export function importDrafts(db: any) {
+  importAgentic(db); // before the drafts, so the new 8-module outline is in place when its notes are added
   for (const draft of DRAFTS) importOne(db, draft);
   addPythonSlideLinks(db);
   protectPythonSlideLinks(db);
@@ -90,7 +92,7 @@ function importOne(db: any, draft: CourseDraft) {
       INSERT INTO exams (course_id, title, description, is_published, questions_to_display, passing_score_percentage, duration_minutes, exam_type, lesson_id, chapter_id, lesson_reference)
       VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)
     `).run(
-      COURSE_ID, title, lesson ? "Check your understanding of this module." : "Covers all four modules of the course.",
+      COURSE_ID, title, lesson ? "Check your understanding of this module." : "Covers all the modules of the course.",
       shown, pass, minutes, type, lesson?.id ?? null, lesson?.chapter ?? null, lesson?.title ?? null,
     );
     questions.forEach(([question, options, answer]) => {
@@ -114,7 +116,7 @@ function importOne(db: any, draft: CourseDraft) {
       db.prepare(`
         INSERT INTO materials (lesson_id, kind, title, status, published, position, url, link_type, provider, created_by, created_at)
         VALUES (?, 'link', ?, 'ready', 0, ?, ?, 'document', ?, 'draft', ?)
-      `).run(lesson.id, link.title, n + 1, link.url, linkProvider(link.url), new Date().toISOString());
+      `).run(lesson.id, link.title, n + 1, link.url, parseSlidesMarker(link.url) ? SLIDES_PROVIDER : linkProvider(link.url), new Date().toISOString());
     });
   });
   if (finalExam?.length) addExam(`${courseTitle} final exam`, "final", null, finalExam, 10, 70, 25);

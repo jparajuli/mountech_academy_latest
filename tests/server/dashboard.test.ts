@@ -71,13 +71,14 @@ describe('start page data', () => {
   });
 
   it('shows an instructor the next class and the count of hidden materials, for their own course only', async () => {
+    const before = (await get('/api/dashboard', TEACHER)).body.teaching[0].hiddenMaterials as number; // the course may already hold hidden draft links
     const lesson = db.prepare("INSERT INTO lessons (course_id, chapter, title, order_index) VALUES (?, 'C', 'L', 99)").run(course).lastInsertRowid;
     const add = db.prepare("INSERT INTO materials (lesson_id, kind, title, published, created_by, created_at) VALUES (?, 'link', ?, ?, 'x', 'now')");
     add.run(lesson, 'Hidden one', 0);
     add.run(lesson, 'Shown one', 1);
     const mine = (await get('/api/dashboard', TEACHER)).body.teaching[0];
     expect(mine.nextSession.title).toBe('Next class');
-    expect(mine.hiddenMaterials).toBe(1);
+    expect(mine.hiddenMaterials).toBe(before + 1);
     const theirs = (await get('/api/dashboard', OTHER)).body.teaching[0];
     expect(theirs.hiddenMaterials).toBe(0);
     expect(theirs.nextSession).toBeNull();

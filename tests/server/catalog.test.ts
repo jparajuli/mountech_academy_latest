@@ -37,13 +37,14 @@ describe('the imported catalog', () => {
     const courses = await list();
     const source = catalog.masterclasses[0];
     const course = courses.find((c) => c.id === AGENTIC);
+    // The Agentic AI course was later rewritten to the 8-module design (see agenticCourse.test.ts), so only what that left alone is compared here
     expect(course).toMatchObject({
-      title: source.title, description: source.subtitle, fullDescription: source.method,
-      topic: source.category, duration: '40 hours', instructorName: source.instructor,
-      skillsAcquired: [source.outcome], priceLabel: 'NPR 10,000 / USD 100', difficulty: '',
-      rating: 0, enrolledCount: '', partnerName: null, hasContent: false,
+      title: source.title, topic: source.category, duration: '40 hours', instructorName: source.instructor,
+      priceLabel: 'NPR 10,000 / USD 100', difficulty: '', rating: 0, enrolledCount: '', partnerName: null, hasContent: false,
     });
-    expect(course.syllabus).toHaveLength(source.modules.length);
+    const other = courses.find((c) => c.id === catalog.masterclasses[1].title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''));
+    expect(other).toMatchObject({ description: catalog.masterclasses[1].subtitle, fullDescription: catalog.masterclasses[1].method, skillsAcquired: [catalog.masterclasses[1].outcome] });
+    expect(other.syllabus).toHaveLength(catalog.masterclasses[1].modules.length);
     for (const programme of courses.filter((c) => c.type === 'Professional Programme')) {
       expect(programme).toMatchObject({ priceLabel: 'Fee on request', isPaid: true, instructorName: '' });
     }
