@@ -71,6 +71,30 @@ describe('Agentic AI & Multi-Agent Systems, 8-module design', () => {
     db.prepare('UPDATE site_settings SET value = ? WHERE key = ?').run('done: restored by test', AGENTIC_SETTING);
   });
 
+  it('replaces draft text that was only published, retries a skipped run, and keeps what a person wrote', () => {
+    const newOutline = course().syllabus;
+    db.prepare('UPDATE courses SET syllabus = ? WHERE id = ?').run(original().syllabus, ID);
+    db.prepare('UPDATE lesson_notes SET published = 1 WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)').run(ID);
+    db.prepare('UPDATE exams SET is_published = 1 WHERE course_id = ?').run(ID);
+    db.prepare("UPDATE materials SET published = 1 WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)").run(ID);
+    expect(agenticBlockedReason(db)).toBeNull();
+
+    // a person rewrote a note: kept
+    const note = db.prepare('SELECT lesson_id FROM lesson_notes WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?) LIMIT 1').get(ID) as any;
+    db.prepare("UPDATE lesson_notes SET updated_by = 'someone@example.com' WHERE lesson_id = ?").run(note.lesson_id);
+    expect(agenticBlockedReason(db)).toBe('notes were edited by a person');
+    db.prepare("UPDATE lesson_notes SET updated_by = 'draft' WHERE lesson_id = ?").run(note.lesson_id);
+
+    // a skipped run is tried again on the next start, and now goes through
+    db.prepare('UPDATE site_settings SET value = ? WHERE key = ?').run('skipped: notes were edited or published', AGENTIC_SETTING);
+    importDrafts(db); // the startup step: the rebuild, then the new drafts
+    expect(db.prepare('SELECT value FROM site_settings WHERE key = ?').get(AGENTIC_SETTING)).toMatchObject({ value: expect.stringMatching(/^done/) });
+    expect(lessons()).toHaveLength(8);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM lesson_notes n JOIN lessons l ON l.id = n.lesson_id WHERE l.course_id = ? AND n.published = 0').get(ID)).toEqual({ n: 8 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM exams WHERE course_id = ? AND is_published = 1').get(ID)).toEqual({ n: 0 });
+    expect(course().syllabus).toBe(newOutline);
+  });
+
   it('keeps an outline that a person edited, and notes that were published or edited', () => {
     const note = db.prepare('SELECT lesson_id FROM lesson_notes WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?) LIMIT 1').get(ID) as any;
     db.prepare('UPDATE lesson_notes SET updated_by = ? WHERE lesson_id = ?').run('someone@example.com', note.lesson_id);
