@@ -6,6 +6,7 @@ import { useCatalog } from './useCatalog';
 import { feeLabel } from '../../utils/fee';
 import { cohortLine } from '../../utils/cohort';
 import { SyllabusList } from '../../components/public/SyllabusList';
+import { ContactLine, CourseFaq, Glance, HowRegistrationWorks } from '../../components/public/CourseExtras';
 
 export default function CoursePage({ courseId }: { courseId: string }) {
   const { courses, loading, error } = useCatalog();
@@ -38,7 +39,8 @@ export default function CoursePage({ courseId }: { courseId: string }) {
       <Link href={`/signin?mode=signup&next=${encodeURIComponent(here)}`} onClick={() => rememberReturnTo(here)} className={`${button.primary} mt-4 w-full`}>
         {course.isPaid ? 'Sign in to register' : 'Sign in to enroll'}
       </Link>
-      {course.isPaid && <p className="mt-3 text-xs text-slate-600">Registration stays pending until staff approve it. Do not send money until we contact you.</p>}
+      {course.isPaid && <p className="mt-3 text-xs text-slate-600">Registering takes no payment. Your place stays pending until staff confirm it. Do not send money until we contact you.</p>}
+      <ContactLine />
     </div>
   );
 
@@ -55,6 +57,7 @@ export default function CoursePage({ courseId }: { courseId: string }) {
               <p className="mt-3 text-slate-700 leading-relaxed">{course.fullDescription}</p>
             )}
             <div className="mt-6 lg:hidden">{action}</div>
+            <Glance course={course} />
 
             {course.skillsAcquired?.length > 0 && (
               <section className="mt-10">
@@ -99,6 +102,8 @@ export default function CoursePage({ courseId }: { courseId: string }) {
                 </ul>
               </section>
             )}
+            <HowRegistrationWorks />
+            <CourseFaq course={course} />
           </div>
           <aside className="hidden lg:block"><div className="sticky top-24">{action}</div></aside>
         </div>
