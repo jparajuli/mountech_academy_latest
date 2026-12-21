@@ -19,7 +19,7 @@ export const InstructorCard: React.FC<InstructorCardProps> = ({ profile }) => {
       className="bg-white border border-gray-200 rounded-2xl shadow-xs overflow-hidden transition-all duration-200 hover:shadow-sm"
       id={`instructor-card-${profile.id}`}
     >
-      <div className="p-6 flex items-start gap-4">
+      <div className="p-4 sm:p-6 flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
         {/* Avatar Area */}
         <div className="shrink-0">
           {profile.avatar_url ? (
@@ -27,10 +27,10 @@ export const InstructorCard: React.FC<InstructorCardProps> = ({ profile }) => {
               src={profile.avatar_url}
               alt={profile.full_name}
               referrerPolicy="no-referrer"
-              className="w-14 h-14 rounded-full object-cover border border-gray-200 bg-gray-50"
+              className="w-14 h-14 shrink-0 rounded-full object-cover border border-gray-200 bg-gray-50"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-indigo-50 border border-indigo-150 text-indigo-700 flex items-center justify-center font-bold text-sm tracking-wide">
+            <div className="w-14 h-14 shrink-0 rounded-full bg-indigo-50 border border-indigo-150 text-indigo-700 flex items-center justify-center font-bold text-sm tracking-wide">
               {initials || <User className="w-5 h-5 text-indigo-500" />}
             </div>
           )}
@@ -39,7 +39,7 @@ export const InstructorCard: React.FC<InstructorCardProps> = ({ profile }) => {
         {/* Info Area */}
         <div className="space-y-1.5 min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-bold text-gray-900 truncate">
+            <h4 className="text-base font-bold text-gray-900">
               {profile.full_name}
             </h4>
             {profile.linkedin_url && (
@@ -55,12 +55,12 @@ export const InstructorCard: React.FC<InstructorCardProps> = ({ profile }) => {
             )}
           </div>
           
-          <div className="text-[11px] font-mono font-bold text-indigo-600 uppercase tracking-wider">
+          <div className="text-sm font-medium text-indigo-700">
             {profile.academic_title}
           </div>
 
           {profile.short_bio && (
-            <p className="text-[11px] text-gray-600 leading-relaxed font-sans line-clamp-3">
+            <p className="text-sm text-gray-700 leading-relaxed font-sans">
               {profile.short_bio}
             </p>
           )}
