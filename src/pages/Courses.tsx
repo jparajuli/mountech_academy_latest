@@ -21,7 +21,7 @@ import {
 import { 
   
   fetchCoursesList, createNewCourse,
-  fetchAdminCoursesList, updateCourseDetails, toggleCourseLockStatus, scheduleLiveSession,
+  fetchAdminCoursesList, updateCourseDetails, toggleCourseLockStatus, deleteCourse, scheduleLiveSession,
   fetchInstructors
 } from '../api';
 import { navigate } from '../utils/router';
@@ -277,6 +277,18 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
     } catch (err: any) {
       setUsersError(err.message || "Failed to update curriculum lock status.");
       setTimeout(() => setUsersError(''), 4000);
+    }
+  };
+
+  const handleDeleteCourse = async (courseId: string) => {
+    try {
+      const res = await deleteCourse(courseId);
+      setRbacMessage(res.message || 'Course deleted.');
+      loadCourses();
+      setTimeout(() => setRbacMessage(''), 4000);
+    } catch (err: any) {
+      setUsersError(err.message || 'Failed to delete the course.');
+      setTimeout(() => setUsersError(''), 6000);
     }
   };
 
@@ -1297,6 +1309,7 @@ export default function Courses({ user, onSignOut, onSelectCourse, enrolledCours
                         reloadKey={coursesList}
                         onEdit={(id) => { const c = coursesList.find((x) => x.id === id); if (c) handleStartEditCourse(c); }}
                         onToggleLock={(id, locked) => handleToggleCourseLock(id, locked)}
+                        onDelete={handleDeleteCourse}
                       />
                     </div>
                   </>

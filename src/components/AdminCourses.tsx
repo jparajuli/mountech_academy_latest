@@ -15,9 +15,10 @@ const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const fee = (c: Row) => (!c.isPaid ? 'Free' : c.priceLabel || (c.price ? `$${c.price}` : 'Fee on request'));
 
 /** All courses at a glance, for administrators: what is visible, who is in each, what needs attention. */
-export default function AdminCourses({ reloadKey, onEdit, onToggleLock }: {
-  reloadKey: unknown; onEdit: (id: string) => void; onToggleLock: (id: string, locked: boolean) => void;
+export default function AdminCourses({ reloadKey, onEdit, onToggleLock, onDelete }: {
+  reloadKey: unknown; onEdit: (id: string) => void; onToggleLock: (id: string, locked: boolean) => void; onDelete: (id: string) => void;
 }) {
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -115,6 +116,15 @@ export default function AdminCourses({ reloadKey, onEdit, onToggleLock }: {
                 <Link href={`/instructor/courses/${c.id}?tab=syllabus`} className={`${textLink} text-sm`}>Syllabus</Link>
                 <Link href={`/instructor/courses/${c.id}?tab=exams`} className={`${textLink} text-sm`}>Exams</Link>
               </div>
+              {c.learners === 0 && c.pending === 0 && (confirming === c.id ? (
+                <div role="alertdialog" aria-label={`Delete ${c.title}`} className="flex flex-wrap items-center gap-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+                  <p className="flex-1 basis-64">Delete “{c.title}” for good? Its lessons, notes, exams and classes go with it. This cannot be undone. The deletion is recorded in the change log.</p>
+                  <button type="button" className="cursor-pointer rounded-lg bg-red-700 px-3 py-2 font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700" onClick={() => { setConfirming(null); onDelete(c.id); }}>Yes, delete it</button>
+                  <button type="button" className={`${button.secondary} cursor-pointer`} autoFocus onClick={() => setConfirming(null)}>Keep it</button>
+                </div>
+              ) : (
+                <div><button type="button" className="cursor-pointer text-sm font-semibold text-red-800 underline underline-offset-2 hover:text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700" onClick={() => setConfirming(c.id)}>Delete this unused course</button></div>
+              ))}
             </li>
           ))}
         </ul>

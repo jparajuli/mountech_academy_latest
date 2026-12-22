@@ -12,6 +12,7 @@ export {
   updateSharedSyllabus,
   updateCourse,
   toggleCourseLock,
+  deleteUnusedCourse,
   createCourse,
 } from "./catalogController.js";
 export {

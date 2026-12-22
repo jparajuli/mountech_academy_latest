@@ -217,6 +217,14 @@ db.exec(`
   );
 `);
 
+// A course an admin deleted must not come back when the server starts and re-adds the built-in courses.
+// Deleting writes a "deleted-course:<id>" setting, and this skips any insert of that id.
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS courses_stay_deleted BEFORE INSERT ON courses
+  WHEN EXISTS (SELECT 1 FROM site_settings WHERE key = 'deleted-course:' || NEW.id)
+  BEGIN SELECT RAISE(IGNORE); END;
+`);
+
 try {
   db.exec(`
     CREATE TABLE IF NOT EXISTS course_materials (
