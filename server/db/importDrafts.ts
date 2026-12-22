@@ -2,6 +2,7 @@
 // unpublished, and anything already written for the course is left alone.
 import { agenticAi } from "../data/drafts/agenticAi";
 import { genAi } from "../data/drafts/genAi";
+import { genaiProduction } from "../data/drafts/genaiProduction";
 import { mlEngineering } from "../data/drafts/mlEngineering";
 import { pythonFirstSteps } from "../data/drafts/pythonFirstSteps";
 import type { CourseDraft, Question } from "../data/drafts/types";
@@ -9,10 +10,12 @@ import { linkProvider } from "../utils/materialRules";
 import { OLD_PUBLIC_SLIDES, PYTHON_SLIDES, PYTHON_SLIDES_COURSE_ID, SLIDES_TITLE } from "../data/drafts/pythonSlides";
 import { SLIDES_PROVIDER, parseSlidesMarker } from "../utils/slidesRules";
 import { importAgentic } from "./importAgentic";
+import { importGenAi } from "./importGenAi";
 
-export const DRAFTS: CourseDraft[] = [agenticAi, genAi, mlEngineering, pythonFirstSteps];
+export const DRAFTS: CourseDraft[] = [agenticAi, genaiProduction, genAi, mlEngineering, pythonFirstSteps];
 
 export function importDrafts(db: any) {
+  importGenAi(db);
   importAgentic(db); // before the drafts, so the new 8-module outline is in place when its notes are added
   for (const draft of DRAFTS) importOne(db, draft);
   addPythonSlideLinks(db);

@@ -26,10 +26,10 @@ beforeAll(async () => {
 });
 
 describe('the imported catalog', () => {
-  it('publishes the 12 masterclasses (and the 8-module Agentic course added later), 12 professions programmes and 8 short courses', async () => {
+  it('publishes the 12 masterclasses (and the 8-module Agentic and GenAI courses added later), 12 professions programmes and 8 short courses', async () => {
     const courses = await list();
-    expect(courses).toHaveLength(24 + samples.length + 1);
-    expect(courses.filter((c) => c.type === 'Masterclass')).toHaveLength(12 + 1);
+    expect(courses).toHaveLength(24 + samples.length + 2);
+    expect(courses.filter((c) => c.type === 'Masterclass')).toHaveLength(12 + 2);
     expect(courses.filter((c) => c.type === 'Professional Programme')).toHaveLength(12);
   });
 
@@ -155,7 +155,7 @@ describe('running the import again', () => {
 
     expect(row(AGENTIC)).toMatchObject({ title: 'Edited title', price_label: 'NPR 12,000' });
     expect(row(SAMPLE).is_locked).toBe(0);
-    expect((db.prepare('SELECT COUNT(*) AS n FROM courses').get() as any).n).toBe(26 + samples.length);
+    expect((db.prepare('SELECT COUNT(*) AS n FROM courses').get() as any).n).toBe(27 + samples.length);
     expect((db.prepare('SELECT title FROM lessons WHERE course_id = ? AND order_index = 1').get(AGENTIC) as any).title).toBe('Edited module');
   });
 
