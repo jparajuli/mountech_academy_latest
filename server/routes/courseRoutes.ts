@@ -20,6 +20,7 @@ import {
   listAdminCourses,
   updateCourse,
   toggleCourseLock,
+  deleteUnusedCourse,
   createLiveSession,
   listLiveSessions,
   joinLiveSession,
@@ -60,6 +61,7 @@ router.get("/courses", listCourses);
 router.get("/admin/courses", requireAuth, requireRole(["admin"]), listAdminCourses);
 router.post("/courses", requireAuth, requireRole(["admin"]), logChange("Created a course"), createCourse);
 router.put("/admin/courses/:id", requireAuth, requireRole(["admin"]), validateRequest(AdminCourseSchema), logChange("Edited a course"), updateCourse);
+router.delete("/admin/courses/:id", requireAuth, requireRole(["admin"]), logChange("Deleted an unused course"), deleteUnusedCourse);
 router.patch("/admin/courses/:id/lock", requireAuth, requireRole(["admin"]), logChange("Locked or unlocked a course"), toggleCourseLock);
 router.put("/courses/:courseId/syllabus", requireAuth, requireSyllabusEditAuth, validateRequest(UpdateSyllabusSchema), logChange("Changed a syllabus"), updateSharedSyllabus);
 router.get("/enrollments", requireAuth, getEnrollments);

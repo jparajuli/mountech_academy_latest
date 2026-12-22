@@ -187,6 +187,10 @@ export async function updateCourseDetails(id: string, courseData: any): Promise<
   });
 }
 
+export async function deleteCourse(id: string): Promise<{ success: boolean; message: string }> {
+  return apiFetch(`/api/admin/courses/${id}`, { method: 'DELETE' });
+}
+
 export async function toggleCourseLockStatus(id: string, isLocked?: boolean): Promise<{ success: boolean; isLocked: boolean }> {
   return apiFetch(`/api/admin/courses/${id}/lock`, {
     method: 'PATCH',

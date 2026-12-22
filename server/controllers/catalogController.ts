@@ -521,6 +521,66 @@ export function toggleCourseLock(req: Request, res: Response) {
   }
 }
 
+// Anything a learner has done in the course. A course with any of it can only be hidden, never deleted.
+const LEARNER_RECORDS: [string, string][] = [
+  ["enrolments", "SELECT COUNT(*) AS n FROM enrollments WHERE courseId = ?"],
+  ["exam attempts", "SELECT COUNT(*) AS n FROM exam_attempts a JOIN exams e ON e.id = a.exam_id WHERE e.course_id = ?"],
+  ["submissions", "SELECT COUNT(*) AS n FROM submissions WHERE course_id = ?"],
+  ["certificates", "SELECT COUNT(*) AS n FROM certificates WHERE course_id = ?"],
+  ["progress records", "SELECT COUNT(*) AS n FROM course_progress WHERE course_id = ?"],
+  ["ratings", "SELECT COUNT(*) AS n FROM ratings WHERE courseId = ?"],
+  ["class attendance", "SELECT COUNT(*) AS n FROM attendance a JOIN live_sessions s ON s.id = a.session_id WHERE s.course_id = ?"],
+];
+
+export function learnerRecordsIn(courseId: string): string[] {
+  return LEARNER_RECORDS.filter(([, sql]) => ((db.prepare(sql).get(courseId) as any)?.n ?? 0) > 0).map(([name]) => name);
+}
+
+// Delete a course nobody has used (DELETE /admin/courses/:id). The server decides, whatever the page showed.
+export function deleteUnusedCourse(req: Request, res: Response) {
+  const { id } = req.params;
+  try {
+    const course = db.prepare("SELECT id, title FROM courses WHERE id = ?").get(id) as any;
+    if (!course) return res.status(404).json({ error: "Course not found" });
+
+    const used = learnerRecordsIn(id);
+    if (used.length) {
+      return res.status(409).json({
+        error: `This course has ${used.join(", ")}, so it cannot be deleted. Hide it from learners instead.`,
+        used,
+      });
+    }
+
+    const lessons = "SELECT id FROM lessons WHERE course_id = ?";
+    const sessions = "SELECT id FROM live_sessions WHERE course_id = ?";
+    db.transaction(() => {
+      db.prepare(`DELETE FROM material_progress WHERE material_id IN (SELECT id FROM materials WHERE lesson_id IN (${lessons}))`).run(id);
+      for (const t of ["materials", "lesson_resources", "lesson_notes"]) {
+        db.prepare(`DELETE FROM ${t} WHERE lesson_id IN (${lessons})`).run(id);
+      }
+      for (const t of ["instructor_slides", "slide_revisions"]) {
+        db.prepare(`DELETE FROM ${t} WHERE CAST(lesson_id AS TEXT) IN (SELECT CAST(id AS TEXT) FROM lessons WHERE course_id = ?)`).run(id);
+      }
+      for (const t of ["attendance", "class_joins", "attendance_log"]) {
+        db.prepare(`DELETE FROM ${t} WHERE session_id IN (${sessions})`).run(id);
+      }
+      for (const t of ["cohorts", "course_announcements", "course_drafts", "syllabus_revisions", "course_progress", "submissions", "certificates"]) {
+        db.prepare(`DELETE FROM ${t} WHERE course_id = ?`).run(id);
+      }
+      db.prepare("DELETE FROM ratings WHERE courseId = ?").run(id);
+      // exams, questions, lessons, problems, sessions, materials rows and instructor links go with the course (ON DELETE CASCADE)
+      db.prepare("DELETE FROM courses WHERE id = ?").run(id);
+      db.prepare("INSERT OR REPLACE INTO site_settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)")
+        .run(`deleted-course:${id}`, course.title, (req as any).user?.email || "admin", new Date().toISOString());
+    })();
+
+    return res.json({ success: true, message: `Course "${course.title}" was deleted.` });
+  } catch (err: any) {
+    console.error("[DELETE COURSE ERR]", err);
+    return res.status(500).json({ error: "Failed to delete the course." });
+  }
+}
+
 // Create a new course and content from the frontend
 export async function createCourse(req: Request, res: Response) {
   const user = (req as any).user;
@@ -564,6 +624,9 @@ export async function createCourse(req: Request, res: Response) {
     if (existing) {
       targetId = `${slug}-${Math.random().toString(36).substring(2, 5)}`;
     }
+
+    // An admin who deliberately makes a course with the id of a deleted one is allowed to
+    db.prepare("DELETE FROM site_settings WHERE key = ?").run(`deleted-course:${targetId}`);
 
     const resolvedInstructorIds = Array.isArray(instructor_ids)
       ? instructor_ids.filter((x): x is string | number => x !== null && x !== undefined && x !== "")
